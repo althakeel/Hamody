@@ -1,8 +1,7 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link"
-import { ArrowRightIcon, Lock, X } from "lucide-react"
-import { HAMODY_LOGO_PATH } from "@/lib/brandLogo"
+import { ArrowRightIcon, Lock } from "lucide-react"
 import SellerNavbar from "./StoreNavbar"
 import StoreSidebar from "./StoreSidebar"
 import StoreOrderNotificationProvider from "./StoreOrderNotificationProvider"
@@ -24,133 +23,6 @@ import { readSellerCache, writeSellerCache } from "@/lib/storeDashboardCache";
 import StoreActivityLogger from "@/components/store/StoreActivityLogger";
 
 const ACCESS_REFRESH_MS = 5 * 60 * 1000;
-const SELLER_WELCOME_COOLDOWN_MS = 2 * 60 * 60 * 1000;
-const SELLER_WELCOME_IMAGE = '/seller-welcome-popup.jpg';
-
-function sellerWelcomeNextKey(uid) {
-    return `hamody.sellerWelcomeNextAt.${uid}`;
-}
-
-let sellerWelcomeUid = '';
-let sellerWelcomeDecision = '';
-let sellerWelcomeDismissed = false;
-
-function sellerWelcomeName(user, accountName = '') {
-    const savedName = String(accountName || '').trim();
-    if (savedName && savedName.toLowerCase() !== 'unknown') return savedName;
-    const name = String(user?.displayName || user?.name || '').trim();
-    if (name && name.toLowerCase() !== 'unknown') return name;
-    const emailName = String(user?.email || '').split('@')[0].trim();
-    return emailName || 'there';
-}
-
-function SellerWelcomeDialog({ user, accountName, storeName, onClose }) {
-    const name = sellerWelcomeName(user, accountName);
-    const storeLabel = String(storeName || '').trim() || 'HAMODY';
-    const onCloseRef = useRef(onClose);
-    onCloseRef.current = onClose;
-
-    useEffect(() => {
-        const timeout = window.setTimeout(() => onCloseRef.current(), 5 * 60 * 1000);
-        const onKeyDown = (event) => {
-            if (event.key === 'Escape') onCloseRef.current();
-        };
-        document.addEventListener('keydown', onKeyDown);
-        return () => {
-            window.clearTimeout(timeout);
-            document.removeEventListener('keydown', onKeyDown);
-        };
-    }, []);
-
-    return (
-        <div dir="ltr" lang="en">
-            <style>{`
-                @keyframes seller-welcome-image {
-                    from { opacity: 0; transform: scale(1.03); }
-                    to { opacity: 1; transform: scale(1); }
-                }
-            `}</style>
-            <div className="pointer-events-none fixed inset-x-0 top-4 z-[80] flex justify-center px-4 lg:hidden">
-                <div
-                    role="dialog"
-                    aria-modal="false"
-                    aria-labelledby="seller-welcome-title-compact"
-                    className="pointer-events-auto flex w-full max-w-[750px] items-center gap-4 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-[0_16px_40px_rgba(15,23,42,0.16)]"
-                >
-                    <img src={HAMODY_LOGO_PATH} alt="" className="h-11 w-11 shrink-0 rounded-xl object-contain" />
-                    <div className="min-w-0 flex-1">
-                        <h2 id="seller-welcome-title-compact" className="truncate text-base font-semibold text-slate-950">
-                            Hi, {name}
-                        </h2>
-                        <p className="mt-0.5 text-sm text-slate-600">
-                            Welcome to the HAMODY store. Signed in to {storeLabel}.
-                        </p>
-                    </div>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close"
-                        className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-                    >
-                        <X size={18} />
-                    </button>
-                </div>
-            </div>
-            <div className="fixed inset-0 z-[80] hidden items-center justify-center bg-slate-950/45 p-6 lg:flex">
-                <button type="button" aria-label="Close welcome" className="absolute inset-0" onClick={onClose} />
-                <div
-                    role="dialog"
-                    aria-modal="true"
-                    aria-labelledby="seller-welcome-title"
-                    className="relative aspect-[1024/682] w-full max-w-[750px] overflow-hidden rounded-[28px] text-left shadow-[0_28px_70px_rgba(15,23,42,0.32)]"
-                    style={{ animation: 'seller-welcome-image 700ms ease-out' }}
-                >
-                    <h2 id="seller-welcome-title" className="sr-only">Your store, at a glance</h2>
-                    <img
-                        src={SELLER_WELCOME_IMAGE}
-                        alt="Welcome back. Your store, at a glance. Manage orders, track sales, and keep everything moving."
-                        className="absolute inset-0 h-full w-full object-cover object-center"
-                    />
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close"
-                        className="absolute rounded-full"
-                        style={{ left: '92.4%', top: '9.6%', width: '4.6%', height: '7%' }}
-                    />
-                    <Link
-                        href="/store/orders"
-                        onClick={onClose}
-                        aria-label="Orders"
-                        className="absolute rounded-2xl"
-                        style={{ left: '63.2%', top: '48.5%', width: '33.8%', height: '8.8%' }}
-                    />
-                    <Link
-                        href="/store/sales-report"
-                        onClick={onClose}
-                        aria-label="Sales overview"
-                        className="absolute rounded-2xl"
-                        style={{ left: '63.2%', top: '59.2%', width: '33.8%', height: '8.8%' }}
-                    />
-                    <Link
-                        href="/store/inventory"
-                        onClick={onClose}
-                        aria-label="Inventory"
-                        className="absolute rounded-2xl"
-                        style={{ left: '63.2%', top: '69.5%', width: '33.8%', height: '8.8%' }}
-                    />
-                    <Link
-                        href="/store"
-                        onClick={onClose}
-                        aria-label="Open dashboard"
-                        className="absolute rounded-full"
-                        style={{ left: '63.2%', top: '80.2%', width: '33.8%', height: '9.2%' }}
-                    />
-                </div>
-            </div>
-        </div>
-    );
-}
 
 const StoreLayout = ({ children }) => {
 
@@ -174,7 +46,6 @@ const StoreLayout = ({ children }) => {
     const sellerCacheHydratedRef = useRef(false);
     const lastAccessFetchRef = useRef(0);
     const [hasCachedSeller, setHasCachedSeller] = useState(false);
-    const [showWelcome, setShowWelcome] = useState(false);
 
     const fetchIsSeller = async (retryCount = 0, { silent = false } = {}) => {
         if (!user) {
@@ -305,43 +176,6 @@ const StoreLayout = ({ children }) => {
         return () => document.removeEventListener('visibilitychange', onVisibility);
     }, [user]);
 
-    useEffect(() => {
-        if (loading || sellerLoading || !isSeller || !user?.uid || !storeInfo) return;
-        if (sellerWelcomeUid !== user.uid) {
-            sellerWelcomeUid = user.uid;
-            sellerWelcomeDecision = '';
-            sellerWelcomeDismissed = false;
-        }
-        if (sellerWelcomeDismissed) return;
-        const welcomeEnabled = storeInfo.dashboardWelcomeEnabled !== false;
-        if (!welcomeEnabled) {
-            sellerWelcomeDecision = 'hide';
-            setShowWelcome(false);
-            return;
-        }
-        if (sellerWelcomeDecision === 'show') {
-            setShowWelcome(true);
-            return;
-        }
-        try {
-            const nextAt = Number(localStorage.getItem(sellerWelcomeNextKey(user.uid)) || 0);
-            if (nextAt && Date.now() < nextAt) {
-                sellerWelcomeDecision = 'hide';
-                return;
-            }
-            localStorage.setItem(sellerWelcomeNextKey(user.uid), String(Date.now() + SELLER_WELCOME_COOLDOWN_MS));
-        } catch {
-            // Show the welcome if storage cannot be read.
-        }
-        sellerWelcomeDecision = 'show';
-        setShowWelcome(true);
-    }, [loading, sellerLoading, isSeller, user, storeInfo]);
-
-    const dismissWelcome = () => {
-        sellerWelcomeDismissed = true;
-        setShowWelcome(false);
-    };
-
     const showAuthShell = (loading || sellerLoading) && !hasCachedSeller && !(isSeller && storeInfo);
 
     const canViewCurrentPage = useMemo(
@@ -396,14 +230,6 @@ const StoreLayout = ({ children }) => {
             permissions={dashboardAccess.permissions}
         >
         <div className="flex h-full max-h-full min-h-0 flex-col overflow-hidden bg-slate-50">
-            {showWelcome ? (
-                <SellerWelcomeDialog
-                    user={user}
-                    accountName={accountName}
-                    storeName={storeInfo?.name}
-                    onClose={dismissWelcome}
-                />
-            ) : null}
             <SellerNavbar
                 storeInfo={storeInfo}
                 accountName={accountName}
