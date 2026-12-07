@@ -16,6 +16,7 @@ import toast from "react-hot-toast";
 import WalletIcon from '@/assets/icons/wallet.png';
 import { isStorefrontWalletEnabled } from '@/lib/storefrontWallet';
 import OutdoorCampingMenu from './OutdoorCampingMenu';
+import ChristmasHeaderDecor, { SantaOnLogo } from './ChristmasHeaderDecor';
 import StorefrontLanguageMarketSwitch from './StorefrontLanguageMarketSwitch';
 
 const SignInModal = dynamic(() => import('./SignInModal'), { ssr: false });
@@ -321,7 +322,7 @@ const Navbar = () => {
           type="button"
           onClick={onClick}
           className={withCaption
-            ? `inline-flex w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[12px] font-medium leading-none text-slate-800 transition hover:text-black ${className}`.trim()
+            ? `inline-flex w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[12px] font-medium leading-none transition ${isLightTone ? 'text-white hover:text-white/80' : 'text-slate-800 hover:text-black'} ${className}`.trim()
             : `inline-flex ${iconButtonSizeClass} shrink-0 items-center justify-center overflow-hidden rounded-full transition ${iconOnlyClass} ${className}`.trim()}
           aria-label={signedIn ? t('navbar.account') : t('navbar.signInRegister')}
         >
@@ -436,8 +437,8 @@ const Navbar = () => {
   const searchParams = useSearchParams();
   const isHomePage = pathname === '/';
 
-  const desktopNavbarBackgroundColor = '#FFFFFF';
-  const mobileNavbarBackgroundColor = '#FFFFFF';
+  const desktopNavbarBackgroundColor = '#123C2E';
+  const mobileNavbarBackgroundColor = '#123C2E';
   const mobileNavbarUsesBrandColor = getContrastColor(mobileNavbarBackgroundColor) === '#ffffff';
   const mobileNavbarControlClass = mobileNavbarUsesBrandColor
     ? 'text-white/95 hover:bg-white/15'
@@ -1584,7 +1585,7 @@ const Navbar = () => {
       ? 'text-white hover:bg-white/12'
       : 'text-gray-900 hover:bg-gray-100';
     const className = iconAboveLabel
-      ? 'relative inline-flex w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[12px] font-medium leading-none text-slate-800 transition hover:text-black'
+      ? `relative inline-flex w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[12px] font-medium leading-none transition ${isLightTone ? 'text-white hover:text-white/80' : 'text-slate-800 hover:text-black'}`
       : iconOnly
       ? `relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${iconOnlyClass}`
       : `relative inline-flex shrink-0 items-center ${
@@ -1794,12 +1795,15 @@ const Navbar = () => {
             onClick={handleLogoNavigation}
             className="flex h-full flex-shrink-0 items-center gap-2 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           >
-            {renderNavbarLogoImage({
-              className: 'block h-[52px] w-auto max-h-full object-contain',
-              style: { height: '52px', width: 'auto' },
-              priority: true,
-              panel: false,
-            })}
+            <span className="relative inline-flex items-center">
+              <SantaOnLogo />
+              {renderNavbarLogoImage({
+                className: 'block h-[52px] w-auto max-h-full object-contain',
+                style: { height: '52px', width: 'auto' },
+                priority: true,
+                panel: false,
+              })}
+            </span>
           </Link>
         </div>
       );
@@ -1944,7 +1948,7 @@ const Navbar = () => {
             {renderAccountMenuTrigger({
               signedIn: true,
               onClick: () => setUserDropdownOpen((prev) => !prev),
-              tone: 'dark',
+              tone: 'light',
               variant: 'icon',
               withCaption: true,
             })}
@@ -1989,7 +1993,7 @@ const Navbar = () => {
             setSignInMode('login');
             setSignInOpen(true);
           },
-          tone: 'dark',
+          tone: 'light',
           variant: 'icon',
           withCaption: true,
         })
@@ -2017,7 +2021,7 @@ const Navbar = () => {
         label: t('navbar.wishlist'),
         badgeCount: wishlistCount,
         ariaLabel: t('navbar.wishlist'),
-        tone: 'dark',
+        tone: 'light',
         iconAboveLabel: true,
       });
     }
@@ -2030,7 +2034,7 @@ const Navbar = () => {
         label: t('navbar.cart'),
         badgeCount: isClient ? cartCount : 0,
         ariaLabel: t('navbar.cart'),
-        tone: 'dark',
+        tone: 'light',
         iconAboveLabel: true,
       });
     }
@@ -2065,7 +2069,7 @@ const Navbar = () => {
       return (
         <StorefrontLanguageMarketSwitch
           initialLanguage={storefrontLanguage}
-          tone="onLight"
+          tone="onDark"
           appearance={navbarLanguage}
         />
       );
@@ -2126,14 +2130,15 @@ const Navbar = () => {
       {/* Mobile Header */}
       <nav
         data-storefront-navbar
-        className={`sticky top-0 z-50 border-b transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.1)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.06)]'}`}
+        className={`relative sticky top-0 z-50 border-b transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.1)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.06)]'}`}
         style={{
           backgroundColor: mobileNavbarBackgroundColor,
-          borderColor: '#E7E1D6',
+          borderColor: '#0C2A20',
         }}
       >
+        <ChristmasHeaderDecor />
         <div
-          className="flex min-w-0 items-center overflow-visible px-2 py-2 sm:px-3 sm:py-2.5"
+          className="relative z-10 flex min-w-0 items-center overflow-visible px-2 py-3 sm:px-3"
           style={{ gap: `${Number(navbarAppearance.mobileItemGap) || 0}px` }}
         >
           <div className="flex shrink-0 items-center">
@@ -2151,12 +2156,15 @@ const Navbar = () => {
               onClick={handleLogoNavigation}
               className="-ms-1 flex shrink-0 items-center outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
             >
-              {renderNavbarLogoImage({
-                className: 'block h-12 w-auto max-w-[160px] object-contain',
-                style: { height: '48px', width: 'auto' },
-                priority: true,
-                panel: false,
-              })}
+              <span className="relative inline-flex items-center">
+                <SantaOnLogo compact />
+                {renderNavbarLogoImage({
+                  className: 'block h-12 w-auto max-w-[160px] object-contain',
+                  style: { height: '48px', width: 'auto' },
+                  priority: true,
+                  panel: false,
+                })}
+              </span>
             </Link>
           </div>
 
@@ -2259,14 +2267,16 @@ const Navbar = () => {
       {/* Original Full Navbar (Desktop only) */}
       <div
         data-storefront-navbar
-        className={`sticky top-0 z-[60] hidden overflow-visible bg-white transition-shadow duration-300 lg:block ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.1)]' : ''}`}
+        className={`sticky top-0 z-[60] hidden overflow-visible bg-[#123C2E] transition-shadow duration-300 lg:block ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.1)]' : ''}`}
         onMouseLeave={categoriesDropdownOpen ? closeCategoriesDropdown : undefined}
       >
       <nav
-        className="overflow-visible border-b border-neutral-200 bg-white text-slate-900"
+        className="relative overflow-visible border-b border-[#0C2A20] bg-[#123C2E] text-white"
+        style={{ backgroundColor: desktopNavbarBackgroundColor }}
       >
-      <div className={NAVBAR_CONTAINER_CLASS} style={getNavbarContainerStyle(navbarAppearance.navbarMaxWidth)}>
-        <div className="flex h-16 items-center gap-5 xl:gap-8">
+      <ChristmasHeaderDecor />
+      <div className={`${NAVBAR_CONTAINER_CLASS} relative z-10`} style={getNavbarContainerStyle(navbarAppearance.navbarMaxWidth)}>
+        <div className="flex h-20 items-center gap-5 xl:gap-8">
           <div className="shrink-0">{renderDesktopNavbarItem('logo')}</div>
           <div className="flex shrink-0 items-center gap-5 xl:gap-7">
             {[
@@ -2278,8 +2288,8 @@ const Navbar = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`inline-flex items-center border-b-2 pb-1 text-sm font-semibold uppercase leading-none tracking-wide text-slate-900 transition hover:opacity-70 ${
-                  link.active ? 'border-black' : 'border-transparent'
+                className={`inline-flex items-center border-b-2 pb-1 text-sm font-semibold uppercase leading-none tracking-wide text-white transition hover:opacity-70 ${
+                  link.active ? 'border-[#C8F404]' : 'border-transparent'
                 }`}
               >
                 {link.label}
