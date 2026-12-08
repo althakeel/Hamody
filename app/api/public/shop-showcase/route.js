@@ -12,8 +12,9 @@ import { DEFAULT_FRONT_PROMO_CARDS, normalizeFrontPromoCards } from '@/lib/front
 import { resolvePublicStorePreference } from '@/lib/storePreferencePublic'
 import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER } from '@/lib/productVisibility'
 import { BRANDS_BANNER_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
+import { normalizeSecondaryBannerBackground, SECONDARY_BANNER_BACKGROUND_DEFAULTS } from '@/lib/secondaryBannerBackground'
 
-const SHOWCASE_CACHE_KEY = 'public:shop-showcase:v39-brands-grid'
+const SHOWCASE_CACHE_KEY = 'public:shop-showcase:v41-banner2-background'
 const SHOWCASE_CACHE_TTL = 180
 let showcaseInflight = null
 
@@ -124,6 +125,7 @@ const DEFAULT_SHOWCASE = {
   secondaryBannerSliderDesktopHeight: 220,
   secondaryBannerSliderMobileHeight: 120,
   secondaryBannerSliderPlacement: 'above_top_deals',
+  ...SECONDARY_BANNER_BACKGROUND_DEFAULTS,
   secondaryBannerSliderItems: [
     { id: 'secondary-banner-slider-1', image: '', link: '/shop', alt: 'Lower Banner 1' },
     { id: 'secondary-banner-slider-2', image: '', link: '/shop', alt: 'Lower Banner 2' }
@@ -319,6 +321,7 @@ function normalize(data = {}) {
     secondaryBannerSliderDesktopHeight: normalizeBannerSliderHeight(data.secondaryBannerSliderDesktopHeight, DEFAULT_SHOWCASE.secondaryBannerSliderDesktopHeight),
     secondaryBannerSliderMobileHeight: normalizeBannerSliderHeight(data.secondaryBannerSliderMobileHeight, DEFAULT_SHOWCASE.secondaryBannerSliderMobileHeight),
     secondaryBannerSliderPlacement: normalizeSecondaryBannerSliderPlacement(data.secondaryBannerSliderPlacement),
+    ...normalizeSecondaryBannerBackground(data),
     secondaryBannerSliderItems: normalizeSecondaryBannerSliderItems(data.secondaryBannerSliderItems),
     brandsBannerEnabled: data.brandsBannerEnabled === true,
     brandsBannerHidden: data.brandsBannerHidden === true,

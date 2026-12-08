@@ -90,6 +90,9 @@ const DEFAULT_FORM = {
   mobileInterval: 3000,
   desktopHeight: 220,
   mobileHeight: 120,
+  backgroundColor: '',
+  backgroundWidth: 0,
+  backgroundHeight: 0,
   items: [
     createBannerSliderItem({ id: 'banner-2-slide-1', alt: 'Banner 2 Slide 1' }),
     createBannerSliderItem({ id: 'banner-2-slide-2', alt: 'Banner 2 Slide 2' }),
@@ -134,6 +137,9 @@ export default function Banner2SectionEditor({ embedded = false }) {
         placement: normalizePlacement(res.data?.shopShowcase?.secondaryBannerSliderPlacement),
         desktopHeight: Number(res.data?.shopShowcase?.secondaryBannerSliderDesktopHeight || 220),
         mobileHeight: Number(res.data?.shopShowcase?.secondaryBannerSliderMobileHeight || 120),
+        backgroundColor: String(res.data?.shopShowcase?.secondaryBannerBackgroundColor || ''),
+        backgroundWidth: Number(res.data?.shopShowcase?.secondaryBannerBackgroundWidth || 0),
+        backgroundHeight: Number(res.data?.shopShowcase?.secondaryBannerBackgroundHeight || 0),
         items: Array.from({ length: Math.max(1, savedItems.length || 2) }, (_, index) => {
           const current = savedItems[index] || {}
           return createBannerSliderItem({
@@ -278,6 +284,9 @@ export default function Banner2SectionEditor({ embedded = false }) {
         secondaryBannerSliderMobileInterval: Number(form.mobileInterval || 3000),
         secondaryBannerSliderDesktopHeight: Number(form.desktopHeight || 220),
         secondaryBannerSliderMobileHeight: Number(form.mobileHeight || 120),
+        secondaryBannerBackgroundColor: String(form.backgroundColor || '').trim(),
+        secondaryBannerBackgroundWidth: Number(form.backgroundWidth || 0),
+        secondaryBannerBackgroundHeight: Number(form.backgroundHeight || 0),
         secondaryBannerSliderItems,
       }, {
         headers: { Authorization: `Bearer ${token}` },
@@ -371,6 +380,75 @@ export default function Banner2SectionEditor({ embedded = false }) {
             <div className="flex h-full items-center justify-center text-[10px] font-medium uppercase tracking-wide text-slate-500">
               1400 × 175
             </div>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <h3 className="text-sm font-semibold text-slate-900">Background</h3>
+          <p className="mt-1 text-sm text-slate-600">
+            Color fills the area around the slide. Width 0 uses the full page. Height 0 matches the slide. A larger height adds space above and below it.
+          </p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <label className="block md:col-span-2">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Background color</span>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  className="h-10 w-14 cursor-pointer rounded border border-slate-300 bg-white p-1"
+                  value={form.backgroundColor || '#c8f404'}
+                  onChange={(event) => setForm((prev) => ({ ...prev, backgroundColor: event.target.value }))}
+                />
+                <input
+                  type="text"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                  placeholder="None"
+                  value={form.backgroundColor}
+                  onChange={(event) => setForm((prev) => ({ ...prev, backgroundColor: event.target.value }))}
+                />
+                <button
+                  type="button"
+                  onClick={() => setForm((prev) => ({ ...prev, backgroundColor: '' }))}
+                  className="shrink-0 rounded-lg border border-slate-300 px-3 py-2.5 text-sm font-medium text-slate-700 hover:bg-white"
+                >
+                  Clear
+                </button>
+              </div>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Background width (px)</span>
+              <input
+                type="number"
+                min="0"
+                max="3840"
+                step="10"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                value={form.backgroundWidth}
+                onChange={(event) => setForm((prev) => ({ ...prev, backgroundWidth: Number(event.target.value) || 0 }))}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium text-slate-700">Background height (px)</span>
+              <input
+                type="number"
+                min="0"
+                max="800"
+                step="10"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5"
+                value={form.backgroundHeight}
+                onChange={(event) => setForm((prev) => ({ ...prev, backgroundHeight: Number(event.target.value) || 0 }))}
+              />
+            </label>
+          </div>
+          <div
+            className="mt-4 flex items-center justify-center overflow-hidden rounded-md border border-slate-200"
+            style={{
+              backgroundColor: form.backgroundColor || '#ffffff',
+              minHeight: form.backgroundHeight > 0 ? Math.min(160, Math.max(72, form.backgroundHeight / 3)) : 72,
+              width: form.backgroundWidth > 0 ? 'min(100%, 70%)' : '100%',
+              marginInline: 'auto',
+            }}
+          >
+            <div className="h-8 w-[72%] rounded-sm bg-slate-800" />
           </div>
         </div>
 

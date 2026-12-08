@@ -223,6 +223,9 @@ const StorePreferenceSchema = new mongoose.Schema(
       secondaryBannerSliderDesktopHeight: { type: Number, default: 220 },
       secondaryBannerSliderMobileHeight: { type: Number, default: 120 },
       secondaryBannerSliderPlacement: { type: String, enum: ['above_top_deals', 'below_top_deals', 'below_small_banners'], default: 'above_top_deals' },
+      secondaryBannerBackgroundColor: { type: String, trim: true, default: '' },
+      secondaryBannerBackgroundWidth: { type: Number, default: 0 },
+      secondaryBannerBackgroundHeight: { type: Number, default: 0 },
       secondaryBannerSliderItems: {
         type: [BannerSliderItemSchema],
         default: defaultSecondaryBannerSliderItems
@@ -379,6 +382,18 @@ if (!StorePreferenceModel.schema.path('shopShowcase.secondaryBannerSliderMobileH
 
 if (!StorePreferenceModel.schema.path('shopShowcase.secondaryBannerSliderPlacement')) {
   missingShopShowcasePaths.secondaryBannerSliderPlacement = { type: String, enum: ['above_top_deals', 'below_top_deals', 'below_small_banners'], default: 'above_top_deals' }
+}
+
+if (!StorePreferenceModel.schema.path('shopShowcase.secondaryBannerBackgroundColor')) {
+  missingShopShowcasePaths.secondaryBannerBackgroundColor = { type: String, trim: true, default: '' }
+}
+
+if (!StorePreferenceModel.schema.path('shopShowcase.secondaryBannerBackgroundWidth')) {
+  missingShopShowcasePaths.secondaryBannerBackgroundWidth = { type: Number, default: 0 }
+}
+
+if (!StorePreferenceModel.schema.path('shopShowcase.secondaryBannerBackgroundHeight')) {
+  missingShopShowcasePaths.secondaryBannerBackgroundHeight = { type: Number, default: 0 }
 }
 
 if (!StorePreferenceModel.schema.path('shopShowcase.secondaryBannerSliderItems')) {
