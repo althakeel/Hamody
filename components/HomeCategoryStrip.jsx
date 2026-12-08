@@ -7,6 +7,7 @@ import { getLocalizedCategoryName } from '@/lib/categoryLocalization';
 import { toPublicCategoryPath } from '@/lib/categorySlug';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { readableUploadUrl } from '@/lib/readableUploadUrl';
+import { isStockedCategory } from '@/lib/categoryProductStats';
 import { HomeCategoryStripSkeleton } from '@/components/home/HomeSectionSkeletons';
 
 const CARD_WIDTH = 127;
@@ -85,10 +86,10 @@ export default function HomeCategoryStrip({ embedded = false }) {
   const cards = useMemo(() => {
     return categories.flatMap((category) => {
       const slug = String(category?.slug || '').trim().toLowerCase();
-      if (!slug || String(category?.parentId || '').trim()) return [];
+      if (!slug || String(category?.parentId || '').trim() || !isStockedCategory(category)) return [];
       const title = getLocalizedCategoryName(category, language);
-      if (!title) return [];
       const image = categoryImage(category);
+      if (!title || !image) return [];
       return [{
         id: String(category._id || slug),
         href: categoryHref(category),
