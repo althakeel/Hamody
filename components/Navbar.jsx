@@ -63,7 +63,6 @@ import {
   resolveNavbarPhone,
 } from '@/lib/storeContact';
 import { DEFAULT_NAVBAR_LANGUAGE, normalizeNavbarLanguage } from '@/lib/storefrontMarket';
-import { HAMODY_LOGO_PATH } from '@/lib/brandLogo';
 import { readableUploadUrl } from '@/lib/readableUploadUrl';
 
 const NAVBAR_SELECTED_ADDRESS_KEY = 'navbarSelectedAddressId';
@@ -84,7 +83,14 @@ const getNavbarContainerStyle = (maxWidth = 1400) => ({
 });
 const NAVBAR_CONTAINER_CLASS = 'mx-auto w-full px-4 sm:px-6';
 
-const resolveNavbarLogoSrc = (logoUrl) => readableUploadUrl(logoUrl) || HAMODY_LOGO_PATH;
+const HEADER_LOGO_PATH = '/logo/hamody-header.png';
+const DEFAULT_HEADER_LOGO_PATHS = new Set(['/logo/hamody-lockup.png', HEADER_LOGO_PATH]);
+const resolveNavbarLogoSrc = (logoUrl) => {
+  const src = readableUploadUrl(logoUrl);
+  const path = src.split('?')[0];
+  if (!src || DEFAULT_HEADER_LOGO_PATHS.has(path)) return HEADER_LOGO_PATH;
+  return src;
+};
 
 function NavbarCartIcon({ size = 24, color, className = '' }) {
   const dimension = typeof size === 'number' ? `${size}px` : size;
