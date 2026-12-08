@@ -12,7 +12,9 @@ import {
   partnerGet,
   previewPartnerCategories,
   previewPartnerProduct,
+  previewLatestPartnerProducts,
   previewPartnerProducts,
+  previewPartnerSkus,
   previewProductsForCategories,
   resolvePartnerApiKey,
 } from '@/lib/partnerWebsiteImport'
@@ -172,6 +174,30 @@ export async function POST(request) {
     }
 
     if (action === 'preview-products') {
+      const skus = Array.isArray(body.skus)
+        ? body.skus.map((sku) => String(sku || '').trim()).filter(Boolean)
+        : []
+      if (skus.length) {
+        const result = await previewPartnerSkus({
+          storeId: access.storeId,
+          baseUrl,
+          apiKey: resolved.apiKey,
+          skus,
+        })
+        return NextResponse.json({ ok: true, ...result })
+      }
+      if (body.latest) {
+        const result = await previewLatestPartnerProducts({
+          storeId: access.storeId,
+          baseUrl,
+          apiKey: resolved.apiKey,
+          cursor: String(body.cursor || '').trim(),
+          published: body.published !== false,
+          limit: body.limit,
+          sort: body.sort,
+        })
+        return NextResponse.json({ ok: true, ...result })
+      }
       const categoryIds = Array.isArray(body.categoryIds)
         ? body.categoryIds.map((id) => String(id || '').trim()).filter(Boolean)
         : []
@@ -185,6 +211,8 @@ export async function POST(request) {
           published: body.published !== false,
           query: String(body.query || '').trim(),
           updatedSince: String(body.updatedSince || '').trim(),
+          limit: body.limit,
+          sort: body.sort,
         })
         return NextResponse.json({ ok: true, ...result })
       }

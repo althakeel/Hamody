@@ -38,7 +38,29 @@ function PreviewImage({ src, alt, className = '' }) {
   )
 }
 
-function NameRow({ name, checked, onToggle, onPreview }) {
+function formatDay(value) {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleDateString('en-GB')
+}
+
+function parseSkus(value) {
+  return [...new Set(String(value || '').split(/[\s,;]+/).map((sku) => sku.trim()).filter(Boolean))].slice(0, 40)
+}
+
+function productKey(item) {
+  return item?.sku || item?.id || ''
+}
+
+function orderRows(rows, sort) {
+  return [...rows].sort((a, b) => {
+    const aTime = Date.parse(a.createdAt || a.updatedAt || '') || 0
+    const bTime = Date.parse(b.createdAt || b.updatedAt || '') || 0
+    return sort === 'oldest' ? aTime - bTime : bTime - aTime
+  })
+}
+
+function NameRow({ name, detail, checked, onToggle, onPreview }) {
   return (
     <div className="flex items-center gap-3 border-b border-slate-100 px-3 py-2.5 last:border-b-0">
       <input
@@ -48,7 +70,10 @@ function NameRow({ name, checked, onToggle, onPreview }) {
         aria-label={`Select ${name}`}
         className="h-4 w-4 shrink-0"
       />
-      <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{name}</span>
+      <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">
+        {name}
+        {detail ? <span className="ms-2 text-xs font-normal text-slate-500">{detail}</span> : null}
+      </span>
       <button
         type="button"
         onClick={onPreview}
@@ -92,6 +117,11 @@ export default function PartnerImportPage() {
   const [selectedCategoryIds, setSelectedCategoryIds] = useState([])
   const [selectedProductIds, setSelectedProductIds] = useState([])
   const [categoryCursors, setCategoryCursors] = useState({})
+  const [productListMode, setProductListMode] = useState('category')
+  const [productSort, setProductSort] = useState('newest')
+  const [pageSize, setPageSize] = useState(20)
+  const [skuText, setSkuText] = useState('')
+  const [missingSkus, setMissingSkus] = useState([])
 
   const applySettings = (data) => {
     setBaseUrl(data?.baseUrl || 'https://www.store1920.com')
@@ -174,6 +204,8 @@ export default function PartnerImportPage() {
     categoryIds = [],
     cursors = {},
     selectLoaded = false,
+    limit = pageSize,
+    sort = productSort,
   } = {}) => {
     if (!categoryIds.length) {
       productRequestRef.current += 1
@@ -196,13 +228,15 @@ export default function PartnerImportPage() {
           published,
           query,
           updatedSince: since || '',
+          limit,
+          sort,
         },
         { headers: await authHeaders() },
       )
       if (requestId !== productRequestRef.current) return
       const rows = Array.isArray(data.products) ? data.products : []
-      const rowIds = rows.map((item) => item.id || item.sku).filter(Boolean)
-      setProductPreview((current) => (append ? [...current, ...rows] : rows))
+      const rowIds = rows.map(productKey).filter(Boolean)
+      setProductPreview((current) => orderRows(append ? [...current, ...rows] : rows, sort))
       setCategoryCursors(data.nextCursors || {})
       setProductNextCursor(data.nextCursor || '')
       if (selectLoaded) {
@@ -215,12 +249,74 @@ export default function PartnerImportPage() {
     } finally {
       if (requestId === productRequestRef.current) setProductsLoading(false)
     }
-  }, [authHeaders, incremental, lastProductSyncAt, previewQuery, publishedOnly])
+  }, [authHeaders, incremental, lastProductSyncAt, pageSize, previewQuery, productSort, publishedOnly])
 
   const showCategoryProducts = useCallback((ids) => {
+    setProductListMode('category')
+    setMissingSkus([])
     const scope = categoryScope(ids)
     loadProducts({ categoryIds: scope, selectLoaded: true })
   }, [categoryScope, loadProducts])
+
+  const loadLatestProducts = useCallback(async ({ append = false, cursor = '', published = publishedOnly, limit = pageSize, sort = productSort } = {}) => {
+    const requestId = productRequestRef.current + 1
+    productRequestRef.current = requestId
+    setProductListMode('latest')
+    setMissingSkus([])
+    try {
+      setProductsLoading(true)
+      const { data } = await axios.post(
+        '/api/store/partner-import',
+        { action: 'preview-products', latest: true, cursor, published, limit, sort },
+        { headers: await authHeaders() },
+      )
+      if (requestId !== productRequestRef.current) return
+      const rows = Array.isArray(data.products) ? data.products : []
+      const rowIds = rows.map(productKey).filter(Boolean)
+      setProductPreview((current) => orderRows(append ? [...current, ...rows] : rows, sort))
+      setProductNextCursor(data.nextCursor || '')
+      setCategoryCursors({})
+      setSelectedProductIds((current) => (append ? [...new Set([...current, ...rowIds])] : rowIds))
+    } catch (error) {
+      if (requestId === productRequestRef.current) {
+        toast.error(error?.response?.data?.error || 'Could not load the latest products')
+      }
+    } finally {
+      if (requestId === productRequestRef.current) setProductsLoading(false)
+    }
+  }, [authHeaders, pageSize, productSort, publishedOnly])
+
+  const loadSkuProducts = useCallback(async (raw) => {
+    const skus = parseSkus(raw)
+    if (!skus.length) {
+      toast.error('Enter at least one SKU')
+      return
+    }
+    const requestId = productRequestRef.current + 1
+    productRequestRef.current = requestId
+    setProductListMode('sku')
+    try {
+      setProductsLoading(true)
+      const { data } = await axios.post(
+        '/api/store/partner-import',
+        { action: 'preview-products', skus },
+        { headers: await authHeaders() },
+      )
+      if (requestId !== productRequestRef.current) return
+      const rows = Array.isArray(data.products) ? data.products : []
+      setProductPreview(orderRows(rows, productSort))
+      setMissingSkus(Array.isArray(data.missing) ? data.missing : [])
+      setProductNextCursor('')
+      setCategoryCursors({})
+      setSelectedProductIds(rows.map(productKey).filter(Boolean))
+    } catch (error) {
+      if (requestId === productRequestRef.current) {
+        toast.error(error?.response?.data?.error || 'Could not find those SKUs')
+      }
+    } finally {
+      if (requestId === productRequestRef.current) setProductsLoading(false)
+    }
+  }, [authHeaders, productSort])
 
   useEffect(() => {
     if (loading || !keyConfigured || loadedRef.current) return
@@ -315,23 +411,30 @@ export default function PartnerImportPage() {
   }
 
   const importProducts = async () => {
-    if (!selectedCategoryIds.length) {
-      toast.error('Select a category first')
-      return
-    }
     if (!selectedProductIds.length) {
       toast.error('Select at least one product')
       return
     }
+    const categoryIds = productListMode === 'category'
+      ? categoryScope(selectedCategoryIds)
+      : [...new Set(
+        productPreview
+          .filter((item) => selectedProductIds.includes(productKey(item)))
+          .flatMap((item) => (item.categories || []).map((row) => row.id))
+          .filter(Boolean),
+      )]
     try {
       setImportingProducts(true)
-      setProgress('Importing selected categories…')
-      const categoryResult = await axios.post(
-        '/api/store/partner-import',
-        { action: 'categories', activeOnly, ids: categoryScope(selectedCategoryIds) },
-        { headers: await authHeaders() },
-      )
-      setLastCategorySyncAt(new Date().toISOString())
+      let categoryResult = { data: { created: 0, updated: 0 } }
+      if (categoryIds.length) {
+        setProgress('Importing categories for the selected products…')
+        categoryResult = await axios.post(
+          '/api/store/partner-import',
+          { action: 'categories', activeOnly, ids: categoryIds },
+          { headers: await authHeaders() },
+        )
+        setLastCategorySyncAt(new Date().toISOString())
+      }
       const totals = { created: 0, updated: 0, skipped: 0 }
       for (let index = 0; index < selectedProductIds.length; index += 10) {
         const ids = selectedProductIds.slice(index, index + 10)
@@ -349,7 +452,9 @@ export default function PartnerImportPage() {
       setLastProductSyncAt(new Date().toISOString())
       setProgress(summary)
       toast.success(summary)
-      showCategoryProducts(selectedCategoryIds)
+      if (productListMode === 'latest') loadLatestProducts()
+      else if (productListMode === 'sku') loadSkuProducts(skuText)
+      else showCategoryProducts(selectedCategoryIds)
     } catch (error) {
       toast.error(error?.response?.data?.error || 'Product import failed')
     } finally {
@@ -549,18 +654,53 @@ export default function PartnerImportPage() {
               <div>
                 <h2 className="text-base font-semibold text-slate-900">Products</h2>
                 <p className="mt-1 text-sm text-slate-500">
-                  Products from the selected categories appear here. Untick any you want to leave out, then import. The category is imported with them.
+                  Choose latest products, look up SKUs, or tick a category. Untick any product you want to leave out, then import.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={importProducts}
-                disabled={busy || !keyConfigured || selectedProductIds.length === 0}
-                className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-              >
-                {importingProducts ? 'Importing…' : `Import selected (${selectedCategoryIds.length} categories, ${selectedProductIds.length} products)`}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => loadLatestProducts()}
+                  disabled={busy || productsLoading || !keyConfigured}
+                  className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60"
+                >
+                  Latest products
+                </button>
+                <button
+                  type="button"
+                  onClick={importProducts}
+                  disabled={busy || !keyConfigured || selectedProductIds.length === 0}
+                  className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  {importingProducts ? 'Importing…' : `Import selected (${selectedProductIds.length})`}
+                </button>
+              </div>
             </div>
+            <form
+              className="space-y-2"
+              onSubmit={(event) => {
+                event.preventDefault()
+                loadSkuProducts(skuText)
+              }}
+            >
+              <label className="block text-sm font-medium text-slate-700">
+                Import by SKU
+                <textarea
+                  value={skuText}
+                  onChange={(event) => setSkuText(event.target.value)}
+                  rows={3}
+                  className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500"
+                  placeholder="One SKU per line, or separate them with commas"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={busy || productsLoading || !keyConfigured}
+                className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60"
+              >
+                Show SKUs
+              </button>
+            </form>
             <div className="flex flex-wrap gap-4 text-sm text-slate-700">
               <label className="flex items-center gap-2">
                 <input
@@ -569,7 +709,12 @@ export default function PartnerImportPage() {
                   onChange={(event) => {
                     const next = event.target.checked
                     setPublishedOnly(next)
-                    if (keyConfigured && selectedCategoryIds.length) {
+                    if (!keyConfigured) return
+                    if (productListMode === 'latest') {
+                      loadLatestProducts({ published: next })
+                      return
+                    }
+                    if (selectedCategoryIds.length) {
                       loadProducts({ published: next, categoryIds: categoryScope(selectedCategoryIds), selectLoaded: true })
                     }
                   }}
@@ -620,6 +765,53 @@ export default function PartnerImportPage() {
                 Search
               </button>
             </form>
+            <div className="flex flex-wrap items-center gap-3 text-sm text-slate-700">
+              <select
+                value={productSort}
+                onChange={(event) => {
+                  const next = event.target.value
+                  setProductSort(next)
+                  if (!keyConfigured) return
+                  if (productListMode === 'latest') loadLatestProducts({ sort: next, limit: pageSize })
+                  else if (productListMode === 'sku') setProductPreview((current) => orderRows(current, next))
+                  else if (selectedCategoryIds.length) {
+                    loadProducts({
+                      categoryIds: categoryScope(selectedCategoryIds),
+                      selectLoaded: true,
+                      sort: next,
+                      limit: pageSize,
+                    })
+                  }
+                }}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500"
+              >
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+              </select>
+              <span>Per page</span>
+              <select
+                value={String(pageSize)}
+                onChange={(event) => {
+                  const next = Number(event.target.value)
+                  setPageSize(next)
+                  if (!keyConfigured) return
+                  if (productListMode === 'latest') loadLatestProducts({ sort: productSort, limit: next })
+                  else if (productListMode === 'category' && selectedCategoryIds.length) {
+                    loadProducts({
+                      categoryIds: categoryScope(selectedCategoryIds),
+                      selectLoaded: true,
+                      sort: productSort,
+                      limit: next,
+                    })
+                  }
+                }}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500"
+              >
+                <option value="20">20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </div>
             <p className="text-sm text-slate-500">Last product import: {formatWhen(lastProductSyncAt)}</p>
             {progress ? <p className="text-sm font-medium text-emerald-800">{progress}</p> : null}
             {productsLoading && productPreview.length === 0 ? (
@@ -633,7 +825,13 @@ export default function PartnerImportPage() {
             ) : null}
             {keyConfigured && !productsLoading && productPreview.length === 0 ? (
               <p className="rounded-xl bg-slate-50 px-3 py-6 text-center text-sm text-slate-500">
-                {selectedCategoryIds.length ? 'No products in the selected categories.' : 'Select a category to list its products.'}
+                {productListMode === 'sku'
+                  ? 'No products matched those SKUs.'
+                  : productListMode === 'latest'
+                    ? 'No latest products came back.'
+                    : selectedCategoryIds.length
+                      ? 'No products in the selected categories.'
+                      : 'Select a category, show the latest products, or enter SKUs.'}
               </p>
             ) : null}
             {productPreview.length ? (
@@ -642,9 +840,9 @@ export default function PartnerImportPage() {
                   <input
                     type="checkbox"
                     className="h-4 w-4"
-                    checked={productPreview.every((item) => selectedProductIds.includes(item.id || item.sku))}
+                    checked={productPreview.every((item) => selectedProductIds.includes(productKey(item)))}
                     onChange={() => {
-                      const ids = productPreview.map((item) => item.id || item.sku).filter(Boolean)
+                      const ids = productPreview.map(productKey).filter(Boolean)
                       const allOn = ids.every((id) => selectedProductIds.includes(id))
                       setSelectedProductIds(allOn
                         ? selectedProductIds.filter((id) => !ids.includes(id))
@@ -654,12 +852,18 @@ export default function PartnerImportPage() {
                   Select all products on this page
                 </label>
                 <div className="max-h-[420px] overflow-y-auto">
-                  {productPreview.map((item) => {
-                    const id = item.id || item.sku
+                  {productPreview.map((item, index) => {
+                    const id = productKey(item)
+                    const detail = productListMode === 'sku'
+                      ? item.sku
+                      : productListMode === 'latest'
+                        ? formatDay(item.createdAt || item.updatedAt)
+                        : ''
                     return (
                       <NameRow
-                        key={`${item.id}-${item.sku}`}
+                        key={`${id}-${index}`}
                         name={item.name}
+                        detail={detail}
                         checked={selectedProductIds.includes(id)}
                         onToggle={() => setSelectedProductIds((current) => toggleId(current, id))}
                         onPreview={() => openProduct(item)}
@@ -669,15 +873,24 @@ export default function PartnerImportPage() {
                 </div>
               </div>
             ) : null}
-            {productNextCursor ? (
+            {missingSkus.length ? (
+              <p className="text-sm text-slate-600">Not found: {missingSkus.join(', ')}</p>
+            ) : null}
+            {productNextCursor && productListMode !== 'sku' ? (
               <button
                 type="button"
-                onClick={() => loadProducts({
-                  append: true,
-                  categoryIds: categoryScope(selectedCategoryIds),
-                  cursors: categoryCursors,
-                  selectLoaded: true,
-                })}
+                onClick={() => {
+                  if (productListMode === 'latest') {
+                    loadLatestProducts({ append: true, cursor: productNextCursor })
+                    return
+                  }
+                  loadProducts({
+                    append: true,
+                    categoryIds: categoryScope(selectedCategoryIds),
+                    cursors: categoryCursors,
+                    selectLoaded: true,
+                  })
+                }}
                 disabled={productsLoading}
                 className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60"
               >
