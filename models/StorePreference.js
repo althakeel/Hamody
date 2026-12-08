@@ -273,6 +273,13 @@ const StorePreferenceSchema = new mongoose.Schema(
       messageAr: { type: String, trim: true, default: '' },
       showOnCheckout: { type: Boolean, default: true },
     },
+    partnerImport: {
+      baseUrl: { type: String, trim: true, default: 'https://www.store1920.com' },
+      apiKey: { type: String, default: '' },
+      lastCategorySyncAt: { type: Date, default: null },
+      lastProductSyncAt: { type: Date, default: null },
+      lastSummary: { type: String, trim: true, default: '' },
+    },
   },
   { timestamps: true }
 )
@@ -771,6 +778,18 @@ function addMissingShowcaseImageFields(nestedSchema) {
 ].forEach((pathName) => {
   addMissingShowcaseImageFields(StorePreferenceModel.schema.path(pathName)?.schema)
 })
+
+if (!StorePreferenceModel.schema.path('partnerImport')) {
+  StorePreferenceModel.schema.add({
+    partnerImport: {
+      baseUrl: { type: String, trim: true, default: 'https://www.store1920.com' },
+      apiKey: { type: String, default: '' },
+      lastCategorySyncAt: { type: Date, default: null },
+      lastProductSyncAt: { type: Date, default: null },
+      lastSummary: { type: String, trim: true, default: '' },
+    },
+  })
+}
 
 if (!StorePreferenceModel.schema.path('checkoutAlert')) {
   StorePreferenceModel.schema.add({

@@ -37,6 +37,8 @@ const imageRemotePatterns = [
     // including when the image is marked unoptimized.
     { protocol: 'https', hostname: 'www.alghafaa.com', pathname: '/**' },
     { protocol: 'https', hostname: 'alghafaa.com', pathname: '/**' },
+    { protocol: 'https', hostname: 'www.store1920.com', pathname: '/**' },
+    { protocol: 'https', hostname: 'store1920.com', pathname: '/**' },
 ];
 
 try {

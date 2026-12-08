@@ -81,6 +81,8 @@ const StoreSidebar = ({ storeInfo, isOwner = false, isSuperAdmin = false, permis
 
         { name: 'Customize', href: '/store/customize', icon: Palette },
 
+        { name: 'Partner import', href: '/store/customize/partner-import', icon: ArrowRightLeft },
+
         { name: 'Menu Management', href: '/store/menu-management', icon: LayoutListIcon },
 
         { name: 'Mobile bottom button', href: '/store/customize/bottom-button', icon: Percent },
@@ -220,6 +222,8 @@ const StoreSidebar = ({ storeInfo, isOwner = false, isSuperAdmin = false, permis
             links: [
 
                 '/store/customize',
+
+                '/store/customize/partner-import',
 
                 '/store/menu-management',
 
