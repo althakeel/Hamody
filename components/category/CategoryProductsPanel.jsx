@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Filter, Loader2, X } from 'lucide-react';
+import { Filter, Loader2 } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
-import ProductFilterSidebar from '@/components/ProductFilterSidebar';
+import ProductFilterSidebar, { ProductFilterSheet } from '@/components/ProductFilterSidebar';
 import { cardImageSrc } from '@/lib/cardImage';
 import { decodeHtmlEntities } from '@/lib/displayText';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
@@ -146,6 +146,7 @@ export default function CategoryProductsPanel({
     sortBy: 'newest',
   });
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const clearSheetFiltersRef = useRef(() => {});
 
   const incomingKey = `${categoryId}|${moreProductsHref}|${products.map((product) => String(product?._id || product?.slug || '')).join(',')}|${totalCount}`;
 
@@ -344,7 +345,7 @@ export default function CategoryProductsPanel({
   return (
     <>
       {showSubcategoryLinks && subcategoryLinks.length > 0 ? (
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1 lg:hidden">
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1 xl:hidden">
           {subcategoryLinks.map((link) => (
             <Link
               key={link.href}
@@ -357,7 +358,7 @@ export default function CategoryProductsPanel({
         </div>
       ) : null}
 
-      <div className={`mb-4 flex items-center justify-between lg:hidden ${isArabic ? 'flex-row-reverse' : ''}`}>
+      <div className={`mb-4 flex items-center justify-between xl:hidden ${isArabic ? 'flex-row-reverse' : ''}`}>
         <p className="text-sm text-gray-600">
           {t('category.ofProducts', {
             shown: `${showingFrom.toLocaleString(isArabic ? 'ar-AE' : 'en')}-${showingTo.toLocaleString(isArabic ? 'ar-AE' : 'en')}`,
@@ -375,7 +376,7 @@ export default function CategoryProductsPanel({
       </div>
 
       <div className="flex gap-6">
-        <div className="hidden w-56 shrink-0 lg:block">
+        <div className="hidden w-56 shrink-0 xl:block">
           <ProductFilterSidebar {...sidebarProps} />
         </div>
 
@@ -408,44 +409,34 @@ export default function CategoryProductsPanel({
         </div>
       </div>
 
-      {mobileFiltersOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden">
+      <ProductFilterSheet
+        open={mobileFiltersOpen}
+        onClose={() => setMobileFiltersOpen(false)}
+        title={t('category.filtersAndSort')}
+        closeLabel={t('category.closeFilters')}
+      >
+        <ProductFilterSidebar
+          {...sidebarProps}
+          sheet
+          onRegisterClear={(clear) => { clearSheetFiltersRef.current = clear; }}
+        />
+        <div className="grid shrink-0 grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)] gap-3 border-t border-slate-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <button
             type="button"
-            className="absolute inset-0 bg-black/40"
-            aria-label="Close filters"
+            onClick={() => clearSheetFiltersRef.current()}
+            className="rounded-xl border border-slate-300 py-3 text-sm font-semibold text-slate-800"
+          >
+            {t('category.clearAll')}
+          </button>
+          <button
+            type="button"
             onClick={() => setMobileFiltersOpen(false)}
-          />
-          <div className={`absolute top-0 flex h-full w-[min(100%,340px)] flex-col bg-white shadow-xl ${isArabic ? 'left-0' : 'right-0'}`}>
-            <div className={`flex items-center justify-between border-b border-gray-200 px-4 py-3 ${isArabic ? 'flex-row-reverse' : ''}`}>
-              <h2 className="text-lg font-semibold text-gray-900">{t('category.filtersAndSort')}</h2>
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
-                aria-label={t('category.closeFilters')}
-              >
-                <X size={20} />
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-4">
-              <ProductFilterSidebar
-                {...sidebarProps}
-                className="!static !max-h-none !w-full !border-0 !p-0 !shadow-none"
-              />
-            </div>
-            <div className="border-t border-gray-200 p-4">
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="w-full rounded-lg bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600"
-              >
-                {t('category.showProducts', { count: filteredAndSortedProducts.length })}
-              </button>
-            </div>
-          </div>
+            className="rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600"
+          >
+            {t('category.showProducts', { count: filteredAndSortedProducts.length })}
+          </button>
         </div>
-      ) : null}
+      </ProductFilterSheet>
     </>
   );
 }

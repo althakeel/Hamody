@@ -1,11 +1,64 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Check, ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import { decodeHtmlEntities } from '@/lib/displayText';
 import { getLocalizedCategoryName } from '@/lib/categoryLocalization';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+
+export function ProductFilterSheet({ open, onClose, title, closeLabel, children }) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open, onClose]);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[200] xl:hidden">
+      <button
+        type="button"
+        className="absolute inset-0 bg-black/45"
+        aria-label={closeLabel || title}
+        onClick={onClose}
+      />
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        className="absolute inset-x-0 bottom-0 flex h-[92dvh] max-h-[92dvh] flex-col overflow-hidden rounded-t-[22px] bg-white shadow-[0_-12px_40px_rgba(15,23,42,0.18)]"
+      >
+        <div className="flex shrink-0 justify-center pt-2.5">
+          <span className="h-1.5 w-12 rounded-full bg-slate-200" aria-hidden="true" />
+        </div>
+        <div className="flex shrink-0 items-center justify-between px-4 pb-3 pt-2">
+          <h2 className="text-[17px] font-semibold text-slate-900">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+            aria-label={closeLabel || title}
+          >
+            <X size={20} />
+          </button>
+        </div>
+        <div className="flex min-h-0 flex-1 flex-col">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
 
 export default function ProductFilterSidebar({
   products = [],
@@ -16,6 +69,8 @@ export default function ProductFilterSidebar({
   className = '',
   categoryOptions = null,
   embedded = false,
+  sheet = false,
+  onRegisterClear = null,
 }) {
   const { t, language } = useStorefrontI18n();
   const isArabic = language === 'ar';
@@ -35,6 +90,7 @@ export default function ProductFilterSidebar({
   });
 
   const [sortBy, setSortBy] = useState(initialFilters.sortBy || 'popularity');
+  const [sheetSection, setSheetSection] = useState('sort');
   const [sortOpen, setSortOpen] = useState(false);
   const sortRef = useRef(null);
   const [categorySearch, setCategorySearch] = useState('');
@@ -206,6 +262,12 @@ export default function ProductFilterSidebar({
     setSortBy('popularity');
   };
 
+  useEffect(() => {
+    if (!sheet || typeof onRegisterClear !== 'function') return undefined;
+    onRegisterClear(clearAllFilters);
+    return undefined;
+  });
+
   const hasActiveFilters = () => filters.categories.length > 0
     || filters.inStock
     || sortBy !== 'popularity';
@@ -232,6 +294,237 @@ export default function ProductFilterSidebar({
 
   const activeSortLabel = sortOptions.find((option) => option.value === sortBy)?.label
     || sortOptions[0].label;
+
+  const priceMaxValue = filters.priceRange.max === '' || filters.priceRange.max == null
+    ? availableFilters.maxPrice
+    : Number(filters.priceRange.max);
+  const priceMinValue = filters.priceRange.min === '' || filters.priceRange.min == null
+    ? 0
+    : Number(filters.priceRange.min);
+  const sheetSections = [
+    subcategoryLinks.length > 0
+      ? { id: 'type', label: t('category.filterByType'), marked: false }
+      : null,
+    { id: 'sort', label: t('category.sortBy'), marked: sortBy !== 'popularity' },
+    showCategoryFilter && availableFilters.categories.length > 0
+      ? { id: 'category', label: t('category.category'), marked: filters.categories.length > 0 }
+      : null,
+    {
+      id: 'price',
+      label: t('category.priceRange'),
+      marked: priceMinValue > 0 || priceMaxValue < availableFilters.maxPrice,
+    },
+    { id: 'availability', label: t('category.availability'), marked: Boolean(filters.inStock) },
+  ].filter(Boolean);
+  const activeSheetSection = sheetSections.some((section) => section.id === sheetSection)
+    ? sheetSection
+    : sheetSections[0]?.id;
+
+  if (sheet) {
+    return (
+      <div dir={isArabic ? 'rtl' : 'ltr'} className={`flex min-h-0 flex-1 flex-col bg-white ${className}`.trim()}>
+        <div className="flex min-h-0 flex-1 border-t border-slate-200">
+          <nav className="w-[32%] shrink-0 overflow-y-auto overscroll-contain bg-[#f4f5f7]" aria-label={t('category.filtersAndSort')}>
+            {sheetSections.map((section) => {
+              const selected = section.id === activeSheetSection;
+              return (
+                <button
+                  key={section.id}
+                  type="button"
+                  onClick={() => setSheetSection(section.id)}
+                  className={`relative flex w-full items-center gap-2 px-3 py-3.5 text-[13px] leading-snug ${
+                    selected ? 'bg-white font-semibold text-slate-900' : 'text-slate-600'
+                  } ${isArabic ? 'text-right' : 'text-left'}`}
+                >
+                  {selected ? <span className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-orange-500" /> : null}
+                  <span className="min-w-0 flex-1">{section.label}</span>
+                  {section.marked ? <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-orange-500" /> : null}
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="min-w-0 flex-1 overflow-y-auto overscroll-contain bg-white p-4">
+            {activeSheetSection === 'type' ? (
+              <nav className="space-y-1">
+                {subcategoryLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    className={`block rounded-lg px-3 py-2 text-sm text-gray-700 transition-colors hover:bg-orange-50 hover:text-orange-700 ${isArabic ? 'text-right' : ''}`}
+                  >
+                    {decodeHtmlEntities(link.name)}
+                  </Link>
+                ))}
+              </nav>
+            ) : null}
+
+            {activeSheetSection === 'sort' ? (
+              <div className="relative z-30" ref={sortRef}>
+                <button
+                  type="button"
+                  onClick={() => setSortOpen((open) => !open)}
+                  aria-haspopup="listbox"
+                  aria-expanded={sortOpen}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl border bg-white px-3.5 py-2.5 text-sm font-medium shadow-sm transition ${
+                    sortOpen
+                      ? 'border-orange-400 text-gray-900 ring-2 ring-orange-100'
+                      : 'border-gray-200 text-gray-800 hover:border-orange-300'
+                  } ${isArabic ? 'flex-row-reverse text-right' : 'text-left'}`}
+                >
+                  <span className="min-w-0 truncate">{activeSortLabel}</span>
+                  <ChevronDown size={16} className={`shrink-0 text-gray-500 transition-transform ${sortOpen ? 'rotate-180 text-orange-600' : ''}`} />
+                </button>
+                {sortOpen ? (
+                  <ul className="mt-2 overflow-hidden rounded-xl border border-orange-100 bg-white shadow-sm" role="listbox" aria-label={t('category.sortBy')}>
+                    {sortOptions.map((option) => {
+                      const active = sortBy === option.value;
+                      return (
+                        <li key={option.value}>
+                          <button
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            onClick={() => {
+                              setSortBy(option.value);
+                              setSortOpen(false);
+                            }}
+                            className={`flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-sm ${
+                              active ? 'bg-orange-50 font-semibold text-orange-700' : 'text-gray-700 hover:bg-slate-50'
+                            } ${isArabic ? 'flex-row-reverse text-right' : 'text-left'}`}
+                          >
+                            <span className="min-w-0 truncate">{option.label}</span>
+                            {active ? <Check size={15} className="shrink-0 text-orange-600" strokeWidth={2.5} /> : null}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : null}
+              </div>
+            ) : null}
+
+            {activeSheetSection === 'category' ? (
+              <div>
+                <div className="relative mb-3">
+                  <Search className={`absolute top-1/2 -translate-y-1/2 text-gray-400 ${isArabic ? 'right-3' : 'left-3'}`} size={16} />
+                  <input
+                    type="text"
+                    placeholder={t('category.searchCategories')}
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                    className={`w-full rounded-lg border border-gray-300 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 ${isArabic ? 'pr-9 pl-8 text-right' : 'pl-9 pr-8'}`}
+                  />
+                  {categorySearch ? (
+                    <button
+                      type="button"
+                      onClick={() => setCategorySearch('')}
+                      className={`absolute top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 ${isArabic ? 'left-3' : 'right-3'}`}
+                    >
+                      <X size={16} />
+                    </button>
+                  ) : null}
+                </div>
+                <div className="space-y-2">
+                  {visibleCategories.map((category) => (
+                    <label
+                      key={category}
+                      className={`flex cursor-pointer items-center rounded p-1.5 hover:bg-orange-50 ${isArabic ? 'flex-row-reverse gap-2' : 'space-x-2'}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={filters.categories.includes(category)}
+                        onChange={() => handleCheckbox('categories', category)}
+                        className="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                      />
+                      <span className={`text-sm text-gray-700 ${isArabic ? 'text-right' : ''}`}>{localizeCategoryLabel(category)}</span>
+                    </label>
+                  ))}
+                </div>
+                {filteredCategories.length > 0 ? (
+                  <div className={`mt-2 ${isArabic ? 'text-right' : ''}`}>
+                    {canShowMore ? (
+                      <button
+                        type="button"
+                        onClick={() => setCategoryVisibleCount((prev) => prev + 10)}
+                        className="text-sm font-semibold text-orange-600 hover:text-orange-700"
+                      >
+                        {t('category.showMore', { count: filteredCategories.length - visibleCategories.length })}
+                      </button>
+                    ) : (
+                      filteredCategories.length > 6 && (
+                        <button
+                          type="button"
+                          onClick={() => setCategoryVisibleCount(6)}
+                          className="text-sm font-semibold text-orange-600 hover:text-orange-700"
+                        >
+                          {t('category.showLess')}
+                        </button>
+                      )
+                    )}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+
+            {activeSheetSection === 'price' ? (
+              <div className="space-y-3">
+                <div className={`flex items-center gap-3 ${isArabic ? 'flex-row-reverse' : ''}`}>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    placeholder={t('category.min')}
+                    value={filters.priceRange.min === '' || filters.priceRange.min == null ? '' : filters.priceRange.min}
+                    onChange={(e) => handlePriceChange('min', e.target.value)}
+                    onBlur={() => handlePriceBlur('min')}
+                    className={`w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 ${isArabic ? 'text-right' : ''}`}
+                  />
+                  <span className="text-sm text-gray-500">{t('category.to')}</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    placeholder={t('category.max')}
+                    value={filters.priceRange.max === '' || filters.priceRange.max == null ? '' : filters.priceRange.max}
+                    onChange={(e) => handlePriceChange('max', e.target.value)}
+                    onBlur={() => handlePriceBlur('max')}
+                    className={`w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 ${isArabic ? 'text-right' : ''}`}
+                  />
+                </div>
+                <div className="px-1">
+                  <input
+                    type="range"
+                    min="0"
+                    max={availableFilters.maxPrice}
+                    value={filters.priceRange.max}
+                    onChange={(e) => handlePriceChange('max', e.target.value)}
+                    className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-gray-200 accent-orange-600"
+                  />
+                  <div className={`mt-1 flex justify-between text-xs text-gray-500 ${isArabic ? 'flex-row-reverse' : ''}`}>
+                    <span>AED 0</span>
+                    <span>AED {availableFilters.maxPrice}</span>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {activeSheetSection === 'availability' ? (
+              <label className={`flex cursor-pointer items-center rounded p-1.5 hover:bg-orange-50 ${isArabic ? 'flex-row-reverse gap-2' : 'space-x-2'}`}>
+                <input
+                  type="checkbox"
+                  checked={filters.inStock}
+                  onChange={(e) => setFilters((prev) => ({ ...prev, inStock: e.target.checked }))}
+                  className="h-4 w-4 rounded border-gray-300 text-orange-600 focus:ring-orange-500"
+                />
+                <span className={`text-sm text-gray-700 ${isArabic ? 'text-right' : ''}`}>{t('category.inStockOnly')}</span>
+              </label>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div

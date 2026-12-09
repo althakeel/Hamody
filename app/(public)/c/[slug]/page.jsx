@@ -7,7 +7,7 @@ import { useParams, usePathname } from 'next/navigation';
 import { Filter, X } from 'lucide-react';
 import CampaignSaleProductCard from '@/components/CampaignSaleProductCard';
 import Campaign1111Hero from '@/components/Campaign1111Hero';
-import ProductFilterSidebar from '@/components/ProductFilterSidebar';
+import ProductFilterSidebar, { ProductFilterSheet } from '@/components/ProductFilterSidebar';
 import CampaignPageBannerSlider from '@/components/CampaignPageBannerSlider';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { sortOutOfStockLast } from '@/lib/productVisibility';
@@ -104,7 +104,9 @@ export default function CampaignLandingPage() {
   const [notFound, setNotFound] = useState(false);
   const [activeFilters, setActiveFilters] = useState(DEFAULT_FILTERS);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [compactFilters, setCompactFilters] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
+  const clearSheetFiltersRef = useRef(() => {});
   const [visibleCount, setVisibleCount] = useState(GRID_PAGE_SIZE);
   const [scrollLoading, setScrollLoading] = useState(false);
   const gridTopRef = useRef(null);
@@ -117,6 +119,11 @@ export default function CampaignLandingPage() {
 
   useEffect(() => {
     setPortalReady(true);
+    const media = window.matchMedia('(max-width: 1279px)');
+    const update = () => setCompactFilters(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
   }, []);
 
   useEffect(() => {
@@ -829,7 +836,40 @@ export default function CampaignLandingPage() {
 
       </div>
 
-      {portalReady && mobileFiltersOpen
+      {portalReady && mobileFiltersOpen && compactFilters ? (
+        <ProductFilterSheet
+          open
+          onClose={() => setMobileFiltersOpen(false)}
+          title={t('category.filtersAndSort')}
+          closeLabel={t('category.closeFilters')}
+        >
+          <ProductFilterSidebar
+            products={products}
+            onFilterChange={handleFilterChange}
+            initialFilters={activeFilters}
+            sheet
+            onRegisterClear={(clear) => { clearSheetFiltersRef.current = clear; }}
+          />
+          <div className="grid shrink-0 grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)] gap-3 border-t border-slate-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => clearSheetFiltersRef.current()}
+              className="rounded-xl border border-slate-300 py-3 text-sm font-semibold text-slate-800"
+            >
+              {t('category.clearAll')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white hover:bg-zinc-800"
+            >
+              {t('category.showProducts', { count: filteredProducts.length })}
+            </button>
+          </div>
+        </ProductFilterSheet>
+      ) : null}
+
+      {portalReady && mobileFiltersOpen && !compactFilters
         ? createPortal(
           <div className="fixed inset-0 z-[200] flex items-stretch justify-end">
             <button

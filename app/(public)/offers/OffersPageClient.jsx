@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ChevronLeft, SlidersHorizontal, X } from 'lucide-react';
+import { ChevronLeft, SlidersHorizontal } from 'lucide-react';
 import ProductCard from '@/components/ProductCard';
-import ProductFilterSidebar from '@/components/ProductFilterSidebar';
+import ProductFilterSidebar, { ProductFilterSheet } from '@/components/ProductFilterSidebar';
 import { OFFERS_PAGE_SIZE } from '@/lib/offersPageSettings';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { getContentDirection } from '@/lib/storefrontLanguage';
@@ -49,6 +49,7 @@ export default function OffersPageClient({ initialData = null }) {
   const [subtitle, setSubtitle] = useState(() => String(initialData?.subtitle || ''));
   const [activeFilters, setActiveFilters] = useState(DEFAULT_FILTERS);
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const clearSheetFiltersRef = useRef(() => {});
   const [visibleCount, setVisibleCount] = useState(OFFERS_PAGE_SIZE);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
   const sentinelRef = useRef(null);
@@ -237,7 +238,7 @@ export default function OffersPageClient({ initialData = null }) {
 
         {products.length > 0 ? (
           <>
-            <div className="mb-3 lg:hidden">
+            <div className="mb-3 xl:hidden">
               <button
                 type="button"
                 onClick={() => setShowMobileFilters(true)}
@@ -248,7 +249,7 @@ export default function OffersPageClient({ initialData = null }) {
             </div>
 
             <div className="flex gap-6">
-              <aside className="hidden w-56 shrink-0 lg:block">
+              <aside className="hidden w-56 shrink-0 xl:block">
                 {filterSidebar}
               </aside>
 
@@ -298,46 +299,36 @@ export default function OffersPageClient({ initialData = null }) {
               </div>
             </div>
 
-            {showMobileFilters ? (
-              <div className="fixed inset-0 z-50 lg:hidden">
+            <ProductFilterSheet
+              open={showMobileFilters}
+              onClose={() => setShowMobileFilters(false)}
+              title={t('category.filtersAndSort')}
+              closeLabel={t('category.closeFilters')}
+            >
+              <ProductFilterSidebar
+                products={products}
+                onFilterChange={handleFilterChange}
+                initialFilters={activeFilters}
+                sheet
+                onRegisterClear={(clear) => { clearSheetFiltersRef.current = clear; }}
+              />
+              <div className="grid shrink-0 grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)] gap-3 border-t border-slate-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button
                   type="button"
-                  className="absolute inset-0 bg-black/40"
-                  aria-label={t('category.closeFilters')}
+                  onClick={() => clearSheetFiltersRef.current()}
+                  className="rounded-xl border border-slate-300 py-3 text-sm font-semibold text-slate-800"
+                >
+                  {t('category.clearAll')}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setShowMobileFilters(false)}
-                />
-                <div className="absolute top-0 right-0 flex h-full w-[min(100%,340px)] flex-col bg-white shadow-xl">
-                  <div className="flex items-center justify-between border-b border-gray-200 px-4 py-3">
-                    <h2 className="text-lg font-semibold text-gray-900">{t('category.filtersAndSort')}</h2>
-                    <button
-                      type="button"
-                      onClick={() => setShowMobileFilters(false)}
-                      className="rounded-lg p-2 text-gray-500 hover:bg-gray-100"
-                      aria-label={t('category.closeFilters')}
-                    >
-                      <X size={20} />
-                    </button>
-                  </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto p-4">
-                    <ProductFilterSidebar
-                      products={products}
-                      onFilterChange={handleFilterChange}
-                      initialFilters={activeFilters}
-                      className="!static !max-h-none !w-full border-0 shadow-none"
-                    />
-                  </div>
-                  <div className="border-t border-gray-200 p-4">
-                    <button
-                      type="button"
-                      onClick={() => setShowMobileFilters(false)}
-                      className="w-full rounded-lg bg-[#C8F404] py-3 text-sm font-semibold text-[#05090D] hover:bg-[#ADD300]"
-                    >
-                      {t('category.showProducts', { count: filteredProducts.length })}
-                    </button>
-                  </div>
-                </div>
+                  className="rounded-xl bg-[#C8F404] py-3 text-sm font-semibold text-[#05090D] hover:bg-[#ADD300]"
+                >
+                  {t('category.showProducts', { count: filteredProducts.length })}
+                </button>
               </div>
-            ) : null}
+            </ProductFilterSheet>
           </>
         ) : (
           <div className="rounded-lg border border-gray-200 bg-white py-16 text-center">
