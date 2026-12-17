@@ -36,7 +36,7 @@ import {
 
 const DEFAULT_BRAND_COLOR = '#05090D'
 const INACTIVE_NAV_COLOR = '#5E6870'
-const LIME = '#C8F404'
+const LIME = '#E2B85A'
 const NAVBAR_APPEARANCE_CACHE_KEY = 'navbarAppearanceCache'
 const OFFERS_HREF = '/offers'
 const SHOP_HREF = '/shop'
@@ -118,7 +118,7 @@ function RegularNavItem({ item, pathname, brandColor, hydrated }) {
           {hydrated && item.badge > 0 && (
             <span
               className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-0.5 text-[9px] font-bold leading-none text-[#05090D]"
-              style={{ backgroundColor: '#C8F404' }}
+              style={{ backgroundColor: '#E2B85A' }}
             >
               {item.badge > 99 ? '99+' : item.badge}
             </span>
@@ -369,7 +369,7 @@ export default function MobileBottomNav() {
     <nav
       aria-label="Mobile navigation"
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#E2E7E8] bg-white lg:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#E7D7B8] bg-[#FBF7F0] lg:hidden"
       style={{
         paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom))',
         boxShadow: '0 -8px 24px rgba(15, 23, 42, 0.06)',
@@ -396,7 +396,7 @@ export default function MobileBottomNav() {
           />
         ) : (
           <span className="relative flex min-w-0 flex-1 flex-col items-center justify-end pb-0.5" aria-hidden="true">
-            <span className="-mt-3 h-11 w-11 animate-pulse rounded-full bg-[#EFFCC4] ring-[3px] ring-white" />
+            <span className="-mt-3 h-11 w-11 animate-pulse rounded-full bg-[#F8F1DE] ring-[3px] ring-[#FBF7F0]" />
             <span className="mt-1 h-2 w-8 animate-pulse rounded bg-slate-200" />
           </span>
         )}

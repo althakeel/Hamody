@@ -4,23 +4,12 @@ import Image from '@/components/SafeNextImage';
 import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
 import Counter from '@/components/Counter';
-import { getProductSubtitle } from '@/lib/productDisplay';
 import { resolveCartLinePriceDisplay } from '@/lib/cartPriceDisplay';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
 import { AedText, StruckPrice } from '@/components/CurrencySymbol';
 import NewProductTagBadge from '@/components/NewProductTagBadge';
 const LINE_TOTAL_CLASS =
-  'text-end tabular-nums text-[clamp(15px,4vw,18px)] font-bold text-slate-900';
-
-function getItemSubtitle(item) {
-  if (item._isFreeGift) {
-    return item._freeGiftTitle ? `Free gift • ${item._freeGiftTitle}` : 'Free gift';
-  }
-  return getProductSubtitle(item, {
-    variantOptions: item.variantOptions || item._variantOptions,
-    quantity: item.quantity,
-  });
-}
+  'text-end tabular-nums text-[clamp(15px,4vw,18px)] font-bold text-[#C4A046]';
 
 function formatMoney(currency, amount) {
   return (
@@ -42,19 +31,18 @@ export default function CartLineItem({
 }) {
   const cartKey = item._cartKey || item._id;
   const pricing = resolveCartLinePriceDisplay(item);
-  const subtitle = getItemSubtitle(item);
   const imageSrc = getProductThumbnailUrl(item) || item.images?.[0] || '/placeholder.png';
 
   return (
     <article
-      className={`group relative overflow-hidden rounded-2xl border bg-white p-4 shadow-sm transition-shadow hover:shadow-md sm:p-5 ${
-        isOutOfStock ? 'border-red-100 bg-red-50/30' : 'border-slate-200'
+      className={`group relative overflow-hidden rounded-2xl border bg-white p-4 shadow-[0_8px_24px_rgba(120,90,40,0.06)] transition-shadow hover:shadow-[0_10px_28px_rgba(120,90,40,0.1)] sm:p-5 ${
+        isOutOfStock ? 'border-red-100 bg-red-50/30' : 'border-[#F0E4D2]'
       }`}
     >
       <div className="flex gap-4 sm:gap-5">
         <Link
           href={productHref || `/product/${item.slug || item._productId || item._id}`}
-          className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-100 bg-slate-50 sm:h-28 sm:w-28"
+          className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-[#F3E7D4] bg-[#FBF7F0] sm:h-28 sm:w-28"
         >
           <Image
             src={imageSrc}
@@ -71,14 +59,10 @@ export default function CartLineItem({
             <div className="min-w-0 flex-1">
               <Link
                 href={productHref || `/product/${item.slug || item._productId || item._id}`}
-                className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900 transition-colors hover:text-orange-600 sm:text-base"
+                className="line-clamp-2 text-sm font-semibold leading-snug text-[#1B2430] transition-colors hover:text-[#A67C2D] sm:text-base"
               >
                 {item.name}
               </Link>
-
-              {subtitle ? (
-                <p className="mt-1 text-xs text-slate-500 sm:text-sm">{subtitle}</p>
-              ) : null}
 
               {isOutOfStock ? (
                 <span className="mt-2 inline-flex rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-red-700">
@@ -88,17 +72,17 @@ export default function CartLineItem({
 
               {!item._isFreeGift ? (
                 <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <p className="text-sm font-semibold text-orange-600 sm:text-base">
+                  <p className="text-sm font-bold text-[#C4A046] sm:text-base">
                     {formatMoney(currency, pricing.saleUnit)}
-                    <span className="ml-1 text-xs font-medium text-slate-400">each</span>
+                    <span className="ml-1 text-xs font-medium text-[#8B8175]">each</span>
                   </p>
                   {pricing.hasDiscount ? (
                     <>
                       <StruckPrice className="text-sm text-slate-400 tabular-nums">
                         {formatMoney(currency, pricing.regularUnit)}
                       </StruckPrice>
-                      <span className="inline-flex rounded bg-red-50 px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-red-600">
-                        {pricing.discountPercent}% off
+                      <span className="rounded-md bg-[#FDE8E4] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[#D4533A]">
+                        {pricing.discountPercent}% OFF
                       </span>
                     </>
                   ) : null}
@@ -113,7 +97,7 @@ export default function CartLineItem({
                 type="button"
                 onClick={() => onRemove?.(cartKey)}
                 disabled={isRemoving}
-                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500 disabled:opacity-50"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#C4B5A0] transition-colors hover:bg-[#FBF3E6] hover:text-[#D4533A] disabled:opacity-50"
                 aria-label="Remove item"
               >
                 <Trash2 size={18} />
@@ -125,7 +109,7 @@ export default function CartLineItem({
             )}
           </div>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               {item._isFreeGift ? (
                 <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
@@ -143,7 +127,7 @@ export default function CartLineItem({
             </div>
 
             <div className="text-right">
-              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-400 sm:text-xs">
+              <p className="text-[11px] font-medium text-[#8B8175] sm:text-xs">
                 Subtotal
               </p>
               {item._isFreeGift ? (
@@ -153,11 +137,6 @@ export default function CartLineItem({
                   <p className={LINE_TOTAL_CLASS}>
                     {formatMoney(currency, pricing.saleLineTotal)}
                   </p>
-                  {pricing.hasDiscount ? (
-                    <StruckPrice className="text-xs text-slate-400 tabular-nums">
-                      {formatMoney(currency, pricing.regularLineTotal)}
-                    </StruckPrice>
-                  ) : null}
                 </>
               )}
             </div>

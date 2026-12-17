@@ -16,7 +16,7 @@ export default function CategoryBanner({
   const mobileImage = mobile || tablet || desktop;
 
   return (
-    <section className="mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 md:mb-5" aria-label={alt}>
+    <section className="mb-3 overflow-hidden rounded-2xl border border-[#E7D7B8] bg-[#F8F1DE] md:mb-5" aria-label={alt}>
       <img
         src={desktopImage}
         alt={alt}

@@ -141,7 +141,7 @@ export default function DashboardWishlistPage() {
             <div className="max-w-4xl mx-auto px-4 py-10 min-h-[50dvh]">
                 <h1 className="text-2xl font-semibold text-slate-800 mb-3">My Wishlist</h1>
                 <p className="text-slate-600 mb-6">Please sign in to view your wishlist.</p>
-                <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">Go to Home</Link>
+                <Link href="/" className="inline-block rounded-lg bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-4 py-2 text-white hover:brightness-105">Go to Home</Link>
             </div>
         );
     }
@@ -159,7 +159,7 @@ export default function DashboardWishlistPage() {
                             <p className="text-gray-600 mb-6">Start adding products you love!</p>
                             <button
                                 onClick={() => router.push('/shop')}
-                                className="bg-[#C8F404] text-[#05090D] px-6 py-3 rounded-lg hover:bg-[#ADD300] transition"
+                                className="rounded-lg bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-6 py-3 text-white transition hover:brightness-105"
                             >
                                 Browse Products
                             </button>
@@ -173,7 +173,7 @@ export default function DashboardWishlistPage() {
                                         type="checkbox"
                                         checked={selectedItems.length === wishlist.length}
                                         onChange={selectAllItems}
-                                        className="w-4 h-4 accent-[#C8F404]"
+                                        className="h-4 w-4 accent-[#C4922E]"
                                     />
                                     <span className="text-sm text-slate-700">
                                         {selectedItems.length > 0 ? `${selectedItems.length} selected` : 'Select all'}
@@ -183,7 +183,7 @@ export default function DashboardWishlistPage() {
                                     <button
                                         onClick={addSelectedToCart}
                                         disabled={addingToCart}
-                                        className="bg-[#F8FEE6] text-[#05090D] px-4 py-2 rounded-lg hover:bg-[#E5FA94] transition flex items-center gap-2"
+                                        className="flex items-center gap-2 rounded-lg bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-4 py-2 text-white transition hover:brightness-105"
                                     >
                                         <ShoppingCartIcon size={16} />
                                         {addingToCart ? 'Adding...' : 'Add to Cart'}
@@ -200,7 +200,7 @@ export default function DashboardWishlistPage() {
                                                 type="checkbox"
                                                 checked={selectedItems.includes(item.productId)}
                                                 onChange={() => toggleSelectItem(item.productId)}
-                                                className="w-4 h-4 mt-2 accent-[#C8F404]"
+                                                className="mt-2 h-4 w-4 accent-[#C4922E]"
                                             />
                                             <div className="relative w-24 h-24 flex-shrink-0">
                                                 <Image
@@ -223,13 +223,13 @@ export default function DashboardWishlistPage() {
                                             <div className="flex flex-col gap-2">
                                                 <button
                                                     onClick={() => handleAddToCart(item.product)}
-                                                    className="px-4 py-2 bg-[#F8FEE6] text-[#05090D] rounded-lg hover:bg-[#E5FA94] transition text-sm"
+                                                    className="rounded-lg bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-4 py-2 text-sm text-white transition hover:brightness-105"
                                                 >
                                                     Add to Cart
                                                 </button>
                                                 <button
                                                     onClick={() => removeFromWishlist(item.productId)}
-                                                    className="px-4 py-2 bg-[#F8FAFA] text-[#5E6870] rounded-lg hover:bg-[#F8FEE6] transition text-sm"
+                                                    className="rounded-lg border border-[#E7D7B8] bg-[#FBF7F0] px-4 py-2 text-sm text-[#6B5A4E] transition hover:border-[#C4922E]"
                                                 >
                                                     Remove
                                                 </button>
@@ -250,7 +250,7 @@ export default function DashboardWishlistPage() {
                                         <button
                                             onClick={addSelectedToCart}
                                             disabled={addingToCart}
-                                            className="bg-[#C8F404] text-[#05090D] px-6 py-3 rounded-lg hover:bg-[#ADD300] transition flex items-center gap-2"
+                                            className="flex items-center gap-2 rounded-lg bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-6 py-3 text-white transition hover:brightness-105"
                                         >
                                             <ShoppingCartIcon size={18} />
                                             {addingToCart ? 'Adding...' : 'Add Selected to Cart'}

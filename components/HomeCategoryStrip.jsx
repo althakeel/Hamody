@@ -221,7 +221,7 @@ export default function HomeCategoryStrip({ embedded = false }) {
                 style={{ width: layout.cardWidth, height: layout.itemHeight }}
               >
                 <span
-                  className="flex w-full shrink-0 items-center justify-center overflow-hidden bg-[#F4F6F8]"
+                  className="flex w-full shrink-0 items-center justify-center overflow-hidden bg-[#F8F1DE]"
                   style={{ height: layout.cardHeight, borderRadius: layout.radius }}
                 >
                   {card.image ? (

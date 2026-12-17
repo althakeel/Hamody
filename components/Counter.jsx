@@ -49,23 +49,23 @@ const Counter = ({ productId, maxQty, product, variant = 'default', onDecrease }
 
     if (variant === 'cart') {
         return (
-            <div className="inline-flex h-10 shrink-0 items-stretch overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+            <div className="inline-flex h-10 shrink-0 items-center overflow-hidden rounded-xl border border-[#E7D7B8] bg-white">
                 <button
                     type="button"
                     onClick={removeFromCartHandler}
-                    className="inline-flex w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50"
+                    className="inline-flex w-10 items-center justify-center text-[#1B2430] transition hover:bg-[#FBF7F0]"
                     aria-label="Decrease quantity"
                 >
                     <Minus size={15} />
                 </button>
-                <span className="flex min-w-[2.5rem] items-center justify-center border-x border-slate-200 bg-slate-50 px-2 text-sm font-semibold tabular-nums text-slate-900">
+                <span className="flex min-w-[2.25rem] items-center justify-center px-1 text-sm font-semibold tabular-nums text-[#1B2430]">
                     {displayQuantity}
                 </span>
                 <button
                     type="button"
                     onClick={addToCartHandler}
                     disabled={!canIncrement}
-                    className="inline-flex w-10 items-center justify-center text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="inline-flex w-10 items-center justify-center text-[#1B2430] transition hover:bg-[#FBF7F0] disabled:cursor-not-allowed disabled:opacity-40"
                     aria-label="Increase quantity"
                 >
                     <Plus size={15} />

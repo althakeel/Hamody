@@ -68,10 +68,10 @@ function WishlistItemRow({
 
   return (
     <article
-      className={`relative flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-sm transition-all sm:flex-row sm:items-stretch sm:p-5 ${
+      className={`relative flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-[0_8px_24px_rgba(120,90,40,0.06)] transition-shadow sm:flex-row sm:items-stretch sm:p-5 ${
         isSelected
-          ? 'border-[#05090D] ring-2 ring-[#E2E7E8]'
-          : 'border-slate-200 hover:border-[#E2E7E8] hover:shadow-md'
+          ? 'border-[#C6A15A] ring-2 ring-[#F0E4D2]'
+          : 'border-[#F0E4D2] hover:shadow-[0_10px_28px_rgba(120,90,40,0.1)]'
       }`}
     >
       <button
@@ -80,10 +80,10 @@ function WishlistItemRow({
         aria-label={isSelected ? 'Deselect item' : 'Select item'}
         className="absolute right-4 top-4 z-10 sm:static sm:order-first sm:self-center"
       >
-        <div className={`rounded-full p-0.5 ${isSelected ? 'bg-[#C8F404]' : 'bg-white ring-1 ring-slate-200'}`}>
+        <div className={`rounded-full p-0.5 ${isSelected ? 'bg-[#C4922E]' : 'bg-white ring-1 ring-[#E7D7B8]'}`}>
           <CheckCircle2
             size={24}
-            className={isSelected ? 'text-white' : 'text-slate-400'}
+            className={isSelected ? 'text-white' : 'text-[#C6A15A]'}
             strokeWidth={isSelected ? 2.5 : 2}
           />
         </div>
@@ -92,7 +92,7 @@ function WishlistItemRow({
       <button
         type="button"
         onClick={onOpenProduct}
-        className="mx-auto w-full max-w-[220px] shrink-0 overflow-hidden rounded-xl bg-slate-50 p-4 sm:mx-0 sm:w-40 md:w-44"
+        className="mx-auto w-full max-w-[220px] shrink-0 overflow-hidden rounded-2xl border border-[#F3E7D4] bg-[#FBF7F0] p-4 sm:mx-0 sm:w-40 md:w-44"
       >
         <div className="relative aspect-square w-full">
           <Image
@@ -113,13 +113,13 @@ function WishlistItemRow({
             onClick={onOpenProduct}
             className="text-left"
           >
-            <h3 className="text-base font-semibold leading-snug text-slate-900 line-clamp-3 sm:text-lg">
+            <h3 className="line-clamp-3 text-base font-semibold leading-snug text-[#1B2430] sm:text-lg">
               {product.name}
             </h3>
           </button>
 
           <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-2">
-            <span className="inline-flex items-baseline gap-1 text-2xl font-bold text-slate-900 sm:text-3xl">
+            <span className="inline-flex items-baseline gap-1 text-2xl font-bold text-[#C4A046] sm:text-3xl">
               <CurrencySymbol currency={market.currency} />
               {convertedPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
@@ -130,7 +130,7 @@ function WishlistItemRow({
               </span>
             ) : null}
             {discount > 0 ? (
-              <span className="inline-flex rounded-full bg-[#F8FEE6] px-2.5 py-1 text-xs font-bold text-[#5E6870]">
+              <span className="inline-flex rounded-full bg-[#FDE8E2] px-2.5 py-1 text-xs font-bold text-[#D4533A]">
                 {discount}% OFF
               </span>
             ) : null}
@@ -141,7 +141,7 @@ function WishlistItemRow({
           <button
             type="button"
             onClick={onAddToCart}
-            className="inline-flex h-11 flex-1 min-w-[140px] items-center justify-center gap-2 rounded-xl bg-[#F8FEE6] px-4 text-sm font-semibold text-[#05090D] transition hover:bg-[#E5FA94] sm:flex-none sm:min-w-[160px]"
+            className="inline-flex h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-4 text-sm font-semibold text-white transition hover:brightness-105 sm:min-w-[160px] sm:flex-none"
           >
             <ShoppingCartIcon size={16} />
             Add to Cart
@@ -149,7 +149,7 @@ function WishlistItemRow({
           <button
             type="button"
             onClick={onRemove}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E2E7E8] bg-[#F8FAFA] text-[#5E6870] transition hover:bg-[#F8FEE6]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E7D7B8] bg-[#FBF7F0] text-[#8B8175] transition hover:border-[#C4922E] hover:text-[#C4922E]"
             aria-label="Remove from wishlist"
           >
             <TrashIcon size={18} />
@@ -173,22 +173,22 @@ function PriceSummaryPanel({
   const formattedTotal = `${market.currency} ${Math.round(convertPrice(total)).toLocaleString()}`;
 
   return (
-    <div className={`rounded-2xl border border-[#E2E7E8] bg-[#F8FAFA] p-5 shadow-sm ${className}`.trim()}>
+    <div className={`rounded-2xl border border-[#F0E4D2] bg-white p-5 shadow-[0_8px_24px_rgba(120,90,40,0.06)] ${className}`.trim()}>
       <div className="mb-4 flex items-center gap-2">
-        <div className="rounded-full bg-[#C8F404] p-2">
-          <ShoppingCartIcon size={18} className="text-white" />
+        <div className="rounded-full bg-[#F8F1DE] p-2">
+          <ShoppingCartIcon size={18} className="text-[#C4922E]" />
         </div>
-        <h3 className="text-xl font-bold text-slate-900">Order Summary</h3>
+        <h3 className="text-xl font-bold text-[#1B2430]">Order Summary</h3>
       </div>
 
-      <div className="space-y-3 rounded-xl bg-white p-4 text-sm">
+      <div className="space-y-3 rounded-xl bg-[#F8F1DE] p-4 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-slate-600">Selected items</span>
-          <span className="text-lg font-semibold text-slate-900">{selectedCount}</span>
+          <span className="text-[#6B5A4E]">Selected items</span>
+          <span className="text-lg font-semibold text-[#1B2430]">{selectedCount}</span>
         </div>
-        <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-          <span className="font-semibold text-slate-900">Total</span>
-          <span className="text-2xl font-bold text-[#5E6870]">
+        <div className="flex items-center justify-between border-t border-[#E7D7B8] pt-3">
+          <span className="font-semibold text-[#1B2430]">Total</span>
+          <span className="text-2xl font-bold text-[#C4A046]">
             <AedText currency={market.currency}>{formattedTotal}</AedText>
           </span>
         </div>
@@ -199,22 +199,22 @@ function PriceSummaryPanel({
           <button
             type="button"
             onClick={onGoToCart}
-            className="w-full rounded-xl border-2 border-[#05090D] bg-white py-3 text-sm font-bold text-[#05090D] transition hover:bg-[#F8FAFA]"
+            className="w-full rounded-xl border border-[#E7D7B8] bg-white py-3 text-sm font-bold text-[#1B2430] transition hover:border-[#C4922E]"
           >
             Go to Cart
           </button>
           <button
             type="button"
             onClick={onGoToCheckout}
-            className="w-full rounded-xl bg-[#C8F404] py-3.5 text-sm font-bold text-[#05090D] shadow-md transition hover:bg-[#ADD300]"
+            className="w-full rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105"
           >
             Go to Checkout
           </button>
         </div>
       ) : (
-        <div className="mt-4 rounded-xl border border-dashed border-[#E2E7E8] bg-white/80 px-4 py-5 text-center">
-          <p className="text-sm font-medium text-slate-700">Select items to continue</p>
-          <p className="mt-1 text-xs text-slate-500">
+        <div className="mt-4 rounded-xl border border-dashed border-[#E7D7B8] bg-[#FBF7F0] px-4 py-5 text-center">
+          <p className="text-sm font-medium text-[#1B2430]">Select items to continue</p>
+          <p className="mt-1 text-xs text-[#8B8175]">
             Tap the circle on each product, or use Select All above.
           </p>
         </div>
@@ -406,7 +406,7 @@ function WishlistAuthed() {
     return (
       <>
         <PageTitle title="My Wishlist" />
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6">
+        <div className="mx-auto min-h-[40dvh] max-w-[1400px] bg-[#FBF7F0] px-4 py-6 sm:px-6">
           <CatalogGridSkeleton count={8} />
         </div>
       </>
@@ -417,14 +417,14 @@ function WishlistAuthed() {
     <>
       <PageTitle title="My Wishlist" />
 
-      <div className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto min-h-[40dvh] max-w-[1200px] bg-[#FBF7F0] px-4 py-6 sm:px-6 sm:py-8">
         {!isSignedIn && wishlist.length > 0 ? (
-          <div className="mb-6 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+          <div className="mb-6 rounded-xl border border-[#E7D7B8] bg-[#F8F1DE] px-4 py-3 text-sm text-[#6B5A4E]">
             Browsing as a guest.{' '}
             <button
               type="button"
               onClick={() => router.push('/sign-in')}
-              className="font-semibold text-[#05090D] hover:text-[#05090D]"
+              className="font-semibold text-[#A67C2D] hover:text-[#8A6230]"
             >
               Sign in
             </button>{' '}
@@ -433,18 +433,18 @@ function WishlistAuthed() {
         ) : null}
 
         {wishlist.length === 0 ? (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-20 text-center">
-            <div className="mb-6 rounded-full bg-[#F8FEE6] p-8">
-              <HeartIcon size={64} className="text-[#05090D]" strokeWidth={1.5} />
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#F0E4D2] bg-white px-4 py-20 text-center shadow-[0_8px_24px_rgba(120,90,40,0.06)]">
+            <div className="mb-6 rounded-full bg-[#F8F1DE] p-8">
+              <HeartIcon size={64} className="text-[#C4922E]" strokeWidth={1.5} />
             </div>
-            <h2 className="mb-2 text-3xl font-bold text-slate-900">Your wishlist is empty</h2>
-            <p className="mb-8 max-w-md text-slate-500">
+            <h2 className="mb-2 text-3xl font-bold text-[#1B2430]">Your wishlist is empty</h2>
+            <p className="mb-8 max-w-md text-[#8B8175]">
               Save items you love by tapping the heart icon on any product page.
             </p>
             <button
               type="button"
               onClick={() => router.push('/shop')}
-              className="rounded-xl bg-[#C8F404] px-8 py-3.5 font-semibold text-[#05090D] shadow-lg transition hover:bg-[#ADD300]"
+              className="rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-8 py-3.5 font-semibold text-white shadow-lg transition hover:brightness-105"
             >
               Start Shopping
             </button>
@@ -452,17 +452,17 @@ function WishlistAuthed() {
         ) : (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
             <main className="min-w-0">
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-4">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E7D7B8] pb-4">
                 <div>
-                  <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">My Wishlist</h1>
-                  <p className="mt-1 text-sm text-slate-500">
+                  <h1 className="text-2xl font-bold text-[#1B2430] sm:text-3xl">My Wishlist</h1>
+                  <p className="mt-1 text-sm text-[#8B8175]">
                     {wishlist.length} {wishlist.length === 1 ? 'item' : 'items'}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={selectAll}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#E2E7E8] bg-[#F8FAFA] px-4 py-2 text-sm font-semibold text-[#5E6870] transition hover:bg-[#F8FEE6]"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#E7D7B8] bg-[#F8F1DE] px-4 py-2 text-sm font-semibold text-[#1B2430] transition hover:border-[#C4922E]"
                 >
                   <CheckCircle2 size={18} />
                   {selected.length === wishlist.length ? 'Deselect All' : 'Select All'}
@@ -539,13 +539,13 @@ function WishlistAuthed() {
       </div>
 
       {selected.length > 0 ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E2E7E8] bg-white p-4 shadow-2xl lg:hidden">
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E7D7B8] bg-[#FFFDF8]/95 p-4 shadow-[0_-8px_24px_rgba(120,90,40,0.08)] backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4">
             <div>
-              <p className="text-xs font-medium text-slate-500">
+              <p className="text-xs font-medium text-[#8B8175]">
                 {selected.length} {selected.length === 1 ? 'item' : 'items'} selected
               </p>
-              <p className="text-xl font-bold text-slate-900">
+              <p className="text-xl font-bold text-[#C4A046]">
                 <span className="inline-flex items-baseline gap-1">
                   <CurrencySymbol currency={market.currency} />
                   {Math.round(convertPrice(total)).toLocaleString()}
@@ -556,14 +556,14 @@ function WishlistAuthed() {
               <button
                 type="button"
                 onClick={goToCartWithSelected}
-                className="rounded-xl border-2 border-[#05090D] px-4 py-3 text-sm font-semibold text-[#05090D]"
+                className="rounded-xl border border-[#E7D7B8] bg-white px-4 py-3 text-sm font-semibold text-[#1B2430]"
               >
                 Cart
               </button>
               <button
                 type="button"
                 onClick={goToCheckoutWithSelected}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#C8F404] px-5 py-3 text-sm font-bold text-[#05090D]"
+                className="inline-flex items-center gap-2 rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-5 py-3 text-sm font-bold text-white"
               >
                 <ShoppingCartIcon size={18} />
                 Checkout

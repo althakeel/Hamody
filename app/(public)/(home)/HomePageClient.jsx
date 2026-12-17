@@ -82,7 +82,7 @@ export default function HomePageClient({ initialData }) {
   const showTopDeals = isTopDealsVisibleOnWebsite(topDealsSection) && topDealsProducts.length > 0;
 
   return (
-    <div className={`flex-1 bg-white ${shopShowcaseConfig?.fullWidthBannerEnabled ? '' : 'pt-5 sm:pt-6'}`}>
+    <div className={`flex-1 bg-[#FBF7F0] ${shopShowcaseConfig?.fullWidthBannerEnabled ? '' : 'pt-5 sm:pt-6'}`}>
       {shopShowcaseConfig?.fullWidthBannerEnabled ? null : (
         <HeroBannerSlider showcaseConfig={shopShowcaseConfig} showcaseReady />
       )}

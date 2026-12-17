@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { ChevronRight, Layers, ShoppingCart } from 'lucide-react';
 import { decodeHtmlEntities } from '@/lib/displayText';
 import { getLocalizedCategoryName } from '@/lib/categoryLocalization';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
@@ -35,14 +36,51 @@ function findCategoryImage(category, childrenByParent) {
   return '';
 }
 
+function CollectionsHero({ count, t }) {
+  return (
+    <div className="relative mb-5 h-[8.75rem] overflow-hidden rounded-2xl bg-[#E8B57A] shadow-[0_10px_28px_rgba(120,70,20,0.08)] sm:mb-6 sm:h-[11rem] sm:rounded-[1.4rem] md:aspect-[1024/320] md:h-auto lg:mb-8 lg:aspect-[1024/304]">
+      <picture className="absolute inset-0 block h-full w-full">
+        <source media="(min-width: 1024px)" srcSet="/banners/collections-web.webp?v=2" />
+        <source media="(min-width: 768px)" srcSet="/banners/collections-tab.webp" />
+        <img
+          src="/banners/collections-phone.webp"
+          alt=""
+          className="h-full w-full object-cover object-center rtl:-scale-x-100"
+        />
+      </picture>
+      <div className="relative z-10 flex h-full w-[52%] min-w-0 flex-col justify-center px-3 py-2 md:w-[44%] md:px-7 md:py-0 lg:w-[46%] lg:translate-y-6 lg:py-0 lg:pe-10 lg:ps-20">
+        <p className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[0.16em] text-[#6B3A24] sm:gap-2 sm:text-[11px] sm:tracking-[0.22em] lg:text-xs">
+          <span className="h-px w-3 bg-[#C4A046] sm:w-7" />
+          {t('categories.eyebrow')}
+          <span className="h-px w-3 bg-[#C4A046] sm:w-7" />
+        </p>
+        <h1
+          className="mt-0.5 text-lg leading-none text-[#5C241C] sm:mt-1 sm:text-3xl lg:text-4xl xl:text-5xl"
+          style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+        >
+          {t('categories.title')}
+        </h1>
+        <p className="mt-0.5 line-clamp-1 max-w-md text-[10px] leading-tight text-[#5C3A28] sm:mt-1.5 sm:line-clamp-2 sm:text-sm sm:leading-snug lg:text-base">
+          {t('categories.subtitle', { count })}
+        </p>
+        <span className="mt-1 inline-flex w-fit max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-[#6B2424] px-2.5 py-1 text-[10px] font-semibold leading-none text-[#F8E7C8] sm:mt-2.5 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs">
+          <Layers className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" strokeWidth={1.8} />
+          {t('categories.badge', { count })}
+          <ChevronRight className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5 rtl:rotate-180" strokeWidth={1.8} />
+        </span>
+      </div>
+    </div>
+  );
+}
+
 function EmptyCategoriesState({ t, isArabic }) {
   return (
     <div
-      className="mx-auto flex min-h-[50vh] max-w-[1400px] flex-col items-center justify-center px-4 py-20 text-center"
+      className="mx-auto flex min-h-[50vh] max-w-[1400px] flex-col items-center justify-center bg-[#FBF7F0] px-4 py-20 text-center"
       dir={isArabic ? 'rtl' : 'ltr'}
     >
-      <p className="text-xl font-semibold text-[#05090D]">{t('categories.emptyTitle')}</p>
-      <p className="mt-2 max-w-md text-sm text-[#05090D]/70">{t('categories.emptySubtitle')}</p>
+      <p className="text-xl font-semibold text-[#5C241C]">{t('categories.emptyTitle')}</p>
+      <p className="mt-2 max-w-md text-sm text-[#6B5A4E]">{t('categories.emptySubtitle')}</p>
     </div>
   );
 }
@@ -59,20 +97,11 @@ export default function CategoriesDirectoryView({
   }
 
   return (
-    <div className="min-h-screen bg-white" dir={isArabic ? 'rtl' : 'ltr'}>
-      <section className="bg-white">
-        <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 sm:py-10">
-          <span className="inline-flex items-center rounded-full bg-[#F8FEE6] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#5E6870]">
-            {parentCategories.length} {t('shop.categories')}
-          </span>
-          <h1 className="mt-4 text-3xl font-bold tracking-tight text-[#05090D] sm:text-4xl">
-            {t('categories.title')}
-          </h1>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#05090D]/75">
-            {t('categories.subtitle', { count: parentCategories.length })}
-          </p>
-
-          <nav className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4" aria-label={t('categories.title')}>
+    <div className="min-h-screen bg-[#FBF7F0]" dir={isArabic ? 'rtl' : 'ltr'}>
+      <section className="bg-[#FBF7F0]">
+        <div className="relative mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
+          <CollectionsHero count={parentCategories.length} t={t} />
+          <nav className="relative z-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4" aria-label={t('categories.title')}>
             {parentCategories.map((parent) => {
               const label = getCategoryLabel(parent, language);
               const image = findCategoryImage(parent, childrenByParent)
@@ -82,23 +111,30 @@ export default function CategoriesDirectoryView({
                 <CategoryHref
                   key={parent._id}
                   category={parent}
-                  className="group overflow-hidden rounded-2xl border border-[#E2E7E8] bg-white transition hover:border-[#05090D]"
+                  className="group flex flex-col overflow-hidden rounded-[1.35rem] bg-[#F6E7D4] p-2 shadow-[0_8px_22px_rgba(120,80,30,0.06)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_14px_28px_rgba(120,80,30,0.12)]"
                 >
-                  <span className="isolate block aspect-[4/3] overflow-hidden bg-[#F8FEE6]">
+                  <span className="relative block aspect-square overflow-hidden rounded-[1.05rem] bg-[#EFE2D0]">
                     {image ? (
                       <img
                         src={image}
                         alt=""
-                        className="h-full w-full object-contain p-4 mix-blend-darken transition duration-300 group-hover:scale-105"
+                        className="h-full w-full object-contain object-center"
                       />
                     ) : (
-                      <span className="flex h-full items-center justify-center text-3xl font-semibold text-[#05090D]">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-full items-center justify-center text-4xl text-[#5C241C]/40"
+                        style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+                      >
                         {label.trim().charAt(0)}
                       </span>
                     )}
                   </span>
-                  <span className="block px-3 py-2.5 text-sm font-semibold text-[#05090D] group-hover:text-[#05090D]">
-                    {label}
+                  <span className="flex items-center gap-2.5 px-2 py-3">
+                    <ShoppingCart className="h-[18px] w-[18px] shrink-0 text-[#C4922E]" strokeWidth={1.7} />
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#3F2418]">
+                      {label}
+                    </span>
                   </span>
                 </CategoryHref>
               );

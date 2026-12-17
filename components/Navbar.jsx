@@ -91,6 +91,34 @@ const resolveNavbarLogoSrc = (logoUrl) => {
   return src;
 };
 
+function NavbarArchCorners() {
+  const step = 14
+  const lattice = []
+  for (let y = 0; y <= 98; y += step) {
+    lattice.push(<line key={`h-${y}`} x1={0} y1={y} x2={98} y2={y} />)
+  }
+  for (let x = 0; x <= 98; x += step) {
+    lattice.push(<line key={`v-${x}`} x1={x} y1={0} x2={x} y2={98} />)
+    for (let y = 0; y < 98; y += step) {
+      lattice.push(
+        <rect key={`r-${x}-${y}`} x={x + 3.4} y={y + 3.4} width={step - 6.8} height={step - 6.8} />
+      )
+    }
+  }
+  const cornerClass = 'pointer-events-none absolute bottom-0 hidden h-[clamp(4rem,6vw,5rem)] w-auto text-[#F0C56A] xl:block'
+  const mark = (
+    <g fill="none" stroke="currentColor" strokeWidth="1.05">
+      {lattice}
+    </g>
+  )
+  return (
+    <>
+      <svg aria-hidden="true" viewBox="0 0 98 98" className={`${cornerClass} left-0`}>{mark}</svg>
+      <svg aria-hidden="true" viewBox="0 0 98 98" className={`${cornerClass} right-0 -scale-x-100`}>{mark}</svg>
+    </>
+  )
+}
+
 function NavbarCartIcon({ size = 24, color, className = '' }) {
   const dimension = typeof size === 'number' ? `${size}px` : size;
   return (
@@ -327,7 +355,7 @@ const Navbar = () => {
           type="button"
           onClick={onClick}
           className={withCaption
-            ? `inline-flex w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[12px] font-medium leading-none transition ${isLightTone ? 'text-white hover:text-white/80' : 'text-slate-800 hover:text-black'} ${className}`.trim()
+            ? `inline-flex w-9 shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[12px] font-medium leading-none transition xl:w-[4.5rem] ${isLightTone ? 'text-white hover:text-white/80' : 'text-slate-800 hover:text-black'} ${className}`.trim()
             : `inline-flex ${iconButtonSizeClass} shrink-0 items-center justify-center overflow-hidden rounded-full transition ${iconOnlyClass} ${className}`.trim()}
           aria-label={signedIn ? t('navbar.account') : t('navbar.signInRegister')}
         >
@@ -342,7 +370,7 @@ const Navbar = () => {
           ) : (
             <User size={iconUserSize} strokeWidth={1.75} aria-hidden="true" />
           )}
-          {withCaption ? <span className="whitespace-nowrap">{t('navbar.profile')}</span> : null}
+          {withCaption ? <span className="hidden whitespace-nowrap xl:inline">{t('navbar.profile')}</span> : null}
         </button>
       );
       return button;
@@ -442,8 +470,8 @@ const Navbar = () => {
   const searchParams = useSearchParams();
   const isHomePage = pathname === '/';
 
-  const desktopNavbarBackgroundColor = '#123C2E';
-  const mobileNavbarBackgroundColor = '#123C2E';
+  const desktopNavbarBackgroundColor = '#08472D';
+  const mobileNavbarBackgroundColor = '#08472D';
   const mobileNavbarUsesBrandColor = getContrastColor(mobileNavbarBackgroundColor) === '#ffffff';
   const mobileNavbarControlClass = mobileNavbarUsesBrandColor
     ? 'text-white/95 hover:bg-white/15'
@@ -1590,7 +1618,7 @@ const Navbar = () => {
       ? 'text-white hover:bg-white/12'
       : 'text-gray-900 hover:bg-gray-100';
     const className = iconAboveLabel
-      ? `relative inline-flex w-[4.5rem] shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[12px] font-medium leading-none transition ${isLightTone ? 'text-white hover:text-white/80' : 'text-slate-800 hover:text-black'}`
+      ? `relative inline-flex w-9 shrink-0 flex-col items-center justify-center gap-1 px-1 py-1 text-[12px] font-medium leading-none transition xl:w-[4.5rem] ${isLightTone ? 'text-white hover:text-white/80' : 'text-slate-800 hover:text-black'}`
       : iconOnly
       ? `relative inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition ${iconOnlyClass}`
       : `relative inline-flex shrink-0 items-center ${
@@ -1609,11 +1637,11 @@ const Navbar = () => {
           ) : null}
         </span>
         {iconAboveLabel ? (
-          <span className="whitespace-nowrap">{label}</span>
+          <span className="hidden whitespace-nowrap xl:inline">{label}</span>
         ) : !iconOnly ? (
           stacked ? (
             <span className="flex flex-col items-start leading-[1.05]">
-              <span className="text-[11px] font-normal leading-none text-white/80">{stacked}</span>
+              <span className={`text-[11px] font-normal leading-none ${isLightTone ? 'text-white/80' : 'text-slate-500'}`}>{stacked}</span>
               <span className="text-[13px] font-bold leading-none whitespace-nowrap">{label}</span>
             </span>
           ) : (
@@ -1801,8 +1829,7 @@ const Navbar = () => {
             className="flex h-full flex-shrink-0 items-center gap-2 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           >
             {renderNavbarLogoImage({
-              className: 'block h-[52px] w-auto max-h-full object-contain',
-              style: { height: '52px', width: 'auto' },
+              className: 'block h-8 w-auto max-w-[7rem] object-contain xl:h-[52px] xl:max-w-[10rem]',
               priority: true,
               panel: false,
             })}
@@ -1816,10 +1843,10 @@ const Navbar = () => {
         <button
           type="button"
           onClick={handleDeliveryLocationClick}
-          className="flex max-w-[148px] flex-col items-start rounded-sm px-1 py-0.5 text-white transition hover:outline hover:outline-1 hover:outline-white/70"
+          className="flex max-w-[148px] flex-col items-start rounded-sm px-1 py-0.5 text-white transition hover:bg-white/10"
           aria-label={`${t('navbar.deliverTo')} ${selectedDeliveryLabel}`}
         >
-          <span className="ps-[16px] text-[11px] font-normal leading-none text-white/80">
+          <span className="ps-[16px] text-[11px] font-normal leading-none text-white/75">
             {t('navbar.deliverTo')}
           </span>
           <span className="mt-0.5 flex min-w-0 items-center gap-0.5">
@@ -1835,7 +1862,7 @@ const Navbar = () => {
     if (itemId === 'departments') {
       const tabClass = (active) =>
         `inline-flex items-center gap-1 rounded-full px-3 py-2 text-[14px] transition hover:bg-white/10 ${
-          active ? 'font-semibold text-[#C8F404]' : 'font-medium text-white/90 hover:text-white'
+          active ? 'font-semibold text-[#E2C56A]' : 'font-medium text-white/90 hover:text-white'
         }`;
       const pageLinks = [
         { href: '/', label: t('navbar.home'), active: pathname === '/' },
@@ -2057,7 +2084,7 @@ const Navbar = () => {
               {phone.short}
             </span>
             {phone.displayLabel ? (
-              <span className="mt-0.5 whitespace-nowrap text-[10px] font-medium leading-none text-white/85">
+              <span className="mt-0.5 whitespace-nowrap text-[10px] font-medium leading-none text-white/75">
                 {phone.displayLabel}
               </span>
             ) : null}
@@ -2135,11 +2162,11 @@ const Navbar = () => {
         className={`relative sticky top-0 z-50 border-b transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.1)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.06)]'}`}
         style={{
           backgroundColor: mobileNavbarBackgroundColor,
-          borderColor: '#0C2A20',
+          borderColor: '#D4B15A',
         }}
       >
         <div
-          className="relative z-10 flex min-w-0 items-center overflow-visible px-2 py-3 sm:px-3"
+          className="relative z-10 flex min-w-0 items-center px-3 py-2.5 sm:px-4 sm:py-3"
           style={{ gap: `${Number(navbarAppearance.mobileItemGap) || 0}px` }}
         >
           <div className="flex shrink-0 items-center">
@@ -2158,8 +2185,7 @@ const Navbar = () => {
               className="-ms-1 flex shrink-0 items-center outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
             >
               {renderNavbarLogoImage({
-                className: 'block h-12 w-auto max-w-[160px] object-contain',
-                style: { height: '48px', width: 'auto' },
+                className: 'block h-7 w-auto max-w-[6.25rem] object-contain sm:h-8 sm:max-w-[7.25rem] md:h-9 md:max-w-[8rem]',
                 priority: true,
                 panel: false,
               })}
@@ -2249,7 +2275,7 @@ const Navbar = () => {
               >
                 <Phone size={16} strokeWidth={1.7} aria-hidden="true" />
                 {phone.displayLabel ? (
-                  <span className="mt-0.5 text-[8px] font-semibold leading-none">
+                  <span className="mt-0.5 hidden text-[8px] font-semibold leading-none min-[380px]:block">
                     {phone.displayLabel}
                   </span>
                 ) : null}
@@ -2265,17 +2291,18 @@ const Navbar = () => {
       {/* Original Full Navbar (Desktop only) */}
       <div
         data-storefront-navbar
-        className={`sticky top-0 z-[60] hidden overflow-visible bg-[#123C2E] transition-shadow duration-300 lg:block ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.1)]' : ''}`}
+        className={`sticky top-0 z-[60] hidden overflow-visible bg-[#08472D] transition-shadow duration-300 lg:block ${navScrolled ? 'shadow-[0_10px_28px_rgba(4,30,20,0.28)]' : ''}`}
         onMouseLeave={categoriesDropdownOpen ? closeCategoriesDropdown : undefined}
       >
       <nav
-        className="relative overflow-visible border-b border-[#0C2A20] bg-[#123C2E] text-white"
+        className="relative overflow-visible border-b-2 border-[#D4B15A] bg-[#08472D] text-white"
         style={{ backgroundColor: desktopNavbarBackgroundColor }}
       >
-      <div className={`${NAVBAR_CONTAINER_CLASS} relative z-10`} style={getNavbarContainerStyle(navbarAppearance.navbarMaxWidth)}>
-        <div className="flex h-20 items-center gap-5 xl:gap-8">
+      <NavbarArchCorners />
+      <div className="relative z-10 w-full min-w-0 px-4 sm:px-6 xl:px-[clamp(2.75rem,6.8vw,5.75rem)]">
+        <div className="flex h-16 min-w-0 items-center gap-3 xl:h-20 xl:gap-5">
           <div className="shrink-0">{renderDesktopNavbarItem('logo')}</div>
-          <div className="flex shrink-0 items-center gap-5 xl:gap-7">
+          <div className="flex min-w-0 shrink items-center gap-3 xl:gap-5">
             {[
               { href: '/', label: t('navbar.home'), active: pathname === '/' },
               { href: '/shop', label: t('navbar.allProducts'), active: pathname === '/shop' },
@@ -2285,15 +2312,15 @@ const Navbar = () => {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`inline-flex items-center border-b-2 pb-1 text-sm font-semibold uppercase leading-none tracking-wide text-white transition hover:opacity-70 ${
-                  link.active ? 'border-[#C8F404]' : 'border-transparent'
+                className={`inline-flex items-center border-b-2 pb-1 text-[13px] font-semibold uppercase leading-none tracking-[0.03em] text-white transition hover:text-[#E2C56A] xl:text-sm xl:tracking-wide ${
+                  link.active ? 'border-[#E2C56A]' : 'border-transparent'
                 }`}
               >
                 {link.label}
               </Link>
             ))}
           </div>
-          <div className="min-w-[180px] flex-1">
+          <div className="min-w-0 flex-1">
             {renderDesktopNavbarItem('search')}
           </div>
           <div className="flex shrink-0 items-center gap-1">

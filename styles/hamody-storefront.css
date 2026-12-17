@@ -1,16 +1,16 @@
 /* Hamody storefront palette from the official color guidelines.
    The seller dashboard is left unchanged. */
 html:not(:has([data-store-language-scope])) {
-  --hm-lime: #c8f404;
-  --hm-lime-hover: #add300;
-  --hm-lime-active: #82a000;
-  --hm-lime-50: #f8fee6;
-  --hm-lime-100: #effcc4;
-  --hm-ink: #05090d;
+  --hm-lime: #e2b85a;
+  --hm-lime-hover: #c4922e;
+  --hm-lime-active: #a67c2d;
+  --hm-lime-50: #fbf6ea;
+  --hm-lime-100: #f8f1de;
+  --hm-ink: #1b2430;
   --hm-black: #000000;
   --hm-white: #ffffff;
-  --hm-bg: #f8fafa;
-  --hm-border: #e2e7e8;
+  --hm-bg: #fbf7f0;
+  --hm-border: #e7d7b8;
   --hm-muted: #5e6870;
   --hm-success: #217a4d;
   --hm-warning: #8d5900;

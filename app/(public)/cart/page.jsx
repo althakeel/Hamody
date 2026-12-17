@@ -22,6 +22,7 @@ import {
 } from "@/lib/features/cart/cartSlice";
 import { decrementCartItem } from "@/lib/bundleCartActions";
 import { PackageIcon } from "lucide-react";
+import HeritageCartBanner from "@/components/HeritageCartBanner";
 import { useAuth } from "@/lib/useAuth";
 import { trackViewCartDual } from "@/lib/ecommerceTracking";
 import { ensureGa4CategoryCache } from "@/lib/ga4CategoryLookup";
@@ -541,7 +542,7 @@ function CartContent() {
     }
 
     return (
-        <div className="min-h-[40dvh] bg-slate-50/60 pb-28 lg:pb-0">
+        <div className="min-h-[40dvh] bg-[#FBF7F0] pb-28 lg:pb-0">
             <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
                 {restoreError && (
                     <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -552,15 +553,7 @@ function CartContent() {
                     <CartPageSkeleton />
                 ) : cartArray.length > 0 ? (
                     <>
-                        <div className="mb-6">
-                            <h1 className="text-2xl font-bold text-slate-900 md:text-3xl">Your cart</h1>
-                            <p className="mt-1 text-sm text-slate-500">
-                                {inStockCartArray.length} item{inStockCartArray.length === 1 ? '' : 's'} ready for checkout
-                                {outOfStockCartArray.length > 0
-                                    ? ` · ${outOfStockCartArray.length} out of stock`
-                                    : ''}
-                            </p>
-                        </div>
+                        <HeritageCartBanner title="Your Cart" />
 
                         <div className="flex gap-6 max-lg:flex-col" dir="ltr">
                             <div className="flex-1 space-y-4">
@@ -617,7 +610,7 @@ function CartContent() {
                             </div>
                         </div>
 
-                        <div className="fixed bottom-16 left-0 right-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur supports-[backdrop-filter]:bg-white/90 lg:hidden">
+                        <div className="fixed bottom-16 left-0 right-0 z-40 border-t border-[#E7D7B8] bg-[#FFFDF8]/95 px-4 py-3 shadow-[0_-8px_24px_rgba(120,90,40,0.08)] backdrop-blur supports-[backdrop-filter]:bg-[#FFFDF8]/90 lg:hidden">
                             <CartSummaryActions
                                 checkoutDisabled={checkoutDisabled}
                                 layout="row"
@@ -625,18 +618,21 @@ function CartContent() {
                         </div>
                     </>
                 ) : (
-                    <div className="flex flex-col items-center justify-center py-20">
+                    <>
+                    <HeritageCartBanner title="Your Cart" />
+                    <div className="flex flex-col items-center justify-center py-12">
                         <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
                             <div className="w-14 h-14 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center mx-auto mb-4">
                                 <PackageIcon className="w-8 h-8" />
                             </div>
                             <h2 className="text-2xl font-bold text-gray-900 mb-2">Your cart is empty</h2>
                             <p className="text-gray-500 mb-6">Add some products to get started</p>
-                            <Link href="/" className="inline-block bg-orange-500 hover:bg-orange-600 text-white font-semibold px-6 py-3 rounded-lg transition-colors">
+                            <Link href="/" className="inline-block rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-6 py-3 font-semibold text-white transition hover:brightness-105">
                                 Continue Shopping
                             </Link>
                         </div>
                     </div>
+                    </>
                 )}
 
                 <CartRemoveConfirm

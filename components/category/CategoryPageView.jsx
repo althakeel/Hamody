@@ -83,7 +83,7 @@ export default function CategoryPageView({
                 <Link
                   key={child._id}
                   href={href}
-                  className="rounded-lg border border-[#E2E7E8] bg-white px-4 py-3 text-sm font-medium text-[#05090D] hover:border-[#05090D] hover:shadow-sm transition-all text-center"
+                  className="rounded-lg border border-[#E7D7B8] bg-white px-4 py-3 text-sm font-medium text-[#1B2430] hover:border-[#C4922E] hover:shadow-sm transition-all text-center"
                 >
                   {localizeCategoryRecord(child, language)}
                 </Link>
@@ -102,7 +102,7 @@ export default function CategoryPageView({
           totalCount={total}
         />
       ) : (
-        <div className="text-center py-16 bg-white rounded-lg border border-gray-200">
+        <div className="text-center py-16 bg-white rounded-lg border border-[#E7D7B8]">
           <p className="text-gray-500 text-lg">{t('category.noProducts')}</p>
         </div>
       )}
@@ -116,9 +116,9 @@ export default function CategoryPageView({
         ].map(({ icon: Icon, label }) => (
           <div
             key={label}
-            className={`flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-700 ${isArabic ? 'flex-row-reverse text-right' : ''}`}
+            className={`flex items-center gap-2 rounded-2xl border border-[#E7D7B8] bg-white px-3 py-3 text-sm text-[#1B2430] ${isArabic ? 'flex-row-reverse text-right' : ''}`}
           >
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F8FEE6] text-[#05090D]">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#F8F1DE] text-[#1B2430]">
               <Icon size={16} strokeWidth={1.9} />
             </span>
             <span className="font-medium leading-snug">{label}</span>

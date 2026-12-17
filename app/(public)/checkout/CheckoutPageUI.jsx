@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Check, Info, MapPin, Truck, AlertTriangle } from "lucide-react";
+import HeritageCartBanner from "@/components/HeritageCartBanner";
 import axios from "axios";
 import { countryCodes, UAE_PHONE_CODE, UAE_PHONE_CODE_OPTIONS } from "@/assets/countryCodes";
 import { indiaStatesAndDistricts } from "@/assets/indiaStatesAndDistricts";
@@ -919,12 +920,12 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   const showTabbyPayment = isTabbyEnabled && !isTabbyOverLimit;
   const showTamaraPayment = isTamaraEnabled && !isTamaraOverLimit;
   const showCodPayment = !hasPersonalizedOfferItem && isPaymentMethodEnabled(shippingSetting, 'cod');
-  const paymentChoiceClass = 'flex cursor-pointer items-center gap-3 rounded-xl border border-[#E2E7E8] bg-white px-3 py-2.5 transition-colors has-[:checked]:border-[#05090D] has-[:checked]:bg-[#F8FEE6]';
+  const paymentChoiceClass = 'flex cursor-pointer items-center gap-3 rounded-xl border border-[#E7D7B8] bg-white px-3 py-2.5 transition-colors has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#FBF6EA]';
   const paymentRadioClass = 'h-5 w-5 shrink-0 accent-[#05090D]';
   const isPaymentMissing = needsPaymentSelection && !form.payment;
   const isPlaceOrderDisabled = placingOrder || payingNow;
   const isCheckoutSubmitDisabled = isPlaceOrderDisabled;
-  const placeOrderButtonActiveColors = 'bg-[#C8F404] text-[#05090D] hover:bg-[#ADD300]';
+  const placeOrderButtonActiveColors = 'bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] text-white shadow-[0_8px_18px_rgba(166,124,45,0.28)] hover:brightness-105';
   const placeOrderButtonColors = isPlaceOrderDisabled
     ? 'cursor-not-allowed bg-[#E2E7E8] text-[#5E6870]'
     : placeOrderButtonActiveColors;
@@ -2412,12 +2413,12 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   if (!canShowCheckoutForm) {
     const cartIsEmpty = checkoutProductsLoaded;
     return (
-      <div className="min-h-[70vh] bg-[#F8FAFA] pb-16 pt-6" dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className="min-h-[70vh] bg-[#FBF7F0] pb-16 pt-6" dir={isArabic ? 'rtl' : 'ltr'}>
         <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
+          <HeritageCartBanner title={t('checkout.pageTitle')} />
           <div className="mb-5 flex items-end justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-[#05090D]">{t('checkout.pageTitle')}</h1>
-              <p className="mt-1 text-sm text-[#5E6870]">
+              <p className="mt-1 text-sm text-[#8B8175]">
                 {cartIsEmpty ? t('checkout.cartEmptyDesc') : t('checkout.loadingCart')}
               </p>
             </div>
@@ -2437,7 +2438,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
               <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{t('checkout.cartEmptyDesc')}</p>
               <Link
                 href="/shop"
-                className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[#C8F404] px-5 text-sm font-semibold text-[#05090D] transition hover:bg-[#ADD300]"
+                className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-5 text-sm font-semibold text-white transition hover:brightness-105"
               >
                 {t('checkout.shopNow')}
               </Link>
@@ -2741,15 +2742,15 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
   return (
     <>
-      <div className="bg-[#F8FAFA] pb-24 pt-4 md:pb-12 md:pt-8">
+      <div className="bg-[#FBF7F0] pb-24 pt-4 md:pb-12 md:pt-8">
       <div className="mx-auto w-full max-w-[1080px] px-4 sm:px-6" dir={isArabic ? 'rtl' : 'ltr'}>
-        <h1 className="mb-4 text-2xl font-bold tracking-tight text-[#05090D]">{t('checkout.pageTitle')}</h1>
+        <HeritageCartBanner title={t('checkout.pageTitle')} />
         {activeCheckoutAlert ? (
           <div className="mb-4">
             <CheckoutAlertBanner alert={activeCheckoutAlert} />
           </div>
         ) : null}
-      <div className="rounded-[28px] border border-[#E2E7E8] bg-white p-4 shadow-[0_16px_40px_rgba(5,9,13,0.05)] sm:p-6 lg:p-8">
+      <div className="rounded-[28px] border border-[#F0E4D2] bg-white p-4 shadow-[0_16px_40px_rgba(120,90,40,0.06)] sm:p-6 lg:p-8">
       <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0">
             {/* Shipping Details Section */}
@@ -2916,7 +2917,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
               ) : (!isCustomerPickup && checkoutAddressList.length === 0 && user) ? (
                 <button 
                   type="button"
-                  className="w-full rounded-2xl border border-dashed border-[#05090D] p-4 font-semibold text-[#05090D] transition hover:bg-[#F8FEE6]"
+                  className="w-full rounded-2xl border border-dashed border-[#C6A15A] p-4 font-semibold text-[#1B2430] transition hover:bg-[#FBF6EA]"
                   onClick={() => {
                     setEditingAddressId(null);
                     setShowAddressModal(true);
@@ -3179,8 +3180,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       onClick={() => setFulfillmentChoice('delivery')}
                       className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
                         !isCustomerPickup
-                          ? 'border-[#05090D] bg-[#F8FEE6]'
-                          : 'border-[#E2E7E8] bg-white hover:border-[#05090D]'
+                          ? 'border-[#C6A15A] bg-[#FBF6EA]'
+                          : 'border-[#E7D7B8] bg-white hover:border-[#C6A15A]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -3192,7 +3193,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           <p className="mt-0.5 text-sm text-slate-500">{t('checkout.deliverToYouHint')}</p>
                         </div>
                         <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
-                          !isCustomerPickup ? 'border-[#05090D] bg-[#C8F404]' : 'border-[#E2E7E8] bg-white'
+                          !isCustomerPickup ? 'border-[#C6A15A] bg-[#E2B85A]' : 'border-[#E7D7B8] bg-white'
                         }`}>
                           {!isCustomerPickup ? <Check className="h-3 w-3 text-[#05090D]" strokeWidth={3} /> : null}
                         </span>
@@ -3203,8 +3204,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       onClick={() => setFulfillmentChoice('pickup')}
                       className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
                         isCustomerPickup
-                          ? 'border-[#05090D] bg-[#F8FEE6]'
-                          : 'border-[#E2E7E8] bg-white hover:border-[#05090D]'
+                          ? 'border-[#C6A15A] bg-[#FBF6EA]'
+                          : 'border-[#E7D7B8] bg-white hover:border-[#C6A15A]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -3216,7 +3217,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           <p className="mt-0.5 text-sm text-slate-500">{t('checkout.storePickupHint')}</p>
                         </div>
                         <span className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
-                          isCustomerPickup ? 'border-[#05090D] bg-[#C8F404]' : 'border-[#E2E7E8] bg-white'
+                          isCustomerPickup ? 'border-[#C6A15A] bg-[#E2B85A]' : 'border-[#E7D7B8] bg-white'
                         }`}>
                           {isCustomerPickup ? <Check className="h-3 w-3 text-[#05090D]" strokeWidth={3} /> : null}
                         </span>
@@ -3258,8 +3259,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       onClick={() => setShippingMethod(option.id)}
                       className={`w-full rounded-xl border px-3 py-2 text-left transition-colors ${
                         isSelected
-                          ? 'border-[#05090D] bg-[#F8FEE6]'
-                          : 'border-[#E2E7E8] bg-white hover:border-[#05090D]'
+                          ? 'border-[#C6A15A] bg-[#FBF6EA]'
+                          : 'border-[#E7D7B8] bg-white hover:border-[#C6A15A]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
@@ -3427,7 +3428,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                     <div className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3.5 transition-colors md:p-4 ${
                       isCODDisabled
                         ? 'cursor-not-allowed border-[#E2E7E8] bg-[#F8FAFA] opacity-50'
-                        : 'cursor-pointer border-[#E2E7E8] bg-white has-[:checked]:border-[#05090D] has-[:checked]:bg-[#F8FEE6]'
+                        : 'cursor-pointer border-[#E7D7B8] bg-white has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#FBF6EA]'
                     }`}>
                       <input
                         type="radio"
@@ -3578,10 +3579,10 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
             </form>
         </div>
         {/* Right column: discount input, order summary and place order button */}
-        <aside className="h-fit rounded-2xl bg-[#F8FAFA] p-4 lg:sticky lg:top-24">
+        <aside className="h-fit rounded-2xl border border-[#F0E4D2] bg-white p-4 shadow-[0_8px_24px_rgba(120,90,40,0.06)] lg:sticky lg:top-24">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-base font-bold text-[#05090D]">{t('checkout.orderSummary')}</h2>
-            <Link href="/cart" className="text-sm font-semibold text-[#05090D] underline">{isArabic ? 'تعديل السلة' : 'Edit cart'}</Link>
+            <h2 className="text-lg font-bold text-[#1B2430]">{t('checkout.orderSummary')}</h2>
+            <Link href="/cart" className="text-sm font-semibold text-[#A67C2D] underline">Edit cart</Link>
           </div>
           <div className="mb-4 space-y-3">
             {cartArray.slice(0, 3).map((item) => (
@@ -3716,10 +3717,10 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
             </div>
           )}
 
-            <div className="mb-1 rounded-xl bg-[#F8FAFA] px-3 py-3">
+            <div className="mb-1 rounded-xl bg-[#F8F1DE] px-3 py-3">
             <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <span className="text-base font-bold text-[#05090D]">{t('checkout.totalToPay')}</span>
-              <span className="text-[clamp(18px,4.5vw,24px)] font-bold tabular-nums text-[#05090D]">{formatMoney(totalAfterWallet)}</span>
+              <span className="text-base font-bold text-[#1B2430]">{t('checkout.totalToPay')}</span>
+              <span className="text-[clamp(18px,4.5vw,24px)] font-bold tabular-nums text-[#C4A046]">{formatMoney(totalAfterWallet)}</span>
             </div>
             <p className="mt-1 text-xs text-slate-500">{t('checkout.inclVat')}</p>
           </div>
