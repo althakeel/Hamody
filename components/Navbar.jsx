@@ -16,7 +16,6 @@ import toast from "react-hot-toast";
 import WalletIcon from '@/assets/icons/wallet.png';
 import { isStorefrontWalletEnabled } from '@/lib/storefrontWallet';
 import OutdoorCampingMenu from './OutdoorCampingMenu';
-import ChristmasHeaderDecor, { SantaOnLogo } from './ChristmasHeaderDecor';
 import StorefrontLanguageMarketSwitch from './StorefrontLanguageMarketSwitch';
 
 const SignInModal = dynamic(() => import('./SignInModal'), { ssr: false });
@@ -1801,15 +1800,12 @@ const Navbar = () => {
             onClick={handleLogoNavigation}
             className="flex h-full flex-shrink-0 items-center gap-2 outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           >
-            <span className="relative inline-flex items-center">
-              <SantaOnLogo />
-              {renderNavbarLogoImage({
-                className: 'block h-[52px] w-auto max-h-full object-contain',
-                style: { height: '52px', width: 'auto' },
-                priority: true,
-                panel: false,
-              })}
-            </span>
+            {renderNavbarLogoImage({
+              className: 'block h-[52px] w-auto max-h-full object-contain',
+              style: { height: '52px', width: 'auto' },
+              priority: true,
+              panel: false,
+            })}
           </Link>
         </div>
       );
@@ -2142,7 +2138,6 @@ const Navbar = () => {
           borderColor: '#0C2A20',
         }}
       >
-        <ChristmasHeaderDecor />
         <div
           className="relative z-10 flex min-w-0 items-center overflow-visible px-2 py-3 sm:px-3"
           style={{ gap: `${Number(navbarAppearance.mobileItemGap) || 0}px` }}
@@ -2162,15 +2157,12 @@ const Navbar = () => {
               onClick={handleLogoNavigation}
               className="-ms-1 flex shrink-0 items-center outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0"
             >
-              <span className="relative inline-flex items-center">
-                <SantaOnLogo compact />
-                {renderNavbarLogoImage({
-                  className: 'block h-12 w-auto max-w-[160px] object-contain',
-                  style: { height: '48px', width: 'auto' },
-                  priority: true,
-                  panel: false,
-                })}
-              </span>
+              {renderNavbarLogoImage({
+                className: 'block h-12 w-auto max-w-[160px] object-contain',
+                style: { height: '48px', width: 'auto' },
+                priority: true,
+                panel: false,
+              })}
             </Link>
           </div>
 
@@ -2280,7 +2272,6 @@ const Navbar = () => {
         className="relative overflow-visible border-b border-[#0C2A20] bg-[#123C2E] text-white"
         style={{ backgroundColor: desktopNavbarBackgroundColor }}
       >
-      <ChristmasHeaderDecor />
       <div className={`${NAVBAR_CONTAINER_CLASS} relative z-10`} style={getNavbarContainerStyle(navbarAppearance.navbarMaxWidth)}>
         <div className="flex h-20 items-center gap-5 xl:gap-8">
           <div className="shrink-0">{renderDesktopNavbarItem('logo')}</div>
