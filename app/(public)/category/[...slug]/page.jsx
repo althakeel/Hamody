@@ -58,6 +58,8 @@ export default async function CategoryPage({ params }) {
     }),
     getPublishedCategoryProductCounts(),
   ]);
+  if (categoryProductCount(counts, category._id) === 0) notFound();
+
   const visibleChildren = (children || []).filter(
     (child) => categoryProductCount(counts, child._id) > 0,
   );

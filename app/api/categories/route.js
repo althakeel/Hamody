@@ -5,9 +5,9 @@ import { resolveStorefrontLanguage } from '@/lib/storefrontLanguage';
 import { getCachedData, setCachedData } from '@/lib/cache';
 import { sanitizeCategoryFields, sanitizeCategoryTree } from '@/lib/displayText';
 import { getPublishedCategoryProductCounts } from '@/lib/categoryPageData';
-import { categoryProductCount } from '@/lib/categoryProductStats';
+import { categoryProductCount, omitUnstockedCategories } from '@/lib/categoryProductStats';
 
-const CACHE_KEY = 'public:categories:tree:v12';
+const CACHE_KEY = 'public:categories:tree:v13';
 const HIDDEN_STOREFRONT_SLUGS = new Set(['home-living']);
 
 // GET - Fetch all categories (public endpoint)
@@ -100,7 +100,9 @@ export async function GET(req) {
             });
         });
 
-        const payload = { categories: sanitizeCategoryTree(categoriesWithChildren) };
+        const payload = {
+            categories: sanitizeCategoryTree(omitUnstockedCategories(categoriesWithChildren, productCounts)),
+        };
         setCachedData(cacheKey, payload, 300);
 
         return NextResponse.json(payload, {

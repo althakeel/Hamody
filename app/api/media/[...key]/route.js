@@ -75,10 +75,39 @@ async function brandLogoBytes(key, bytes) {
   return output;
 }
 
+function isDocumentNavigation(request) {
+  const dest = String(request.headers.get('sec-fetch-dest') || '').toLowerCase();
+  if (dest === 'document' || dest === 'iframe') return true;
+  if (dest) return false;
+  return String(request.headers.get('accept') || '').toLowerCase().trimStart().startsWith('text/html');
+}
+
+function imageViewerHtml(src) {
+  const safeSrc = String(src)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Hamody</title><style>html,body{margin:0;height:100%;background:#fff}body{display:flex;align-items:center;justify-content:center}img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}</style></head><body><img src="${safeSrc}" alt=""></body></html>`;
+}
+
 export async function GET(request, { params }) {
   try {
     const { key: parts } = await params;
     const key = (Array.isArray(parts) ? parts : []).map((part) => decodeURIComponent(part)).join('/');
+    if (isDocumentNavigation(request)) {
+      const viewerParams = new URLSearchParams();
+      if (new URL(request.url).searchParams.get('logo') === '2') viewerParams.set('logo', '2');
+      const query = viewerParams.toString();
+      const src = `/api/media/${key.split('/').map((part) => encodeURIComponent(part)).join('/')}${query ? `?${query}` : ''}`;
+      return new NextResponse(imageViewerHtml(src), {
+        status: 200,
+        headers: {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          Vary: 'Sec-Fetch-Dest',
+        },
+      });
+    }
     const file = await loadMedia(key);
     const logo = new URL(request.url).searchParams.get('logo') === '2';
     const isNavbarLogo = key.startsWith('brands/navbar-logo');
@@ -94,6 +123,7 @@ export async function GET(request, { params }) {
         'Content-Type': contentType,
         'Cache-Control': 'public, max-age=31536000, immutable',
         'Content-Length': String(bytes.length),
+        Vary: 'Sec-Fetch-Dest',
       },
     });
   } catch {

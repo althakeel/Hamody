@@ -106,7 +106,7 @@ function RecommendedContent() {
 
   const rootCategories = useMemo(() => {
     return categories
-      .filter((category) => !category?.parentId)
+            .filter((category) => !category?.parentId && Number(category?.productCount) > 0)
       .sort((a, b) => localizeCategoryName(a).localeCompare(localizeCategoryName(b), locale));
   }, [categories, localizeCategoryName, locale]);
 

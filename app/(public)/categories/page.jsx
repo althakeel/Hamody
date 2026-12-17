@@ -1,4 +1,5 @@
-import { getAllActiveCategories } from '@/lib/categoryPageData';
+import { getAllActiveCategories, getPublishedCategoryProductCounts } from '@/lib/categoryPageData';
+import { omitUnstockedCategories } from '@/lib/categoryProductStats';
 import CategoriesDirectoryView from '@/components/categories/CategoriesDirectoryView';
 import connectDB from '@/lib/mongodb';
 import Product from '@/models/Product';
@@ -97,7 +98,11 @@ function buildChildrenByParent(allCategories) {
 }
 
 export default async function CategoriesPage() {
-  const allCategories = await getAllActiveCategories();
+  const [activeCategories, productCounts] = await Promise.all([
+    getAllActiveCategories(),
+    getPublishedCategoryProductCounts(),
+  ]);
+  const allCategories = omitUnstockedCategories(activeCategories, productCounts);
   const hiddenRootIds = new Set(
     allCategories
       .filter((cat) => String(cat.slug || '').toLowerCase() === 'home-living')
