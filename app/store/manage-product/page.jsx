@@ -331,6 +331,7 @@ export default function StoreManageProducts() {
     const [debouncedMinPrice, setDebouncedMinPrice] = useState('')
     const [debouncedMaxPrice, setDebouncedMaxPrice] = useState('')
     const [stockFilter, setStockFilter] = useState('all')
+    const [publicationStatus, setPublicationStatus] = useState('all')
     const [skuFilter, setSkuFilter] = useState('all')
     const [sortBy, setSortBy] = useState('newest')
     const [detailsProgressFilter, setDetailsProgressFilter] = useState('all')
@@ -445,6 +446,7 @@ export default function StoreManageProducts() {
                     maxPrice: String(max || '').trim() !== '' ? String(max).trim() : undefined,
                     inStock: stock && stock !== 'all' ? stock : undefined,
                     skuStatus: skuStatus && skuStatus !== 'all' ? skuStatus : undefined,
+                    publicationStatus: publicationStatus === 'all' ? undefined : publicationStatus,
                     manage: 'true',
                     sort: hasSearch && sort === 'newest' ? 'relevance' : (sort || 'newest'),
                     detailsProgress: detailsFilter && detailsFilter !== 'all' ? detailsFilter : undefined,
@@ -473,6 +475,7 @@ export default function StoreManageProducts() {
         debouncedMaxPrice,
         stockFilter,
         skuFilter,
+        publicationStatus,
         sortBy,
         pageSize,
         detailsProgressFilter,
@@ -856,6 +859,10 @@ export default function StoreManageProducts() {
                 ? { ...product, published: data?.published ?? !isProductOnline(product) }
                 : product
         )))
+        if (publicationStatus !== 'all') {
+            if (products.length === 1 && currentPage > 1) setCurrentPage(currentPage - 1)
+            else await fetchStoreProducts({ silent: true })
+        }
         return data.message
     }
 
@@ -2091,7 +2098,23 @@ export default function StoreManageProducts() {
                         ))}
                     </ManageProductSelect>
                 </label>
-                {(selectedBrand || selectedSupplier || minPrice || maxPrice || stockFilter !== 'all' || skuFilter !== 'all' || sortBy !== 'newest') ? (
+                <label className="space-y-1">
+                    <span className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Visibility</span>
+                    <ManageProductSelect
+                        wrapperClassName="min-w-[9rem]"
+                        value={publicationStatus}
+                        onChange={(e) => {
+                            setPublicationStatus(e.target.value)
+                            setCurrentPage(1)
+                        }}
+                        aria-label="Filter by visibility"
+                    >
+                        <option value="all">All statuses</option>
+                        <option value="online">Online</option>
+                        <option value="offline">Offline</option>
+                    </ManageProductSelect>
+                </label>
+                {(selectedBrand || selectedSupplier || minPrice || maxPrice || stockFilter !== 'all' || skuFilter !== 'all' || publicationStatus !== 'all' || sortBy !== 'newest') ? (
                     <button
                         type="button"
                         onClick={() => {
@@ -2101,6 +2124,7 @@ export default function StoreManageProducts() {
                             setMaxPrice('')
                             setStockFilter('all')
                             setSkuFilter('all')
+                            setPublicationStatus('all')
                             setSortBy('newest')
                             setCurrentPage(1)
                         }}

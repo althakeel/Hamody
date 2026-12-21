@@ -631,6 +631,7 @@ export async function GET(request) {
                 supplierId,
                 inStock,
                 skuStatus,
+                publicationStatus: manage ? searchParams.get('publicationStatus') : null,
                 minSold,
                 minStock,
                 priceAbove,
