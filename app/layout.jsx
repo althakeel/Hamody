@@ -11,6 +11,7 @@ import {
   detectLanguageFromAcceptLanguage,
 } from "@/lib/storefrontLanguage";
 import { META_PIXEL_ID, getMetaPixelNoscriptSrc } from "@/lib/metaPixelConfig";
+import { TIKTOK_PIXEL_ID, getTikTokPixelBootstrapScript } from "@/lib/tiktokPixelConfig";
 import OrganizationJsonLd from "@/components/OrganizationJsonLd";
 import { SITE_URL } from "@/lib/sitemapData";
 import { getRequestHostFromHeaders, isStagingStoreHost } from "@/lib/stagingHost";
@@ -116,6 +117,11 @@ export default async function RootLayout({ children }) {
         <script
           id="hamody-strip-ext-attrs"
           dangerouslySetInnerHTML={{ __html: STRIP_EXTENSION_HYDRATION_SCRIPT }}
+        />
+        <script
+          id="tiktok-pixel"
+          data-pixel-name="HAMOODY PIXEL"
+          dangerouslySetInnerHTML={{ __html: getTikTokPixelBootstrapScript(TIKTOK_PIXEL_ID) }}
         />
         {/* S3 media preconnect */}
         {s3Origin && (
