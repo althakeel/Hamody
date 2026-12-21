@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Menu, X, HeartIcon, StarIcon, ArrowLeft, LogOut, User, MapPin, Package, ChevronDown, Grid3x3, Heart, Shield, History, Flame, Sparkles, Camera, Phone } from "lucide-react";
+import { Search, Menu, X, HeartIcon, StarIcon, ArrowLeft, LogOut, User, MapPin, Package, ChevronDown, Grid3x3, Heart, Shield, History, Flame, Sparkles, Camera, Phone, Facebook, Instagram } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
@@ -16,6 +16,7 @@ import toast from "react-hot-toast";
 import WalletIcon from '@/assets/icons/wallet.png';
 import { isStorefrontWalletEnabled } from '@/lib/storefrontWallet';
 import OutdoorCampingMenu from './OutdoorCampingMenu';
+import { subscribeStorefrontMenuUpdated } from '@/lib/storefrontMenuSync';
 import StorefrontLanguageMarketSwitch from './StorefrontLanguageMarketSwitch';
 
 const SignInModal = dynamic(() => import('./SignInModal'), { ssr: false });
@@ -31,7 +32,7 @@ import {
   readPersistedStorefrontLanguage,
 } from '@/lib/storefrontLanguage';
 import { translateStaticText } from '@/lib/useStorefrontI18n';
-import { toBrandCategoryHref } from '@/lib/categorySlug';
+import { normalizeStorefrontCategoryHref, toBrandCategoryHref } from '@/lib/categorySlug';
 import { recordStorefrontSearch } from '@/lib/recordStorefrontSearch';
 import {
   DEFAULT_OFFERS_NAV_LABEL,
@@ -50,6 +51,7 @@ import {
   filterParentCategories,
   getDirectChildCategories,
   buildCategoryShopLink,
+  resolveStoreNavMenuItems,
 } from '@/lib/categoryNavigation';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
 import NewProductTagBadge from '@/components/NewProductTagBadge';
@@ -63,6 +65,14 @@ import {
 } from '@/lib/storeContact';
 import { DEFAULT_NAVBAR_LANGUAGE, normalizeNavbarLanguage } from '@/lib/storefrontMarket';
 import { readableUploadUrl } from '@/lib/readableUploadUrl';
+import {
+  DEFAULT_NAVBAR_HEADER_TABS,
+  getNavbarHeaderTabLabel,
+  isNavbarHeaderTabActive,
+  resolveNavbarHeaderTabs,
+} from '@/lib/navbarHeaderTabs';
+import { buildNavbarHeaderMegaMenu } from '@/lib/navbarHeaderMegaMenu';
+import NavbarHeaderMegaMenu from '@/components/NavbarHeaderMegaMenu';
 
 const NAVBAR_SELECTED_ADDRESS_KEY = 'navbarSelectedAddressId';
 const NAVBAR_APPEARANCE_CACHE_KEY = 'navbarAppearanceCache';
@@ -82,8 +92,13 @@ const getNavbarContainerStyle = (maxWidth = 1400) => ({
 });
 const NAVBAR_CONTAINER_CLASS = 'mx-auto w-full px-4 sm:px-6';
 
-const HEADER_LOGO_PATH = '/logo/hamody-header.png';
-const DEFAULT_HEADER_LOGO_PATHS = new Set(['/logo/hamody-lockup.png', HEADER_LOGO_PATH]);
+const HEADER_LOGO_PATH = '/logo/hamody-lockup.png';
+const DEFAULT_HEADER_LOGO_PATHS = new Set([
+  '/logo/hamody-lockup.png',
+  '/logo/hamody-header.png',
+  '/logo/hamody-lockup-light.png',
+  HEADER_LOGO_PATH,
+]);
 const resolveNavbarLogoSrc = (logoUrl) => {
   const src = readableUploadUrl(logoUrl);
   const path = src.split('?')[0];
@@ -257,11 +272,14 @@ const Navbar = () => {
   const [walletCoins, setWalletCoins] = useState(0);
   const storefrontWalletEnabled = isStorefrontWalletEnabled();
   const [searchFocused, setSearchFocused] = useState(false);
+  const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
+  const [headerSocialLinks, setHeaderSocialLinks] = useState([]);
   const [searchSuggestionResults, setSearchSuggestionResults] = useState([]);
   const [searchSuggestionTotal, setSearchSuggestionTotal] = useState(0);
   const [searchSuggestionsLoading, setSearchSuggestionsLoading] = useState(false);
   const searchDebounceRef = useRef(null);
   const mobileSearchInputRef = useRef(null);
+  const desktopSearchInputRef = useRef(null);
   const SEARCH_SUGGESTIONS_PREVIEW = 3;
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
@@ -271,6 +289,12 @@ const Navbar = () => {
   // Skeleton until cache/API provides logo + background (no static logo/bg flash).
   const [navbarAppearance, setNavbarAppearance] = useState(EMPTY_NAVBAR_APPEARANCE);
   const [navbarAppearanceLoading, setNavbarAppearanceLoading] = useState(false);
+  const [headerTabs, setHeaderTabs] = useState(() => DEFAULT_NAVBAR_HEADER_TABS.map((tab) => ({ ...tab })));
+  const [navMenuItems, setNavMenuItems] = useState([]);
+  const [navMenuEnabled, setNavMenuEnabled] = useState(true);
+  const [navMenuUseParentCategories, setNavMenuUseParentCategories] = useState(false);
+  const [openHeaderTabId, setOpenHeaderTabId] = useState('');
+  const headerTabMenuTimer = useRef(null);
   const [dealsNavLabels, setDealsNavLabels] = useState({
     en: DEFAULT_OFFERS_NAV_LABEL,
     ar: DEFAULT_OFFERS_NAV_LABEL_AR,
@@ -464,13 +488,36 @@ const Navbar = () => {
   const [isClient, setIsClient] = useState(false);
   useEffect(() => { setIsClient(true); }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/store/appearance/sections/public', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const links = Array.isArray(data?.footer?.socialLinks) ? data.footer.socialLinks : [];
+        setHeaderSocialLinks(
+          links
+            .filter((item) => item?.enabled !== false && item?.url && (item.id === 'facebook' || item.id === 'instagram' || item.id === 'tiktok'))
+            .map((item) => ({ id: item.id, url: item.url })),
+        );
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    if (!desktopSearchOpen) return undefined;
+    const timer = window.setTimeout(() => desktopSearchInputRef.current?.focus(), 30);
+    return () => window.clearTimeout(timer);
+  }, [desktopSearchOpen]);
+
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isHomePage = pathname === '/';
 
-  const desktopNavbarBackgroundColor = '#08472D';
-  const mobileNavbarBackgroundColor = '#08472D';
+  const desktopNavbarBackgroundColor = '#FFFFFF';
+  const mobileNavbarBackgroundColor = '#FFFFFF';
   const mobileNavbarUsesBrandColor = getContrastColor(mobileNavbarBackgroundColor) === '#ffffff';
   const mobileNavbarControlClass = mobileNavbarUsesBrandColor
     ? 'text-white/95 hover:bg-white/15'
@@ -545,6 +592,15 @@ const Navbar = () => {
       .sort((left, right) => getLocalizedCategoryDisplayName(left).localeCompare(getLocalizedCategoryDisplayName(right)))
   ), [categories, getLocalizedCategoryDisplayName]);
 
+  const mobileDrawerMenuItems = useMemo(() => {
+    if (!navMenuEnabled) return [];
+    return resolveStoreNavMenuItems(
+      { navMenuUseParentCategories, navMenuItems },
+      categories,
+      storefrontLanguage,
+    ).filter((item) => String(item?.name || '').trim());
+  }, [categories, navMenuEnabled, navMenuItems, navMenuUseParentCategories, storefrontLanguage]);
+
   const activeCategory = useMemo(() => {
     const defaultCategory = mainCategories[0] || null;
     if (!hoveredCategory) return defaultCategory;
@@ -561,6 +617,47 @@ const Navbar = () => {
     (category) => buildCategoryShopLink(category, categories),
     [categories],
   );
+
+  const headerTabMenus = useMemo(() => {
+    const menus = {};
+    headerTabs.forEach((tab) => {
+      const menu = buildNavbarHeaderMegaMenu(tab, categories, storefrontLanguage);
+      if (menu) menus[tab.id || tab.href] = menu;
+    });
+    return menus;
+  }, [categories, headerTabs, storefrontLanguage]);
+
+  const openHeaderTabMenu = useCallback((tabId) => {
+    if (headerTabMenuTimer.current) {
+      window.clearTimeout(headerTabMenuTimer.current);
+      headerTabMenuTimer.current = null;
+    }
+    setOpenHeaderTabId(tabId || '');
+  }, []);
+
+  const closeHeaderTabMenuSoon = useCallback(() => {
+    if (headerTabMenuTimer.current) window.clearTimeout(headerTabMenuTimer.current);
+    headerTabMenuTimer.current = window.setTimeout(() => {
+      setOpenHeaderTabId('');
+      headerTabMenuTimer.current = null;
+    }, 160);
+  }, []);
+
+  const closeHeaderTabMenuNow = useCallback(() => {
+    if (headerTabMenuTimer.current) {
+      window.clearTimeout(headerTabMenuTimer.current);
+      headerTabMenuTimer.current = null;
+    }
+    setOpenHeaderTabId('');
+  }, []);
+
+  useEffect(() => {
+    closeHeaderTabMenuNow();
+  }, [pathname, closeHeaderTabMenuNow]);
+
+  useEffect(() => () => {
+    if (headerTabMenuTimer.current) window.clearTimeout(headerTabMenuTimer.current);
+  }, []);
 
   const selectedDeliveryLabel = useMemo(() => {
     if (!firebaseUser) return t('navbar.signInToChoose');
@@ -690,32 +787,39 @@ const Navbar = () => {
       // Ignore cache parse failures.
     }
 
+    try {
+      const cachedMenu = JSON.parse(window.sessionStorage.getItem('nav:menu:v1') || '[]');
+      if (Array.isArray(cachedMenu)) setNavMenuItems(cachedMenu);
+      const cachedEnabled = JSON.parse(window.sessionStorage.getItem('nav:menu:enabled:v1') || 'true');
+      setNavMenuEnabled(Boolean(cachedEnabled));
+    } catch {
+      // Ignore cache parse failures.
+    }
+
     const loadVisibility = async () => {
       try {
-        const { fetchStoreSettings } = await import('@/lib/storefrontPublicFetch');
-        const data = await fetchStoreSettings();
+        const { fetchStoreSettings, invalidateStorefrontPublicCache } = await import('@/lib/storefrontPublicFetch');
+        invalidateStorefrontPublicCache('/api/store/settings');
+        const data = await fetchStoreSettings({ cache: 'no-store', ttlMs: 0 });
         if (data?.navActionsVisibility) applyVisibility(data.navActionsVisibility);
         if (data?.navbarPhone) applyNavbarPhone(data.navbarPhone);
         applyNavbarLanguage(data?.navbarLanguage || {});
+        setHeaderTabs(resolveNavbarHeaderTabs(data));
+        setNavMenuItems(Array.isArray(data?.navMenuItems) ? data.navMenuItems : []);
+        setNavMenuEnabled(Boolean(data?.navMenuEnabled));
+        setNavMenuUseParentCategories(Boolean(data?.navMenuUseParentCategories));
+        try {
+          window.sessionStorage.setItem('nav:menu:v1', JSON.stringify(Array.isArray(data?.navMenuItems) ? data.navMenuItems : []));
+          window.sessionStorage.setItem('nav:menu:enabled:v1', JSON.stringify(Boolean(data?.navMenuEnabled)));
+        } catch {
+          // Ignore cache write failures.
+        }
       } catch {
         // Keep cached values if the request fails.
       }
     };
 
-    const hasCachedChrome = Boolean(
-      window.sessionStorage.getItem('nav:phone:v1')
-      || window.sessionStorage.getItem('nav:language:v1')
-      || window.sessionStorage.getItem('nav:actions:v1')
-    );
-    if (hasCachedChrome) {
-      if (typeof window.requestIdleCallback === 'function') {
-        window.requestIdleCallback(() => { void loadVisibility(); }, { timeout: 4000 });
-      } else {
-        window.setTimeout(() => { void loadVisibility(); }, 2500);
-      }
-    } else {
-      void loadVisibility();
-    }
+    void loadVisibility();
 
     const handleVisibilityUpdate = (event) => {
       applyVisibility(event?.detail || {});
@@ -732,12 +836,12 @@ const Navbar = () => {
     window.addEventListener('navActionsVisibilityUpdated', handleVisibilityUpdate);
     window.addEventListener('navbarPhoneUpdated', handlePhoneUpdate);
     window.addEventListener('navbarLanguageUpdated', handleLanguageAppearanceUpdate);
-    window.addEventListener('navMenuUpdated', loadVisibility);
+    const unsubscribeMenu = subscribeStorefrontMenuUpdated(() => { void loadVisibility(); });
     return () => {
       window.removeEventListener('navActionsVisibilityUpdated', handleVisibilityUpdate);
       window.removeEventListener('navbarPhoneUpdated', handlePhoneUpdate);
       window.removeEventListener('navbarLanguageUpdated', handleLanguageAppearanceUpdate);
-      window.removeEventListener('navMenuUpdated', loadVisibility);
+      unsubscribeMenu();
     };
   }, []);
 
@@ -811,16 +915,7 @@ const Navbar = () => {
       }
     };
 
-    const cachedReady = isCachedAppearanceReady(readCachedNavbarAppearance());
-    if (cachedReady) {
-      if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-        window.requestIdleCallback(() => { void fetchNavbarAppearance(); }, { timeout: 4000 });
-      } else {
-        window.setTimeout(() => { void fetchNavbarAppearance(); }, 2500);
-      }
-    } else {
-      void fetchNavbarAppearance();
-    }
+    void fetchNavbarAppearance();
 
     const fetchDealsNavLabel = async () => {
       try {
@@ -1051,11 +1146,7 @@ const Navbar = () => {
       }
     };
 
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      window.requestIdleCallback(() => { void fetchCategoriesList(); }, { timeout: 5000 });
-    } else {
-      window.setTimeout(() => { void fetchCategoriesList(); }, 3000);
-    }
+    void fetchCategoriesList();
 
     return () => {
       active = false;
@@ -1769,7 +1860,7 @@ const Navbar = () => {
 
   const navbarSkeleton = (
     <>
-      <div className="lg:hidden sticky top-0 z-50 border-b border-slate-200 bg-slate-100">
+      <div className="lg:hidden sticky top-0 z-50 border-b border-slate-200 bg-white">
         <div className="flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5">
           <div className="h-8 w-8 animate-pulse rounded-full bg-slate-200" />
           <div className="h-7 w-[72px] animate-pulse rounded-md bg-slate-300 sm:w-24" />
@@ -1778,15 +1869,19 @@ const Navbar = () => {
         </div>
       </div>
 
-      <div className="relative z-50 hidden overflow-hidden border-b border-slate-200 bg-slate-200 lg:block">
-        <div className={`${NAVBAR_CONTAINER_CLASS} flex items-center gap-3 py-2.5 lg:gap-4`} style={getNavbarContainerStyle(navbarAppearance.navbarMaxWidth)}>
-          <div className="h-10 w-[120px] shrink-0 animate-pulse rounded-md bg-slate-300 xl:w-[160px]" />
-          <div className="hidden h-4 w-28 animate-pulse rounded-full bg-slate-300/80 xl:block" />
-          <div className="h-11 min-w-0 flex-1 animate-pulse rounded-2xl bg-slate-300/70" />
+      <div className="relative z-50 hidden overflow-hidden border-b border-slate-200 bg-white lg:block">
+        <div className="flex h-9 items-center justify-between px-6">
+          <div className="h-3 w-16 animate-pulse rounded-full bg-slate-200" />
+          <div className="h-3 w-24 animate-pulse rounded-full bg-slate-200" />
+          <div className="h-3 w-28 animate-pulse rounded-full bg-slate-200" />
+        </div>
+        <div className={`${NAVBAR_CONTAINER_CLASS} flex items-center gap-3 py-3 lg:gap-4`} style={getNavbarContainerStyle(navbarAppearance.navbarMaxWidth)}>
+          <div className="h-10 w-[120px] shrink-0 animate-pulse rounded-md bg-slate-200 xl:w-[160px]" />
+          <div className="mx-auto hidden h-4 w-64 animate-pulse rounded-full bg-slate-200 xl:block" />
           <div className="flex shrink-0 items-center gap-2">
-            <div className="h-4 w-14 animate-pulse rounded-full bg-slate-300/80" />
-            <div className="h-9 w-9 animate-pulse rounded-full bg-slate-300/80" />
-            <div className="h-9 w-24 animate-pulse rounded-full bg-slate-300/80" />
+            <div className="h-8 w-8 animate-pulse rounded-full bg-slate-200" />
+            <div className="h-8 w-8 animate-pulse rounded-full bg-slate-200" />
+            <div className="h-8 w-8 animate-pulse rounded-full bg-slate-200" />
           </div>
         </div>
       </div>
@@ -2157,10 +2252,9 @@ const Navbar = () => {
       {/* Mobile Header */}
       <nav
         data-storefront-navbar
-        className={`relative sticky top-0 z-50 border-b transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.1)]' : 'shadow-[0_1px_3px_rgba(15,23,42,0.06)]'}`}
+        className={`relative sticky top-0 z-50 border-b border-[#E8E8E8] bg-white transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.08)]' : ''}`}
         style={{
           backgroundColor: mobileNavbarBackgroundColor,
-          borderColor: '#D4B15A',
         }}
       >
         <div
@@ -2192,7 +2286,7 @@ const Navbar = () => {
 
           <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-1.5">
           <form onSubmit={handleSearch} className="relative z-[70] ms-1.5 min-w-0 flex-1 sm:ms-2">
-            <div className="flex h-9 min-w-0 items-center gap-0.5 rounded-full bg-white py-0.5 pl-3 pr-0.5 sm:h-10 sm:gap-1 sm:pl-4 sm:pr-1 md:h-11">
+            <div className="flex h-9 min-w-0 items-center gap-0.5 rounded-full border border-[#E6E6E6] bg-[#F7F7F7] py-0.5 pl-3 pr-0.5 sm:h-10 sm:gap-1 sm:pl-4 sm:pr-1 md:h-11">
               <input
                 ref={mobileSearchInputRef}
                 type="text"
@@ -2227,7 +2321,7 @@ const Navbar = () => {
               <button
                 type="submit"
                 aria-label="Search"
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#08472D] text-white sm:h-8 sm:w-8"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1A1A1A] text-white sm:h-8 sm:w-8"
               >
                 <Search size={15} strokeWidth={2.5} />
               </button>
@@ -2266,48 +2360,238 @@ const Navbar = () => {
       {/* Original Full Navbar (Desktop only) */}
       <div
         data-storefront-navbar
-        className={`sticky top-0 z-[60] hidden overflow-visible bg-[#08472D] transition-shadow duration-300 lg:block ${navScrolled ? 'shadow-[0_10px_28px_rgba(4,30,20,0.28)]' : ''}`}
+        className={`sticky top-0 z-[60] hidden overflow-visible bg-white transition-shadow duration-300 lg:block ${navScrolled ? 'shadow-[0_8px_24px_rgba(15,23,42,0.06)]' : ''}`}
         onMouseLeave={categoriesDropdownOpen ? closeCategoriesDropdown : undefined}
       >
       <nav
-        className="relative overflow-visible border-b-2 border-[#D4B15A] bg-[#08472D] text-white"
+        className="relative overflow-visible border-b border-[#E8E8E8] bg-white text-[#1A1A1A]"
         style={{ backgroundColor: desktopNavbarBackgroundColor }}
       >
-      <NavbarArchCorners />
-      <div className="relative z-10 w-full min-w-0 px-4 sm:px-6 xl:px-[clamp(2.75rem,6.8vw,5.75rem)]">
-        <div className="flex h-16 min-w-0 items-center gap-3 xl:h-20 xl:gap-5">
-          <div className="shrink-0">{renderDesktopNavbarItem('logo')}</div>
-          <div className="flex min-w-0 shrink items-center gap-3 xl:gap-5">
-            {[
-              { href: '/', label: t('navbar.home'), active: pathname === '/' },
-              { href: '/shop', label: t('navbar.allProducts'), active: pathname === '/shop' },
-              { href: '/categories', label: t('navbar.collections'), active: pathname === '/categories' || pathname.startsWith('/category/') },
-              { href: '/contact-us', label: t('navbar.contactUs'), active: pathname === '/contact-us' },
-            ].map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`inline-flex items-center border-b-2 pb-1 text-[13px] font-semibold uppercase leading-none tracking-[0.03em] text-white transition hover:text-[#E2C56A] xl:text-sm xl:tracking-wide ${
-                  link.active ? 'border-[#E2C56A]' : 'border-transparent'
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
+      <div className="border-b border-[#DDD2C2] bg-[#F3EBDD]">
+        <div className="relative mx-auto flex h-9 w-full min-w-0 items-center px-5 xl:px-10">
+          <div className="flex items-center gap-3 text-[#1C3A2A]">
+            {(headerSocialLinks.length ? headerSocialLinks : [
+              { id: 'facebook', url: 'https://www.facebook.com/share/1QjNPAyGay/?mibextid=wwXIfr' },
+              { id: 'instagram', url: 'https://www.instagram.com/hamody__uae/?hl=en' },
+            ]).map((item) => {
+              const Icon = item.id === 'instagram' ? Instagram : Facebook;
+              return (
+                <a
+                  key={item.id}
+                  href={item.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={item.id}
+                  className="inline-flex h-6 w-6 items-center justify-center transition hover:opacity-70"
+                >
+                  <Icon size={14} strokeWidth={1.7} />
+                </a>
+              );
+            })}
           </div>
-          <div className="min-w-0 flex-1">
-            {renderDesktopNavbarItem('search')}
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {renderDesktopNavbarItem('language')}
-            {renderDesktopNavbarItem('account')}
-            {renderDesktopNavbarItem('wishlist')}
-            {renderDesktopNavbarItem('cart')}
+          <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#1C3A2A]">
+            {t('navbar.madeInUae')}
+          </p>
+          <div className="ms-auto flex items-center gap-3">
+            {navActionsVisibility.language ? (
+              <StorefrontLanguageMarketSwitch
+                initialLanguage={storefrontLanguage}
+                tone="onLight"
+                appearance={navbarLanguage}
+              />
+            ) : null}
+            <Link
+              href="/contact-us"
+              className="inline-flex h-7 items-center rounded-full border border-[#C9BBA8] bg-white px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#1C3A2A] transition hover:border-[#1C3A2A]"
+            >
+              {t('navbar.contactUs')}
+            </Link>
           </div>
         </div>
       </div>
+      <div
+        className="relative z-10 w-full min-w-0 px-5 xl:px-10"
+        onMouseLeave={openHeaderTabId ? closeHeaderTabMenuSoon : undefined}
+      >
+        <div className="grid h-[4.5rem] min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-4 xl:h-20">
+          <div className="flex min-w-0 items-center justify-self-start">{renderDesktopNavbarItem('logo')}</div>
+          <nav
+            aria-label="Primary"
+            className="flex h-full max-w-[min(62vw,860px)] items-center justify-center gap-6 overflow-x-auto xl:gap-8"
+          >
+            {headerTabs.map((tab) => {
+              const tabId = tab.id || tab.href;
+              const category = tab.categoryId
+                ? categories.find((item) => getCategoryRecordId(item) === tab.categoryId)
+                : null;
+              const savedLabel = storefrontLanguage === 'ar'
+                ? String(tab.labelAr || '').trim()
+                : String(tab.label || '').trim();
+              const fallbackLabel = tab.href === '/' && (!tab.label || tab.label === 'Home')
+                ? t('navbar.home')
+                : getNavbarHeaderTabLabel(tab, storefrontLanguage, category);
+              const label = tab.href === '/' && (!tab.label || tab.label === 'Home')
+                ? t('navbar.home')
+                : (savedLabel || fallbackLabel);
+              const active = isNavbarHeaderTabActive(tab, pathname);
+              const menu = headerTabMenus[tabId];
+              const menuOpen = Boolean(menu) && openHeaderTabId === tabId;
+              return (
+                <Link
+                  key={tabId}
+                  href={tab.href}
+                  aria-expanded={menu ? menuOpen : undefined}
+                  aria-haspopup={menu ? 'true' : undefined}
+                  onMouseEnter={() => {
+                    if (menu) openHeaderTabMenu(tabId);
+                    else closeHeaderTabMenuNow();
+                  }}
+                  onFocus={() => {
+                    if (menu) openHeaderTabMenu(tabId);
+                    else closeHeaderTabMenuNow();
+                  }}
+                  onClick={closeHeaderTabMenuNow}
+                  className={`inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap border-b text-[13px] font-medium leading-none tracking-[0.01em] transition hover:text-black xl:text-[14px] ${
+                    active || menuOpen ? 'border-black text-black' : 'border-transparent text-[#3A3A3A]'
+                  }`}
+                >
+                  <bdi dir={getContentDirection(label)} className="leading-none">{label}</bdi>
+                  {menu ? (
+                    <ChevronDown
+                      size={12}
+                      strokeWidth={2}
+                      className={`shrink-0 transition ${menuOpen ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </Link>
+              );
+            })}
+          </nav>
+          <div className="flex shrink-0 items-center justify-self-end gap-1 text-[#1A1A1A]">
+            <button
+              type="button"
+              onClick={() => setDesktopSearchOpen((open) => !open)}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5"
+              aria-label="Search"
+              aria-expanded={desktopSearchOpen}
+            >
+              {desktopSearchOpen ? <X size={18} strokeWidth={1.7} /> : <Search size={18} strokeWidth={1.7} />}
+            </button>
+            {navActionsVisibility.wishlist ? renderLabeledNavAction({
+              href: firebaseUser ? '/dashboard/wishlist' : '/wishlist',
+              icon: HeartIcon,
+              label: t('navbar.wishlist'),
+              badgeCount: wishlistCount,
+              ariaLabel: t('navbar.wishlist'),
+              tone: 'dark',
+              iconOnly: true,
+            }) : null}
+            {firebaseUser ? (
+              <div className="relative" ref={userDropdownRef}>
+                {renderAccountMenuTrigger({
+                  signedIn: true,
+                  onClick: () => setUserDropdownOpen((prev) => !prev),
+                  tone: 'dark',
+                  variant: 'icon',
+                })}
+                {userDropdownOpen && (
+                  <div className="absolute end-0 top-12 z-50 min-w-[220px] rounded-lg border border-gray-200 bg-white py-2 shadow-lg">
+                    {isSeller && (
+                      <button
+                        className="block w-full px-4 py-2 text-left text-sm text-gray-700 transition hover:bg-gray-100"
+                        onClick={() => router.push('/store')}
+                      >
+                        {t('navbar.sellerDashboard')}
+                      </button>
+                    )}
+                    <Link href="/dashboard/profile" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.profile')}</Link>
+                    <Link href="/dashboard/security" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>Security</Link>
+                    <Link href="/dashboard/orders" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.orders')}</Link>
+                    <Link href="/track-order" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.trackOrder')}</Link>
+                    {storefrontWalletEnabled ? (
+                      <Link href="/wallet" className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>
+                        <Image src={WalletIcon} alt="" width={18} height={18} className="shrink-0 object-contain" aria-hidden="true" />
+                        <span>{walletCoins > 0 ? formatWalletAmount(walletCoins) : t('navbar.wallet')}</span>
+                      </Link>
+                    ) : null}
+                    <Link href="/dashboard/wishlist" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.wishlist')}</Link>
+                    <Link href="/dashboard/addresses" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.addresses')}</Link>
+                    <div className="my-1 border-t border-gray-200" />
+                    <Link href="/dashboard/settings" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.accountSettings')}</Link>
+                    <button
+                      className="block w-full px-4 py-2 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
+                      onClick={() => openSignOutConfirm('desktop')}
+                    >
+                      {t('navbar.signOut')}
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : renderAccountMenuTrigger({
+              signedIn: false,
+              onClick: () => {
+                setSignInMode('login');
+                setSignInOpen(true);
+              },
+              tone: 'dark',
+              variant: 'icon',
+            })}
+            {navActionsVisibility.cart ? renderLabeledNavAction({
+              onClick: handleCartClick,
+              icon: NavbarCartIcon,
+              label: t('navbar.cart'),
+              badgeCount: isClient ? cartCount : 0,
+              ariaLabel: t('navbar.cart'),
+              tone: 'dark',
+              iconOnly: true,
+            }) : null}
+          </div>
+        </div>
+        {desktopSearchOpen ? (
+          <div className="relative pb-3">
+            <form onSubmit={handleSearch} className="mx-auto w-full max-w-xl">
+              <div className="flex h-11 items-center rounded-full border border-[#E4E4E4] bg-[#F7F7F7] px-4">
+                <Search size={16} strokeWidth={1.8} className="shrink-0 text-[#6B6B6B]" />
+                <input
+                  ref={desktopSearchInputRef}
+                  type="text"
+                  placeholder={t('navbar.searchProduct')}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  onPaste={handleSearchImagePaste}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
+                  className="min-w-0 flex-1 bg-transparent px-2 text-sm text-slate-900 outline-none placeholder:text-slate-500"
+                />
+              </div>
+            </form>
+            {renderSearchSuggestionsDropdown(
+              'absolute left-1/2 top-full z-[80] mt-1 w-full max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl',
+            )}
+          </div>
+        ) : null}
+        {openHeaderTabId && headerTabMenus[openHeaderTabId] ? (
+          <NavbarHeaderMegaMenu
+            menu={headerTabMenus[openHeaderTabId]}
+            shopAllLabel={t('navbar.shopAll')}
+            exploreLabel={t('navbar.explore')}
+            onNavigate={closeHeaderTabMenuNow}
+            onMouseEnter={() => openHeaderTabMenu(openHeaderTabId)}
+            onMouseLeave={closeHeaderTabMenuSoon}
+          />
+        ) : null}
+      </div>
       </nav>
       </div>
+      {openHeaderTabId ? (
+        <button
+          type="button"
+          aria-label="Close menu"
+          className="fixed inset-0 z-[55] hidden bg-black/25 lg:block"
+          onClick={closeHeaderTabMenuNow}
+        />
+      ) : null}
 
 
 
@@ -2435,37 +2719,39 @@ const Navbar = () => {
                   </button>
                 ) : null}
 
+                {navMenuEnabled ? (
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                   <p className="flex items-center gap-2 border-b border-slate-100 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
                     <Grid3x3 size={13} />
                     {getNavbarCategoriesButtonLabel(navbarAppearance, storefrontLanguage, t('navbar.categories'))}
                   </p>
-                  {mainCategories.length === 0 ? (
+                  {mobileDrawerMenuItems.length === 0 ? (
                     <p className="px-4 py-4 text-sm text-slate-500">No categories yet</p>
                   ) : (
                     <div className="divide-y divide-slate-100">
-                      {mainCategories.map((category) => {
-                        const categoryId = getCategoryId(category);
-                        const children = getDirectChildCategories(categories, category);
-                        const expanded = mobileExpandedCategoryId === categoryId;
-                        const href = getCategoryHref(category);
+                      {mobileDrawerMenuItems.map((item) => {
+                        const itemId = String(item?.categoryId || item?.link || item?.name || '').trim();
+                        const children = Array.isArray(item?.megaMenu?.links) ? item.megaMenu.links.filter((child) => String(child?.name || '').trim()) : [];
+                        const expanded = mobileExpandedCategoryId === itemId;
+                        const href = toBrandCategoryHref(normalizeStorefrontCategoryHref(item?.link || '#'));
+                        const label = String(item?.name || '').trim();
                         return (
-                          <div key={categoryId || category?.slug || category?.name}>
+                          <div key={itemId || label}>
                             <div className="flex items-center">
                               <Link
                                 href={href}
                                 onClick={() => setMobileMenuOpen(false)}
                                 className="min-w-0 flex-1 px-4 py-3 text-start text-sm font-semibold text-slate-800 hover:bg-slate-50"
                               >
-                                <bdi dir={getContentDirection(getLocalizedCategoryDisplayName(category))}>
-                                  {getLocalizedCategoryDisplayName(category)}
+                                <bdi dir={getContentDirection(label)}>
+                                  {label}
                                 </bdi>
                               </Link>
                               {children.length > 0 ? (
                                 <button
                                   type="button"
                                   aria-expanded={expanded}
-                                  onClick={() => setMobileExpandedCategoryId(expanded ? null : categoryId)}
+                                  onClick={() => setMobileExpandedCategoryId(expanded ? null : itemId)}
                                   className="px-4 py-3 text-slate-500 hover:bg-slate-50"
                                 >
                                   <ChevronDown size={16} className={`transition ${expanded ? 'rotate-180' : ''}`} />
@@ -2474,18 +2760,42 @@ const Navbar = () => {
                             </div>
                             {expanded && children.length > 0 ? (
                               <div className="space-y-0.5 bg-slate-50 px-3 pb-3">
-                                {children.map((child) => (
-                                  <Link
-                                    key={getCategoryId(child) || child?.slug || child?.name}
-                                    href={getCategoryHref(child)}
-                                    onClick={() => setMobileMenuOpen(false)}
-                                    className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-white"
-                                  >
-                                    <bdi dir={getContentDirection(getLocalizedCategoryDisplayName(child))}>
-                                      {getLocalizedCategoryDisplayName(child)}
-                                    </bdi>
-                                  </Link>
-                                ))}
+                                {children.map((child) => {
+                                  const childLabel = String(child?.name || '').trim();
+                                  const childHref = toBrandCategoryHref(normalizeStorefrontCategoryHref(child?.link || '#'));
+                                  const grandchildren = Array.isArray(child?.children)
+                                    ? child.children.filter((entry) => String(entry?.name || '').trim())
+                                    : [];
+                                  return (
+                                    <div key={child?.categoryId || child?.link || childLabel}>
+                                      <Link
+                                        href={childHref}
+                                        onClick={() => setMobileMenuOpen(false)}
+                                        className="block rounded-xl px-3 py-2 text-sm text-slate-700 hover:bg-white"
+                                      >
+                                        <bdi dir={getContentDirection(childLabel)}>
+                                          {childLabel}
+                                        </bdi>
+                                      </Link>
+                                      {grandchildren.map((grandchild) => {
+                                        const grandchildLabel = String(grandchild?.name || '').trim();
+                                        const grandchildHref = toBrandCategoryHref(normalizeStorefrontCategoryHref(grandchild?.link || '#'));
+                                        return (
+                                          <Link
+                                            key={grandchild?.categoryId || grandchild?.link || grandchildLabel}
+                                            href={grandchildHref}
+                                            onClick={() => setMobileMenuOpen(false)}
+                                            className="block rounded-xl px-5 py-1.5 text-sm text-slate-600 hover:bg-white"
+                                          >
+                                            <bdi dir={getContentDirection(grandchildLabel)}>
+                                              {grandchildLabel}
+                                            </bdi>
+                                          </Link>
+                                        );
+                                      })}
+                                    </div>
+                                  );
+                                })}
                               </div>
                             ) : null}
                           </div>
@@ -2494,18 +2804,37 @@ const Navbar = () => {
                     </div>
                   )}
                 </section>
+                ) : null}
 
                 <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                   <p className="border-b border-slate-100 px-4 py-2.5 text-[11px] font-bold uppercase tracking-wide text-slate-400">
                     {t('navbar.shopOptions')}
                   </p>
                   <div className="divide-y divide-slate-100">
-                    <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
-                      <span>{t('navbar.home')}</span>
-                    </Link>
-                    <Link href="/contact-us" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
-                      <span>{t('navbar.contactUs')}</span>
-                    </Link>
+                    {headerTabs.map((tab) => {
+                      const category = tab.categoryId
+                        ? categories.find((item) => getCategoryRecordId(item) === tab.categoryId)
+                        : null;
+                      const savedLabel = storefrontLanguage === 'ar'
+                        ? String(tab.labelAr || '').trim()
+                        : String(tab.label || '').trim();
+                      const fallbackLabel = tab.href === '/' && (!tab.label || tab.label === 'Home')
+                        ? t('navbar.home')
+                        : getNavbarHeaderTabLabel(tab, storefrontLanguage, category);
+                      const label = tab.href === '/' && (!tab.label || tab.label === 'Home')
+                        ? t('navbar.home')
+                        : (savedLabel || fallbackLabel);
+                      return (
+                        <Link
+                          key={tab.id || tab.href}
+                          href={tab.href}
+                          onClick={() => setMobileMenuOpen(false)}
+                          className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                        >
+                          <bdi dir={getContentDirection(label)}>{label}</bdi>
+                        </Link>
+                      );
+                    })}
                     <Link href="/offers" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
                       <span>{t('navbar.hotDeals')}</span>
                     </Link>

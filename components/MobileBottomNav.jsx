@@ -369,7 +369,7 @@ export default function MobileBottomNav() {
     <nav
       aria-label="Mobile navigation"
       dir={isArabic ? 'rtl' : 'ltr'}
-      className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#E7D7B8] bg-[#FBF7F0] lg:hidden"
+      className="fixed bottom-0 left-0 right-0 z-50 border-t border-[#E7D7B8] bg-white lg:hidden"
       style={{
         paddingBottom: 'max(0.35rem, env(safe-area-inset-bottom))',
         boxShadow: '0 -8px 24px rgba(15, 23, 42, 0.06)',
@@ -396,7 +396,7 @@ export default function MobileBottomNav() {
           />
         ) : (
           <span className="relative flex min-w-0 flex-1 flex-col items-center justify-end pb-0.5" aria-hidden="true">
-            <span className="-mt-3 h-11 w-11 animate-pulse rounded-full bg-[#F8F1DE] ring-[3px] ring-[#FBF7F0]" />
+            <span className="-mt-3 h-11 w-11 animate-pulse rounded-full bg-[#F8F1DE] ring-[3px] ring-white" />
             <span className="mt-1 h-2 w-8 animate-pulse rounded bg-slate-200" />
           </span>
         )}

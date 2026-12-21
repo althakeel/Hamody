@@ -561,6 +561,120 @@ html:has([data-store-language-scope]) #Hamody-root {
         image-rendering: high-quality;
     }
 
+    .shop-showcase-banner-row--full .hamody-hero-fade-slide {
+        opacity: 0;
+        visibility: hidden;
+        overflow: hidden;
+        transition: opacity 1.2s cubic-bezier(.2, .7, .2, 1), visibility 0s linear 1.2s;
+    }
+
+    .shop-showcase-banner-row--full .hamody-hero-fade-slide.is-on {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 1.2s cubic-bezier(.2, .7, .2, 1);
+    }
+
+    .shop-showcase-banner-row--full .hamody-hero-fade-slide img {
+        transform: scale(1.1);
+        transition: transform var(--hamody-hero-time, 4s) linear;
+        transform-origin: center center;
+    }
+
+    .shop-showcase-banner-row--full .hamody-hero-fade-slide.is-on img {
+        transform: scale(1);
+    }
+
+    .hamody-hero-tabs {
+        position: absolute;
+        z-index: 10;
+        left: 50%;
+        bottom: 26px;
+        display: flex;
+        width: min(360px, 70%);
+        gap: 10px;
+        transform: translateX(-50%);
+    }
+
+    .hamody-hero-progress {
+        position: relative;
+        display: block;
+        flex: 1 1 0;
+        width: auto;
+        height: 22px;
+        margin: 0;
+        overflow: visible;
+        border: 0;
+        padding: 10px 0;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .hamody-hero-progress i {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 50%;
+        display: block;
+        height: 2px;
+        overflow: hidden;
+        background: rgba(255, 255, 255, 0.35);
+        transform: translateY(-50%);
+    }
+
+    .hamody-hero-progress i::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: #fff;
+        transform: scaleX(0);
+        transform-origin: left center;
+    }
+
+    [dir="rtl"] .hamody-hero-progress i::after {
+        transform-origin: right center;
+    }
+
+    @media (max-width: 767px) {
+        .hamody-hero-tabs {
+            bottom: 16px;
+            width: min(240px, 60%);
+            gap: 8px;
+        }
+
+        .hamody-hero-progress {
+            height: 18px;
+            padding: 8px 0;
+        }
+    }
+
+    .hamody-hero-progress.is-on i::after {
+        animation: hamodyHeroFill var(--hamody-hero-time, 4s) linear forwards;
+    }
+
+    .shop-showcase-banner-row--full:hover .hamody-hero-progress.is-on i::after {
+        animation-play-state: paused;
+    }
+
+    @keyframes hamodyHeroFill {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .shop-showcase-banner-row--full .hamody-hero-fade-slide,
+        .shop-showcase-banner-row--full .hamody-hero-fade-slide.is-on,
+        .shop-showcase-banner-row--full .hamody-hero-fade-slide img,
+        .shop-showcase-banner-row--full .hamody-hero-fade-slide.is-on img {
+            transition: none;
+            transform: none;
+        }
+
+        .hamody-hero-progress.is-on i::after {
+            animation: none;
+            transform: scaleX(1);
+        }
+    }
+
     .shop-showcase-banner-row--lower {
         width: 100%;
         max-width: 100%;

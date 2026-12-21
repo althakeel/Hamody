@@ -52,7 +52,7 @@ const normalizeId = (value) => {
     return null
 }
 
-const buildProductProjection = '_id name nameAr slug price mrp AED images category categories tags inStock stockQuantity published createdAt'
+const buildProductProjection = '_id name nameAr slug price mrp AED images category categories tags brand brandAr inStock stockQuantity published createdAt'
 
 async function getSellerFromAuthHeader(request) {
     const authHeader = request.headers.get('authorization')
@@ -118,7 +118,7 @@ export async function GET(request) {
             ? Math.floor(Date.now() / (manualRotateHours * 60 * 60 * 1000))
             : 0
         const cacheKey = isPublicRequest
-            ? `public:featured-products:api:v15:${includeProducts}:${visibleCount}:${columns}:${rows}:${categoryIds.join(',')}:${tags.join(',')}:${excludedProductIds.join(',')}:${manualRotateHours}:${rotateWindow}`
+            ? `public:featured-products:api:v16-brand:${includeProducts}:${visibleCount}:${columns}:${rows}:${categoryIds.join(',')}:${tags.join(',')}:${excludedProductIds.join(',')}:${manualRotateHours}:${rotateWindow}`
             : null
         if (cacheKey) {
             const cached = getCachedData(cacheKey)

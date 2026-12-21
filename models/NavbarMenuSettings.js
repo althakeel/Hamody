@@ -57,6 +57,15 @@ const NavbarMenuSettingsSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    headerTabs: [
+      {
+        id: { type: String, default: '', trim: true },
+        label: { type: String, default: '', trim: true },
+        labelAr: { type: String, default: '', trim: true },
+        href: { type: String, default: '', trim: true },
+        categoryId: { type: String, default: '', trim: true },
+      },
+    ],
     bnplTopBar: {
       enabled: { type: Boolean, default: true },
       tamaraEnabled: { type: Boolean, default: true },
@@ -420,6 +429,20 @@ if (!NavbarMenuSettingsModel.schema.path('navMenuHoverDropdown')) {
       type: Boolean,
       default: true,
     },
+  });
+}
+
+if (!NavbarMenuSettingsModel.schema.path('headerTabs')) {
+  NavbarMenuSettingsModel.schema.add({
+    headerTabs: [
+      {
+        id: { type: String, default: '', trim: true },
+        label: { type: String, default: '', trim: true },
+        labelAr: { type: String, default: '', trim: true },
+        href: { type: String, default: '', trim: true },
+        categoryId: { type: String, default: '', trim: true },
+      },
+    ],
   });
 }
 

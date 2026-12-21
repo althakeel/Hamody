@@ -9,6 +9,7 @@ import { DEFAULT_NAVBAR_PHONE, normalizeNavbarPhone } from '@/lib/storeContact';
 import { DEFAULT_NAVBAR_LANGUAGE, normalizeNavbarLanguage } from '@/lib/storefrontMarket';
 import { DEFAULT_BNPL_TOP_BAR, normalizeBnplTopBar } from '@/lib/bnplTopBar';
 import { findSharedNavbarSettings, navbarSaveIsStale, resolveStorefrontOwnerId } from '@/lib/storefrontSettingsOwner';
+import { DEFAULT_NAVBAR_HEADER_TABS, normalizeNavbarHeaderTabs } from '@/lib/navbarHeaderTabs';
 
 const DEFAULT_SETTINGS = {
   navMenuEnabled: true,
@@ -41,6 +42,7 @@ const DEFAULT_SETTINGS = {
   navMenuItems: [],
   navMenuUseParentCategories: false,
   navMenuHoverDropdown: true,
+  headerTabs: DEFAULT_NAVBAR_HEADER_TABS.map((tab) => ({ ...tab })),
   bnplTopBar: { ...DEFAULT_BNPL_TOP_BAR },
 };
 
@@ -200,6 +202,9 @@ const mergeWithDefaults = (raw) => {
     navbarLanguage: normalizeNavbarLanguage(raw?.navbarLanguage),
     navMenuStyle: normalizeMenuStyle(raw?.navMenuStyle, DEFAULT_SETTINGS.navMenuStyle),
     navMenuItems,
+    headerTabs: Array.isArray(raw?.headerTabs)
+      ? normalizeNavbarHeaderTabs(raw.headerTabs, { useDefaultIfMissing: false })
+      : DEFAULT_SETTINGS.headerTabs.map((tab) => ({ ...tab })),
   };
 };
 
@@ -224,10 +229,7 @@ export async function GET(request) {
     const ownerId = await resolveStorefrontOwnerId(userId || '');
     const doc = await findSharedNavbarSettings(ownerId);
     const merged = mergeWithDefaults(doc || inMemorySettings.public);
-    // Unauthenticated storefront reads can be CDN-cached briefly.
-    const cacheControl = userId
-      ? 'private, no-store'
-      : 'public, s-maxage=120, stale-while-revalidate=600';
+    const cacheControl = 'no-store';
     return NextResponse.json(
       { ...merged, updatedAt: doc?.updatedAt || null },
       { status: 200, headers: { 'Cache-Control': cacheControl } },
@@ -310,6 +312,9 @@ export async function PUT(request) {
         ? current.navMenuStyle
         : normalizeMenuStyle(incoming.navMenuStyle, current.navMenuStyle),
       navMenuItems: incoming.navMenuItems == null ? current.navMenuItems : normalizeMenuItems(incoming.navMenuItems),
+      headerTabs: incoming.headerTabs == null
+        ? current.headerTabs
+        : normalizeNavbarHeaderTabs(incoming.headerTabs, { useDefaultIfMissing: false }),
     };
 
     const legacyItems = next.navMenuItems.map((item) => ({
@@ -346,6 +351,7 @@ export async function PUT(request) {
           navbarLanguage: next.navbarLanguage,
           navMenuStyle: next.navMenuStyle,
           navMenuItems: next.navMenuItems,
+          headerTabs: next.headerTabs,
           enabled: next.navMenuEnabled,
           items: legacyItems,
         },
@@ -413,6 +419,9 @@ export async function PUT(request) {
           ? normalizeMenuStyle(current.navMenuStyle, DEFAULT_SETTINGS.navMenuStyle)
           : normalizeMenuStyle(incoming.navMenuStyle, normalizeMenuStyle(current.navMenuStyle, DEFAULT_SETTINGS.navMenuStyle)),
         navMenuItems: incoming.navMenuItems == null ? normalizeMenuItems(current.navMenuItems) : normalizeMenuItems(incoming.navMenuItems),
+        headerTabs: incoming.headerTabs == null
+          ? normalizeNavbarHeaderTabs(current.headerTabs, { useDefaultIfMissing: true })
+          : normalizeNavbarHeaderTabs(incoming.headerTabs, { useDefaultIfMissing: false }),
       };
 
       inMemorySettings = {

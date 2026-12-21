@@ -9,7 +9,7 @@ html:not(:has([data-store-language-scope])) {
   --hm-ink: #1b2430;
   --hm-black: #000000;
   --hm-white: #ffffff;
-  --hm-bg: #fbf7f0;
+  --hm-bg: #ffffff;
   --hm-border: #e7d7b8;
   --hm-muted: #5e6870;
   --hm-success: #217a4d;
@@ -281,6 +281,141 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
     animation: hm-nav-shadow linear both;
     animation-timeline: scroll(root);
     animation-range: 0 64px;
+  }
+}
+
+.hm-cf {
+  --w: min(68vw, 280px);
+  --cf-shift: 93%;
+  --cf-gap: 10px;
+  --cf-scale: 0.14;
+}
+
+.hm-cf__stage {
+  min-height: 280px;
+}
+
+.hm-cf__slide {
+  --o: 0;
+  --a: 0;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--w);
+  transform: translate(calc(-50% + var(--o) * (var(--cf-shift) + var(--cf-gap)))) scale(calc(1 - (min(var(--a), 2) * var(--cf-scale))));
+  opacity: calc(1 - (min(var(--a), 2) * 0.32));
+  z-index: calc(10 - var(--a));
+  filter: saturate(calc(1 - (min(var(--a), 1) / 4)));
+  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.hm-cf__slide[data-hidden="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hm-cf__arrow {
+  position: absolute;
+  top: calc(var(--w) / 2);
+  z-index: 20;
+  display: none;
+  width: 44px;
+  height: 44px;
+  margin-top: -22px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: #6B6258;
+  box-shadow: 0 1px 8px rgba(60, 45, 30, 0.16);
+  cursor: pointer;
+}
+
+.hm-cf__arrow:hover,
+.hm-cf__arrow:focus-visible {
+  background: #8A8176;
+  color: #ffffff;
+}
+
+.hm-cf__arrow--prev {
+  left: calc(50% - var(--w) / 2 - 22px);
+}
+
+.hm-cf__arrow--next {
+  right: calc(50% - var(--w) / 2 - 22px);
+}
+
+.hm-cf__bars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.hm-cf__bar {
+  width: 44px;
+  height: 14px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.hm-cf__bar span {
+  display: block;
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: #DDD2C2;
+}
+
+.hm-cf__bar span::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #8A8176;
+  transform: scaleX(0);
+  transform-origin: left center;
+}
+
+.hm-cf__bar.is-active span::after {
+  transform: scaleX(1);
+}
+
+.hm-cf.is-playing .hm-cf__bar.is-active span::after {
+  animation: hm-cf-fill 4.5s linear both;
+}
+
+@keyframes hm-cf-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (min-width: 768px) {
+  .hm-cf {
+    --w: min(28vw, 320px);
+    --cf-shift: 92%;
+    --cf-gap: 16px;
+    --cf-scale: 0.16;
+  }
+
+  .hm-cf__arrow {
+    display: grid;
+  }
+
+  .hm-cf__bars {
+    margin-top: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-cf__slide {
+    transition: none;
+  }
+
+  .hm-cf.is-playing .hm-cf__bar.is-active span::after {
+    animation: none;
+    transform: scaleX(1);
   }
 }
 

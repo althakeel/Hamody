@@ -130,8 +130,8 @@ export default function CategoryInterestSection() {
           }
         `}</style>
         <div ref={viewportRef} className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-y-0 start-0 z-10 w-12 bg-gradient-to-r from-[#FBF7F0] to-transparent rtl:bg-gradient-to-l sm:w-16" />
-          <div className="pointer-events-none absolute inset-y-0 end-0 z-10 w-12 bg-gradient-to-l from-[#FBF7F0] to-transparent rtl:bg-gradient-to-r sm:w-16" />
+          <div className="pointer-events-none absolute inset-y-0 start-0 z-10 w-12 bg-gradient-to-r from-white to-transparent rtl:bg-gradient-to-l sm:w-16" />
+          <div className="pointer-events-none absolute inset-y-0 end-0 z-10 w-12 bg-gradient-to-l from-white to-transparent rtl:bg-gradient-to-r sm:w-16" />
           <div
             ref={trackRef}
             className={`flex w-max items-center ${isArabic ? 'hamody-brand-marquee-rtl' : 'hamody-brand-marquee'}`}

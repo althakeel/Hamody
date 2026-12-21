@@ -60,6 +60,12 @@ import {
   resolveStoreNavMenuItems,
 } from '@/lib/categoryNavigation';
 import { slugifyCategory, toPublicCategoryPath } from '@/lib/categorySlug';
+import {
+  DEFAULT_NAVBAR_HEADER_TABS,
+  MAX_NAVBAR_HEADER_TABS,
+  createNavbarHeaderTab,
+  resolveNavbarHeaderTabs,
+} from '@/lib/navbarHeaderTabs';
 import { notifyStorefrontMenuUpdated } from '@/lib/storefrontMenuSync';
 import {
   ChevronDown,
@@ -575,6 +581,7 @@ const defaultSettings = {
   navMenuItems: [],
   navMenuUseParentCategories: false,
   navMenuHoverDropdown: true,
+  headerTabs: DEFAULT_NAVBAR_HEADER_TABS.map((tab) => ({ ...tab })),
   bnplTopBar: { ...DEFAULT_BNPL_TOP_BAR },
 };
 
@@ -821,6 +828,7 @@ export default function MenuManagementPage() {
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [translatingKey, setTranslatingKey] = useState('');
   const [addCategoryKey, setAddCategoryKey] = useState('');
+  const [headerTabCategoryId, setHeaderTabCategoryId] = useState('');
   const [addSubKeys, setAddSubKeys] = useState({});
   const [customLinkDrafts, setCustomLinkDrafts] = useState({});
   const [customBarLinkName, setCustomBarLinkName] = useState('');
@@ -1032,6 +1040,7 @@ export default function MenuManagementPage() {
         navMenuUseParentCategories: Boolean(data?.navMenuUseParentCategories)
           || isLegacyPlaceholderNavItems(data?.navMenuItems),
         navMenuHoverDropdown: data?.navMenuHoverDropdown !== false,
+        headerTabs: resolveNavbarHeaderTabs(data),
         bnplTopBar: normalizeBnplTopBar(data?.bnplTopBar),
       });
 
@@ -2139,6 +2148,7 @@ export default function MenuManagementPage() {
           navMenuStyle: form.navMenuStyle,
           navMenuHoverDropdown: form.navMenuHoverDropdown,
           bnplTopBar: form.bnplTopBar,
+          headerTabs: form.headerTabs,
         }, null);
       } catch (error) {
         saveErrors.push(error?.message || 'Failed to save settings');
@@ -2179,6 +2189,7 @@ export default function MenuManagementPage() {
               navMenuUseParentCategories: form.navMenuUseParentCategories,
               navMenuHoverDropdown: form.navMenuHoverDropdown,
               navMenuStyle: form.navMenuStyle,
+              headerTabs: form.headerTabs,
             }, 'Menu saved');
           } catch (error) {
             toast.error(error?.message || 'Failed to save menu');
@@ -2198,12 +2209,126 @@ export default function MenuManagementPage() {
         navMenuUseParentCategories: form.navMenuUseParentCategories,
         navMenuHoverDropdown: form.navMenuHoverDropdown,
         navMenuStyle: form.navMenuStyle,
+        headerTabs: form.headerTabs,
       }, 'Menu saved');
     } catch (error) {
       toast.error(error?.message || 'Failed to save menu');
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleSaveTabs = async () => {
+    if (saveInFlightRef.current) return;
+    const draftTabs = Array.isArray(form.headerTabs) ? form.headerTabs : [];
+    if (draftTabs.some((tab) => !String(tab?.label || '').trim() || !String(tab?.href || '').trim())) {
+      toast.error('Each tab needs a label and a link');
+      return;
+    }
+    const tabs = resolveNavbarHeaderTabs(draftTabs);
+    saveInFlightRef.current = true;
+    setSaving(true);
+    try {
+      await saveSettings({ headerTabs: tabs }, 'Navbar tabs saved');
+      setForm((prev) => ({ ...prev, headerTabs: tabs }));
+    } catch (error) {
+      toast.error(error?.message || 'Failed to save navbar tabs');
+    } finally {
+      saveInFlightRef.current = false;
+      setSaving(false);
+    }
+  };
+
+  const updateHeaderTab = (index, patch) => {
+    setForm((prev) => ({
+      ...prev,
+      headerTabs: (prev.headerTabs || []).map((tab, tabIndex) => (
+        tabIndex === index ? { ...tab, ...patch } : tab
+      )),
+    }));
+  };
+
+  const moveHeaderTab = (fromIndex, toIndex) => {
+    setForm((prev) => {
+      const tabs = [...(prev.headerTabs || [])];
+      if (fromIndex === toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= tabs.length || toIndex >= tabs.length) {
+        return prev;
+      }
+      const [moved] = tabs.splice(fromIndex, 1);
+      tabs.splice(toIndex, 0, moved);
+      return { ...prev, headerTabs: tabs };
+    });
+  };
+
+  const removeHeaderTab = (index) => {
+    setForm((prev) => ({
+      ...prev,
+      headerTabs: (prev.headerTabs || []).filter((_, tabIndex) => tabIndex !== index),
+    }));
+  };
+
+  const addCustomHeaderTab = () => {
+    setForm((prev) => {
+      const tabs = prev.headerTabs || [];
+      if (tabs.length >= MAX_NAVBAR_HEADER_TABS) {
+        toast.error(`Maximum ${MAX_NAVBAR_HEADER_TABS} tabs`);
+        return prev;
+      }
+      return {
+        ...prev,
+        headerTabs: [...tabs, createNavbarHeaderTab({ label: 'New tab', href: '/' })],
+      };
+    });
+  };
+
+  const addParentCategoryHeaderTab = (categoryId) => {
+    const category = parentCategoryPreview.find((item) => getCategoryRecordId(item) === categoryId);
+    if (!category) return;
+    setForm((prev) => {
+      const tabs = prev.headerTabs || [];
+      if (tabs.length >= MAX_NAVBAR_HEADER_TABS) {
+        toast.error(`Maximum ${MAX_NAVBAR_HEADER_TABS} tabs`);
+        return prev;
+      }
+      if (tabs.some((tab) => tab.categoryId === categoryId)) {
+        toast.error('That parent category is already a tab');
+        return prev;
+      }
+      return {
+        ...prev,
+        headerTabs: [
+          ...tabs,
+          createNavbarHeaderTab({
+            id: `cat-${categoryId}`,
+            label: getCategoryDisplayName(category, 'en'),
+            labelAr: getCategoryDisplayName(category, 'ar'),
+            href: buildCategoryShopLink(category, categoryOptions),
+            categoryId,
+          }),
+        ],
+      };
+    });
+  };
+
+  const addAllParentCategoryHeaderTabs = () => {
+    setForm((prev) => {
+      const tabs = [...(prev.headerTabs || [])];
+      const existingIds = new Set(tabs.map((tab) => tab.categoryId).filter(Boolean));
+      for (const category of parentCategoryPreview) {
+        if (tabs.length >= MAX_NAVBAR_HEADER_TABS) break;
+        const categoryId = getCategoryRecordId(category);
+        if (!categoryId || existingIds.has(categoryId)) continue;
+        tabs.push(createNavbarHeaderTab({
+          id: `cat-${categoryId}`,
+          label: getCategoryDisplayName(category, 'en'),
+          labelAr: getCategoryDisplayName(category, 'ar'),
+          href: buildCategoryShopLink(category, categoryOptions),
+          categoryId,
+        }));
+        existingIds.add(categoryId);
+      }
+      return { ...prev, headerTabs: tabs };
+    });
   };
 
   const removeMenuItem = (index) => {
@@ -2245,7 +2370,13 @@ export default function MenuManagementPage() {
             <button
               type="button"
               disabled={saving}
-              onClick={activePanel === 'settings' ? handleSaveSettings : handleSaveMenu}
+              onClick={
+                activePanel === 'settings'
+                  ? handleSaveSettings
+                  : activePanel === 'tabs'
+                    ? handleSaveTabs
+                    : handleSaveMenu
+              }
               className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
             >
               {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
@@ -2257,6 +2388,7 @@ export default function MenuManagementPage() {
         <div className="flex gap-2 border-t border-slate-100 px-4 pb-0 pt-3 sm:px-6 lg:px-8">
           {[
             { id: 'settings', label: 'Look', icon: Settings2 },
+            { id: 'tabs', label: 'Tabs', icon: Package },
             { id: 'menu', label: 'Menu links', icon: Menu },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -2293,7 +2425,7 @@ export default function MenuManagementPage() {
                 <p className="mt-1 text-[11px] font-normal normal-case tracking-normal text-slate-400">
                   {previewDevice === 'mobile'
                     ? 'Phone navbar and side menu. Edits stay on this page until you click Save settings.'
-                    : 'White navbar: Home, All Products, Collections, Contact Us, search, language, Profile, Wishlist, and Cart.'}
+                    : 'White navbar: editable center tabs, search, language, Profile, Wishlist, and Cart.'}
                 </p>
               </div>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
@@ -2358,6 +2490,7 @@ export default function MenuManagementPage() {
                 unifyNavbarText={navbarLayout.unifyNavbarText}
                 unifiedTextFontFamily={navbarLayout.unifiedTextFontFamily}
                 unifiedTextFontSize={navbarLayout.unifiedTextFontSize}
+                headerTabs={form.headerTabs}
               />
             </div>
           </div>
@@ -3880,6 +4013,194 @@ export default function MenuManagementPage() {
         </div>
       ) : null}
 
+      {activePanel === 'tabs' ? (
+        <div className="space-y-5">
+          <div className="overflow-visible rounded-2xl border border-slate-200 bg-white">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+              <div>
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <Eye size={14} />
+                  Navbar preview
+                </div>
+                <p className="mt-1 text-[11px] font-normal normal-case tracking-normal text-slate-400">
+                  Center tabs on the white navbar. Add parent categories, edit labels, or remove tabs, then click Save.
+                </p>
+              </div>
+            </div>
+            <div className="overflow-visible p-4 sm:p-5">
+              <NavbarPreview
+                backgroundColor={navbarBranding.backgroundColor || defaultNavbarBranding.backgroundColor}
+                logoUrl={navbarBranding.logoUrl}
+                logoWidth={navbarBranding.logoWidth}
+                logoHeight={navbarBranding.logoHeight}
+                navMenuEnabled={form.navMenuEnabled}
+                navMenuItems={previewMenuItems}
+                navMenuUseParentCategories={form.navMenuUseParentCategories}
+                navMenuHoverDropdown={form.navMenuHoverDropdown !== false}
+                bnplTopBar={form.bnplTopBar}
+                categoryOptions={categoryOptions}
+                navActionsVisibility={form.navActionsVisibility}
+                navbarPhone={form.navbarPhone}
+                navbarLanguage={form.navbarLanguage}
+                userName={user?.displayName || user?.email?.split('@')[0] || 'Hamody'}
+                searchPlaceholder={navbarLayout.searchPlaceholder || CURRENT_NAVBAR_SEARCH_PLACEHOLDER}
+                extraButtons={navbarLayout.extraButtons}
+                searchMaxWidth={navbarLayout.searchMaxWidth}
+                searchAlign={navbarLayout.searchAlign}
+                searchStyle={navbarLayout.searchStyle}
+                navbarMaxWidth={navbarLayout.navbarMaxWidth}
+                showCategoriesButton={navbarLayout.showCategoriesButton}
+                categoriesButtonLabel={navbarLayout.categoriesButtonLabel}
+                categoriesButtonStyle={navbarLayout.categoriesButtonStyle}
+                itemOrder={navbarLayout.itemOrder}
+                itemAlign={navbarLayout.itemAlign}
+                itemGap={navbarLayout.itemGap}
+                logoGap={navbarLayout.logoGap}
+                mobileItemGap={navbarLayout.mobileItemGap}
+                device="desktop"
+                showMenuBar={false}
+                unifyNavbarText={navbarLayout.unifyNavbarText}
+                unifiedTextFontFamily={navbarLayout.unifiedTextFontFamily}
+                unifiedTextFontSize={navbarLayout.unifiedTextFontSize}
+                headerTabs={form.headerTabs}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold text-slate-900">Navbar tabs</h2>
+                <p className="mt-1 text-xs text-slate-500">
+                  These are the center links on the white navbar. Contact Us stays in the cream top bar.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={addCustomHeaderTab}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  <Plus size={14} />
+                  Add tab
+                </button>
+                <button
+                  type="button"
+                  onClick={addAllParentCategoryHeaderTabs}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                >
+                  <Plus size={14} />
+                  Add all parent categories
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+              <select
+                value={headerTabCategoryId}
+                onChange={(event) => setHeaderTabCategoryId(event.target.value)}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm sm:max-w-sm"
+              >
+                <option value="">Choose a parent category</option>
+                {parentCategoryPreview
+                  .filter((category) => !(form.headerTabs || []).some((tab) => tab.categoryId === getCategoryRecordId(category)))
+                  .map((category) => {
+                    const categoryId = getCategoryRecordId(category);
+                    return (
+                      <option key={categoryId} value={categoryId}>
+                        {getCategoryDisplayName(category, 'en')}
+                      </option>
+                    );
+                  })}
+              </select>
+              <button
+                type="button"
+                disabled={!headerTabCategoryId}
+                onClick={() => {
+                  addParentCategoryHeaderTab(headerTabCategoryId);
+                  setHeaderTabCategoryId('');
+                }}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <Plus size={14} />
+                Add parent category
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              {(form.headerTabs || []).length === 0 ? (
+                <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">
+                  No tabs yet. Add a parent category or a custom tab.
+                </p>
+              ) : (form.headerTabs || []).map((tab, index) => (
+                <div key={tab.id || `${tab.href}-${index}`} className="rounded-xl border border-slate-200 p-3 sm:p-4">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Tab {index + 1}</p>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={index === 0}
+                        onClick={() => moveHeaderTab(index, index - 1)}
+                        className="rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        Up
+                      </button>
+                      <button
+                        type="button"
+                        disabled={index === (form.headerTabs || []).length - 1}
+                        onClick={() => moveHeaderTab(index, index + 1)}
+                        className="rounded-md border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        Down
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeHeaderTab(index)}
+                        className="inline-flex items-center gap-1 rounded-md border border-rose-200 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50"
+                      >
+                        <Trash2 size={13} />
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-medium text-slate-600">English label</span>
+                      <input
+                        type="text"
+                        value={tab.label || ''}
+                        onChange={(event) => updateHeaderTab(index, { label: event.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-medium text-slate-600">Arabic label</span>
+                      <input
+                        type="text"
+                        dir="rtl"
+                        value={tab.labelAr || ''}
+                        onChange={(event) => updateHeaderTab(index, { labelAr: event.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                      />
+                    </label>
+                    <label className="block sm:col-span-2">
+                      <span className="mb-1 block text-xs font-medium text-slate-600">Link</span>
+                      <input
+                        type="text"
+                        value={tab.href || ''}
+                        onChange={(event) => updateHeaderTab(index, { href: event.target.value })}
+                        className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                        placeholder="/category/example"
+                      />
+                    </label>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {activePanel === 'menu' ? (
       <div className="space-y-5">
         <div className="overflow-visible rounded-2xl border border-slate-200 bg-white">
@@ -3953,6 +4274,7 @@ export default function MenuManagementPage() {
               unifyNavbarText={navbarLayout.unifyNavbarText}
               unifiedTextFontFamily={navbarLayout.unifiedTextFontFamily}
               unifiedTextFontSize={navbarLayout.unifiedTextFontSize}
+              headerTabs={form.headerTabs}
             />
           </div>
         </div>

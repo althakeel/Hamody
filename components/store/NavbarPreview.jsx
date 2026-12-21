@@ -4,17 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronDown, Flame, Grid3x3, Heart, History, Menu, Package, Phone, Search, Shield, ShoppingCart, Sparkles, Star, User, X } from 'lucide-react';
 import { DEFAULT_NAVBAR_PHONE, resolveNavbarPhone } from '@/lib/storeContact';
 import { DEFAULT_NAVBAR_LANGUAGE, resolveNavbarLanguageTrigger } from '@/lib/storefrontMarket';
-import { filterParentCategories, getCategoryDisplayName, resolveStoreNavMenuItems } from '@/lib/categoryNavigation';
+import { resolveStoreNavMenuItems } from '@/lib/categoryNavigation';
 import { HAMODY_LOGO_PATH } from '@/lib/brandLogo';
 import { readableUploadUrl } from '@/lib/readableUploadUrl';
 import { getNavbarCategoriesButtonLabel } from '@/lib/navbarLayoutSettings';
-
-const PREVIEW_LINKS = [
-  { label: 'Home', active: true },
-  { label: 'All Products', active: false },
-  { label: 'Collections', active: false },
-  { label: 'Contact Us', active: false },
-];
+import { DEFAULT_NAVBAR_HEADER_TABS, resolveNavbarHeaderTabs } from '@/lib/navbarHeaderTabs';
 
 function PreviewCartIcon({ size = 22 }) {
   const dimension = `${size}px`;
@@ -38,6 +32,7 @@ export default function NavbarPreview({
   logoWidth = 120,
   logoHeight = 40,
   navMenuItems = [],
+  navMenuEnabled = true,
   navMenuUseParentCategories = false,
   categoryOptions = [],
   navActionsVisibility = { orders: true, wishlist: true, cart: true, phone: true, language: true },
@@ -47,7 +42,9 @@ export default function NavbarPreview({
   categoriesButtonLabel = '',
   device = 'desktop',
   userName = 'Hamody',
+  headerTabs = DEFAULT_NAVBAR_HEADER_TABS,
 }) {
+  const previewTabs = resolveNavbarHeaderTabs(headerTabs);
   const menuItems = useMemo(() => {
     return resolveStoreNavMenuItems(
       { navMenuUseParentCategories, navMenuItems },
@@ -67,13 +64,9 @@ export default function NavbarPreview({
   if (device === 'mobile') {
     const phone = resolveNavbarPhone(navbarPhone);
     const languageMark = resolveNavbarLanguageTrigger(navbarLanguage);
-    const sidebarCategories = filterParentCategories(Array.isArray(categoryOptions) ? categoryOptions : [])
-      .map((category) => getCategoryDisplayName(category, 'en'))
-      .filter(Boolean)
-      .sort((left, right) => left.localeCompare(right));
-    const categoryNames = sidebarCategories.length
-      ? sidebarCategories
-      : menuItems.map((item) => String(item?.name || '').trim()).filter(Boolean);
+    const categoryNames = navMenuEnabled
+      ? menuItems.map((item) => String(item?.name || '').trim()).filter(Boolean)
+      : [];
     const categoryHeading = getNavbarCategoriesButtonLabel(
       { categoriesButtonLabel, showCategoriesButton },
       'en',
@@ -160,6 +153,7 @@ export default function NavbarPreview({
                       </p>
                     ))}
                   </section>
+                  {navMenuEnabled ? (
                   <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                     <p className="flex items-center gap-1.5 border-b border-slate-100 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">
                       <Grid3x3 size={12} />
@@ -174,8 +168,14 @@ export default function NavbarPreview({
                       </p>
                     ))}
                   </section>
+                  ) : null}
                   <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
                     <p className="border-b border-slate-100 px-3 py-2 text-[10px] font-bold uppercase tracking-wide text-slate-400">Shop</p>
+                    {previewTabs.map((tab) => (
+                      <p key={tab.id || tab.href} className="flex items-center gap-2 border-b border-slate-100 px-3 py-2 text-xs font-medium">
+                        {String(tab.label || '').trim() || 'Tab'}
+                      </p>
+                    ))}
                     <p className="flex items-center gap-2 border-b border-slate-100 px-3 py-2 text-xs font-medium"><Flame size={14} className="text-orange-500" />Top selling</p>
                     <p className="flex items-center gap-2 border-b border-slate-100 px-3 py-2 text-xs font-medium"><Sparkles size={14} className="text-violet-500" />New arrivals</p>
                     <p className="flex items-center gap-2 border-b border-slate-100 px-3 py-2 text-xs font-medium"><Star size={14} className="fill-amber-500 text-amber-500" />5 star rated</p>
@@ -246,36 +246,32 @@ export default function NavbarPreview({
   return (
     <div className="relative w-full overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
         <nav className="border-b border-neutral-200 bg-white text-slate-900">
-          <div className="flex h-16 min-w-0 items-center gap-3 px-4 sm:gap-5">
+          <div className="grid h-16 min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-3 px-4">
             <img
               src={resolvedLogoUrl}
               alt="Hamody"
               width={logoW}
               height={logoH}
-              className="block h-[52px] w-auto shrink-0 object-contain"
+              className="block h-[52px] w-auto shrink-0 justify-self-start object-contain"
               style={{ height: '52px', width: 'auto' }}
             />
-            <div className="hidden shrink-0 items-center gap-4 md:flex xl:gap-7">
-              {PREVIEW_LINKS.map((link) => (
+            <div className="hidden h-full max-w-[min(62vw,860px)] items-center justify-center gap-6 md:flex xl:gap-8">
+              {previewTabs.map((tab, index) => (
                 <span
-                  key={link.label}
-                  className={`inline-flex items-center border-b-2 pb-1 text-[11px] font-semibold uppercase leading-none tracking-wide text-slate-900 sm:text-sm ${
-                    link.active ? 'border-black' : 'border-transparent'
+                  key={tab.id || tab.href || tab.label}
+                  className={`inline-flex h-8 items-center gap-1 whitespace-nowrap text-[13px] font-medium leading-none tracking-[0.01em] sm:text-sm ${
+                    index === 0 ? 'text-black' : 'text-[#3A3A3A]'
                   }`}
                 >
-                  {link.label}
+                  {tab.label}
+                  {tab.categoryId ? <ChevronDown size={12} strokeWidth={2} aria-hidden="true" /> : null}
                 </span>
               ))}
             </div>
-            <div className="min-w-[140px] flex-1">
-              <div className="flex h-10 w-full min-w-0 items-center rounded-md bg-[#F2F5F5] px-3">
-                <Search size={16} strokeWidth={2} className="shrink-0 text-slate-500" />
-                <span className="min-w-0 flex-1 truncate px-2 text-[14px] leading-none text-slate-500">
-                  Search for a product
-                </span>
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="flex shrink-0 items-center justify-self-end gap-1">
+              <span className="inline-flex h-9 w-9 items-center justify-center text-slate-800">
+                <Search size={18} strokeWidth={1.7} />
+              </span>
               {navActionsVisibility.language !== false ? (
                 <span className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] font-semibold leading-none text-slate-800">
                   {languageTrigger.iconUrl ? (

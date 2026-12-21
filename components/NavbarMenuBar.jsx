@@ -20,6 +20,7 @@ import { translateStaticText } from '@/lib/useStorefrontI18n';
 import { normalizeStorefrontCategoryHref, toBrandCategoryHref } from '@/lib/categorySlug';
 import { getNavbarBottomBorderStyle } from '@/lib/navbarLayoutSettings';
 import { subscribeStorefrontMenuUpdated } from '@/lib/storefrontMenuSync';
+import { resolveNavbarHeaderTabs } from '@/lib/navbarHeaderTabs';
 
 function menuHref(href = '#') {
   return toBrandCategoryHref(normalizeStorefrontCategoryHref(href || '#'));
@@ -30,6 +31,7 @@ const CATEGORIES_CACHE_KEY = 'nav:categories:v3';
 const MENU_ENABLED_CACHE_KEY = 'nav:menu:enabled:v1';
 const ACTIONS_VISIBILITY_CACHE_KEY = 'nav:actions:visibility:v1';
 const MENU_STYLE_CACHE_KEY = 'nav:menu:style:v1';
+const HEADER_TABS_CACHE_KEY = 'nav:header-tabs:v1';
 const NAVBAR_APPEARANCE_CACHE_KEY = 'navbarAppearanceCache';
 const REFRESH_MS = 15 * 1000;
 
@@ -351,6 +353,7 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
   const [navMenuUseParentCategories, setNavMenuUseParentCategories] = useState(false);
   const [navMenuHoverDropdown, setNavMenuHoverDropdown] = useState(true);
   const [navMenuEnabled, setNavMenuEnabled] = useState(false);
+  const [headerTabs, setHeaderTabs] = useState([]);
   const [categories, setCategories] = useState([]);
   const [hoveredCategory, setHoveredCategory] = useState(null);
   const [openMegaIndex, setOpenMegaIndex] = useState(null);
@@ -408,6 +411,32 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
     );
   }, [navMenuUseParentCategories, categories, navMenuItems, storefrontLanguage]);
 
+  const desktopMenuItems = useMemo(() => {
+    const tabHrefs = new Set();
+    const tabIds = new Set();
+    const tabLabels = new Set();
+    headerTabs.forEach((tab) => {
+      const href = menuHref(tab?.href);
+      if (href && href !== '/') tabHrefs.add(href);
+      const categoryId = String(tab?.categoryId || '').trim();
+      if (categoryId) tabIds.add(categoryId);
+      const label = String(tab?.label || '').trim().toLowerCase();
+      const labelAr = String(tab?.labelAr || '').trim().toLowerCase();
+      if (label) tabLabels.add(label);
+      if (labelAr) tabLabels.add(labelAr);
+    });
+
+    return effectiveMenuItems.filter((item) => {
+      const href = menuHref(item?.link);
+      const categoryId = String(item?.categoryId || '').trim();
+      const name = String(item?.name || '').trim().toLowerCase();
+      if (categoryId && tabIds.has(categoryId)) return false;
+      if (href && tabHrefs.has(href)) return false;
+      if (name && tabLabels.has(name)) return false;
+      return true;
+    });
+  }, [effectiveMenuItems, headerTabs]);
+
   const getLocalizedCategoryDisplayName = (category) => getCategoryDisplayName(category, storefrontLanguage);
 
   const hoveredChildren = useMemo(
@@ -436,6 +465,7 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
     const cachedCategories = safeJsonParse(window.sessionStorage.getItem(CATEGORIES_CACHE_KEY), []);
     const cachedMenu = safeJsonParse(window.sessionStorage.getItem(MENU_CACHE_KEY), []);
     const cachedEnabled = safeJsonParse(window.sessionStorage.getItem(MENU_ENABLED_CACHE_KEY), false);
+    const cachedHeaderTabs = safeJsonParse(window.sessionStorage.getItem(HEADER_TABS_CACHE_KEY), []);
     const cachedActions = safeJsonParse(window.sessionStorage.getItem(ACTIONS_VISIBILITY_CACHE_KEY), defaultActionsVisibility);
     const cachedStyle = safeJsonParse(window.sessionStorage.getItem(MENU_STYLE_CACHE_KEY), defaultMenuStyle);
     const cachedMaxWidth = Number(safeJsonParse(window.localStorage.getItem(NAVBAR_APPEARANCE_CACHE_KEY), null)?.navbarMaxWidth);
@@ -446,6 +476,7 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
     if (Array.isArray(cachedCategories)) setCategories(cachedCategories);
     if (Array.isArray(cachedMenu)) setNavMenuItems(sanitizeMenuItems(cachedMenu));
     setNavMenuEnabled(Boolean(cachedEnabled));
+    if (Array.isArray(cachedHeaderTabs)) setHeaderTabs(resolveNavbarHeaderTabs(cachedHeaderTabs));
     setMenuStyle({
       ...defaultMenuStyle,
       ...(cachedStyle || {}),
@@ -466,10 +497,11 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
 
     const revalidate = async () => {
       try {
-        const { fetchCategories, fetchStoreSettings } = await import('@/lib/storefrontPublicFetch');
+        const { fetchCategories, fetchStoreSettings, invalidateStorefrontPublicCache } = await import('@/lib/storefrontPublicFetch');
+        invalidateStorefrontPublicCache('/api/store/settings');
         const [nextCategories, nextSettings] = await Promise.all([
           fetchCategories().catch(() => ({ categories: [] })),
-          fetchStoreSettings().catch(() => ({})),
+          fetchStoreSettings({ cache: 'no-store', ttlMs: 0 }).catch(() => ({})),
         ]);
 
         if (!active) return;
@@ -496,6 +528,8 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
         setCategories(parsedCategories);
         setNavMenuItems(parsedItems);
         setNavMenuEnabled(parsedEnabled);
+        const parsedHeaderTabs = resolveNavbarHeaderTabs(nextSettings);
+        setHeaderTabs(parsedHeaderTabs);
         setNavMenuUseParentCategories(parsedUseParentCategories);
         setNavMenuHoverDropdown(parsedHoverDropdown);
         setMenuStyle(parsedStyle);
@@ -503,6 +537,7 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
         window.sessionStorage.setItem(CATEGORIES_CACHE_KEY, JSON.stringify(parsedCategories));
         window.sessionStorage.setItem(MENU_CACHE_KEY, JSON.stringify(parsedItems));
         window.sessionStorage.setItem(MENU_ENABLED_CACHE_KEY, JSON.stringify(parsedEnabled));
+        window.sessionStorage.setItem(HEADER_TABS_CACHE_KEY, JSON.stringify(parsedHeaderTabs));
         window.sessionStorage.setItem(ACTIONS_VISIBILITY_CACHE_KEY, JSON.stringify(parsedActions));
         window.sessionStorage.setItem(MENU_STYLE_CACHE_KEY, JSON.stringify(parsedStyle));
         window.dispatchEvent(new CustomEvent('navActionsVisibilityUpdated', { detail: parsedActions }));
@@ -669,10 +704,10 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
         sliderRafRef.current = null;
       }
     };
-  }, [effectiveMenuItems, updateSliderState]);
+  }, [desktopMenuItems, updateSliderState]);
 
-  if (loadedOnce && (!navMenuEnabled || effectiveMenuItems.length === 0)) return null;
-  if (!loadedOnce && effectiveMenuItems.length === 0) return null;
+  if (loadedOnce && (!navMenuEnabled || desktopMenuItems.length === 0)) return null;
+  if (!loadedOnce && desktopMenuItems.length === 0) return null;
 
   const resolvedBarBg = resolveCategoryBarBackground(
     barBackgroundColor,
@@ -741,7 +776,7 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
         className={`min-w-0 flex-1 overflow-x-auto overscroll-x-contain scrollbar-hide select-none ${isSliderDragging ? 'cursor-grabbing' : 'cursor-grab'}`}
       >
         <div className="relative flex w-max min-w-full items-center whitespace-nowrap px-2 pb-2 pt-3.5 lg:pt-4">
-          {effectiveMenuItems.map((item, index) => {
+          {desktopMenuItems.map((item, index) => {
             const dropdownLinks = Array.isArray(item?.megaMenu?.links) ? item.megaMenu.links : [];
             const featuredImages = Array.isArray(item?.megaMenu?.images) ? item.megaMenu.images.filter((img) => img?.url) : [];
             const shouldUseCollectionsFlyout = navMenuHoverDropdown && isCollectionsItem(item);

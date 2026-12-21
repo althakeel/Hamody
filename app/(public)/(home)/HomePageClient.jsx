@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { HOME_SECTION_STACK_CLASS } from '@/lib/storefrontCarousel';
 import { hasShowcaseBannerImage } from '@/lib/showcaseBannerImages';
+import { normalizeStorefrontCategoryHref } from '@/lib/categorySlug';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { findTopDealsSection, isTopDealsVisibleOnWebsite } from '@/lib/homeTopDeals';
 import {
@@ -78,11 +79,20 @@ export default function HomePageClient({ initialData }) {
     shopShowcaseConfig?.bannerSliderEnabled !== false &&
     (shopShowcaseConfig?.bannerSliderItems || []).some((item) => hasShowcaseBannerImage(item));
 
+  const brandsBannerViewAllHref = (() => {
+    const bannerLink = (shopShowcaseConfig?.brandsBannerItems || [])
+      .map((item) => String(item?.link || '').trim())
+      .find(Boolean);
+    if (!bannerLink) return '/shop';
+    const href = normalizeStorefrontCategoryHref(bannerLink);
+    return href && href !== '#' ? href : '/shop';
+  })();
+
   const topDealsSection = findTopDealsSection(homeSections);
   const showTopDeals = isTopDealsVisibleOnWebsite(topDealsSection) && topDealsProducts.length > 0;
 
   return (
-    <div className={`flex-1 bg-[#FBF7F0] ${shopShowcaseConfig?.fullWidthBannerEnabled ? '' : 'pt-5 sm:pt-6'}`}>
+    <div className={`flex-1 bg-white ${shopShowcaseConfig?.fullWidthBannerEnabled ? '' : 'pt-5 sm:pt-6'}`}>
       {shopShowcaseConfig?.fullWidthBannerEnabled ? null : (
         <HeroBannerSlider showcaseConfig={shopShowcaseConfig} showcaseReady />
       )}
@@ -122,6 +132,7 @@ export default function HomePageClient({ initialData }) {
             titleAr={shopShowcaseConfig?.brandsBannerProductsTitleAr || ''}
             columns={shopShowcaseConfig?.brandsBannerColumns}
             rows={shopShowcaseConfig?.brandsBannerRows}
+            viewAllHref={brandsBannerViewAllHref}
           />
         ) : null}
         <SectionReveal>

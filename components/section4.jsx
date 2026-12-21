@@ -16,6 +16,7 @@ import {
 } from '@/lib/storefrontCarousel'
 import { normalizeCategorySliderBackground, normalizeCategorySliderSideImagePosition, normalizeCategorySliderAutoSlide, normalizeCategorySliderAutoSlideInterval, filterCategorySliderProducts } from '@/lib/categorySliderTheme'
 import { HomeSideImageSliderSkeleton } from '@/components/home/HomeSectionSkeletons'
+import HeritageCollectionsSection, { HeritageCollectionsSkeleton } from '@/components/home/HeritageCollectionsSection'
 import CategorySliderBanner from '@/components/CategorySliderBanner'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 import { getContentDirection } from '@/lib/storefrontLanguage'
@@ -49,39 +50,29 @@ const Section4 = ({ sections: initialSections = null, loading: loadingProp = fal
   }, [initialSections])
 
   if (loading) {
-    return (
-      <div className={HOME_SECTION_CLASS}>
-        <div className={`${HOME_SECTION_GRID_INNER_CLASS} space-y-8`}>
-          {Array.from({ length: 2 }).map((_, index) => (
-            <HomeSideImageSliderSkeleton key={`section4-skeleton-${index}`} withSideImage={index === 0} />
-          ))}
-        </div>
-      </div>
-    )
+    return <HeritageCollectionsSkeleton />
   }
 
   if (!sections || sections.length === 0) return null
 
-  return (
-    <div className={HOME_SECTION_CLASS}>
-      <div className={`${HOME_SECTION_GRID_INNER_CLASS} space-y-8`}>
-        {sections.map((section, sectionIdx) => {
-          const isBanner = String(section?.sectionType || '').toLowerCase() === 'banner'
-          const key = section._id || section.id || sectionIdx
-          const body = isBanner ? (
-            <CategorySliderBanner section={section} />
-          ) : (
-            <HorizontalSlider section={section} priority={sectionIdx === 0} />
-          )
+  const bannerSections = sections.filter((section) => String(section?.sectionType || '').toLowerCase() === 'banner')
+  const collectionSections = sections.filter((section) => String(section?.sectionType || '').toLowerCase() !== 'banner')
 
-          return (
-            <div key={key}>
-              {body}
-            </div>
-          )
-        })}
-      </div>
-    </div>
+  return (
+    <>
+      {bannerSections.length ? (
+        <div className={HOME_SECTION_CLASS}>
+          <div className={`${HOME_SECTION_GRID_INNER_CLASS} space-y-8`}>
+            {bannerSections.map((section, sectionIdx) => (
+              <div key={section._id || section.id || sectionIdx}>
+                <CategorySliderBanner section={section} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+      <HeritageCollectionsSection sections={collectionSections} />
+    </>
   )
 }
 

@@ -21,12 +21,11 @@ export function HomeSectionTitleSkeleton() {
 
 export function HomeProductCardSkeleton({ className = 'h-full w-full min-w-0' }) {
   return (
-    <div className={`animate-pulse overflow-hidden rounded-[2px] border border-slate-200 bg-white ${className}`}>
-      <div className="aspect-square w-full bg-slate-200" />
-      <div className="space-y-2 p-3">
-        <div className="h-3 w-4/5 rounded bg-slate-200" />
-        <div className="h-4 w-1/2 rounded bg-slate-200" />
-        <div className="h-3 w-2/3 rounded bg-slate-100" />
+    <div className={`animate-pulse ${className}`}>
+      <div className="aspect-square w-full border border-[#ECE6DE] bg-slate-100" />
+      <div className="mt-3 flex flex-col gap-1.5">
+        <div className="h-3 w-2/3 rounded bg-slate-200" />
+        <div className="h-3 w-10 rounded bg-slate-200" />
       </div>
     </div>
   );
@@ -275,13 +274,24 @@ export function HomeSideImageSliderSkeleton({
   );
 }
 
-export function HomeCategorySlidersSkeleton({ sections = 2 }) {
+export function HomeCategorySlidersSkeleton() {
   return (
-    <section className={HOME_SECTION_CLASS} aria-hidden="true">
-      <div className={`${HOME_SECTION_GRID_INNER_CLASS} space-y-4 lg:space-y-8`}>
-        {Array.from({ length: sections }).map((_, index) => (
-          <HomeSideImageSliderSkeleton key={`home-slider-skeleton-${index}`} withSideImage={index === 0} />
-        ))}
+    <section className="w-full bg-[#F3EBDD]" aria-hidden="true">
+      <div className="mx-auto w-full max-w-[1180px] px-4 py-10 sm:px-6 sm:py-14">
+        <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+          <div className="h-3 w-24 animate-pulse rounded bg-[#E4D8C6]" />
+          <div className="h-8 w-52 animate-pulse rounded bg-[#E4D8C6]" />
+          <div className="h-7 w-64 animate-pulse rounded bg-[#E4D8C6]" />
+          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-[#EADFCF]" />
+        </div>
+        <div className="relative mx-auto mt-8 h-[340px] max-w-[720px] sm:h-[400px]">
+          <div className="absolute left-1/2 top-0 w-[min(68vw,280px)] -translate-x-1/2 overflow-hidden rounded-2xl bg-white md:w-[320px]">
+            <div className="aspect-square animate-pulse bg-[#E7DCCB]" />
+            <div className="space-y-2 px-4 py-5">
+              <div className="mx-auto h-4 w-28 animate-pulse rounded bg-[#EFE6D8]" />
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

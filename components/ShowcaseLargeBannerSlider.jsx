@@ -307,7 +307,7 @@ export default function ShowcaseLargeBannerSlider({
   }
 
   const currentSlide = visibleSlides[activeDotIndex] || visibleSlides[0];
-  const fadeHero = isFullBleed && visibleSlides.length > 1;
+  const fadeHero = isFullBleed && visibleSlides.length > 0;
   const linkProps = getShowcaseLinkProps(currentSlide, fallback?.href || '/shop');
   const BannerWrap = linkProps?.href ? Link : 'div';
 
@@ -326,6 +326,7 @@ export default function ShowcaseLargeBannerSlider({
         gridRow,
         ...fullBannerStyle,
         ...(mobileRatio ? { '--full-banner-mobile-ratio': mobileRatio } : {}),
+        ...(bannerVariant === 'full' ? { '--hamody-hero-time': `${Math.max(1500, Number(interval) || 4000)}ms` } : {}),
       }}
       dir="ltr"
       onClick={linkProps?.href ? handleLinkClick : undefined}
@@ -337,8 +338,8 @@ export default function ShowcaseLargeBannerSlider({
             {visibleSlides.map((slide, index) => (
               <div
                 key={`fade-${slide.id || slide.sources?.desktop || slide.sources?.mobile || index}`}
-                className={`absolute inset-0 transition-opacity duration-[900ms] ease-[cubic-bezier(0.4,0,0.2,1)] ${
-                  index === activeDotIndex ? 'opacity-100' : 'opacity-0'
+                className={`hamody-hero-fade-slide absolute inset-0 ${
+                  index === activeDotIndex ? 'is-on' : ''
                 }`}
               >
                 <ShowcaseDeviceImages
@@ -431,23 +432,44 @@ export default function ShowcaseLargeBannerSlider({
       ) : null}
 
       {enabled && slideCount > 1 ? (
-        <div className="absolute bottom-1 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5" data-banner-ignore-drag>
+        <div
+          className={bannerVariant === 'full'
+            ? 'hamody-hero-tabs'
+            : 'absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5'}
+          data-banner-ignore-drag
+        >
           {visibleSlides.map((slide, dotIndex) => (
-            <button
-              key={`dot-${slide.id || dotIndex}`}
-              type="button"
-              aria-label={`Show banner ${dotIndex + 1}`}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                goToSlide(dotIndex);
-              }}
-              className={`h-1.5 rounded-full transition-all duration-300 ease-out ${
-                activeDotIndex === dotIndex
-                  ? 'w-4 bg-white shadow-sm'
-                  : 'w-1.5 bg-white/45 hover:bg-white/75'
-              }`}
-            />
+            bannerVariant === 'full' ? (
+              <button
+                key={`dot-${slide.id || dotIndex}`}
+                type="button"
+                aria-label={`Show banner ${dotIndex + 1}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  goToSlide(dotIndex);
+                }}
+                className={`hamody-hero-progress ${activeDotIndex === dotIndex ? 'is-on' : ''}`}
+              >
+                <i key={activeDotIndex === dotIndex ? `fill-${activeDotIndex}` : 'idle'} />
+              </button>
+            ) : (
+              <button
+                key={`dot-${slide.id || dotIndex}`}
+                type="button"
+                aria-label={`Show banner ${dotIndex + 1}`}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  goToSlide(dotIndex);
+                }}
+                className={`h-1.5 rounded-full transition-all duration-300 ease-out ${
+                  activeDotIndex === dotIndex
+                    ? 'w-4 bg-white shadow-sm'
+                    : 'w-1.5 bg-white/45 hover:bg-white/75'
+                }`}
+              />
+            )
           ))}
         </div>
       ) : null}

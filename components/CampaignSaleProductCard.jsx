@@ -11,7 +11,7 @@ import { useAuth } from '@/lib/useAuth';
 import { addToCart, uploadCart, removeFromCart } from '@/lib/features/cart/cartSlice';
 import { useStorefrontMarket } from '@/lib/useStorefrontMarket';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
-import { getLocalizedProductName } from '@/lib/displayText';
+import { getLocalizedProductName, limitProductCardName } from '@/lib/displayText';
 import { openAddToCartPopup } from '@/lib/addToCartPopup';
 import { PLACEHOLDER_IMAGE as PLACEHOLDER } from '@/lib/mediaUrls';
 import { getImageUrlAt, getProductThumbnailUrl, normalizeProductImages } from '@/lib/productMedia';
@@ -79,6 +79,7 @@ export default function CampaignSaleProductCard({
   const comparePrice = priceNum > 0 && AEDNum > priceNum ? AEDNum : 0;
   const isOutOfStock = !isStorefrontProductInStock(product);
   const productName = getLocalizedProductName(product, language, product.name || product.title || t('common.untitledProduct'));
+  const cardProductName = limitProductCardName(productName);
   const primaryImage = getProductThumbnailUrl(product)
     || product.image
     || PLACEHOLDER;
@@ -152,7 +153,7 @@ export default function CampaignSaleProductCard({
           href={href}
           className="line-clamp-2 min-h-[2.25rem] text-[12px] font-medium leading-snug text-zinc-900 hover:underline sm:min-h-[2.5rem] sm:text-sm"
         >
-          {productName}
+          {cardProductName}
         </Link>
 
         {reviewCount > 0 ? (

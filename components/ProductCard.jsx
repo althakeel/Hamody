@@ -3,8 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Image from '@/components/SafeNextImage'
 import Link from 'next/link'
-import { FaStar } from 'react-icons/fa'
-import { Minus, Plus, ShoppingCart, Trash2 } from 'lucide-react'
+import axios from 'axios'
+import { Heart, Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react'
 import { useDispatch, useSelector } from 'react-redux'
 
 import { usePathname } from 'next/navigation'
@@ -13,7 +13,7 @@ import { addToCart, uploadCart, removeFromCart } from '@/lib/features/cart/cartS
 import { useStorefrontMarket } from '@/lib/useStorefrontMarket'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
-import { getLocalizedProductName } from '@/lib/displayText'
+import { getLocalizedProductName, limitProductCardName } from '@/lib/displayText'
 import { getContentDirection } from '@/lib/storefrontLanguage'
 import { PLACEHOLDER_IMAGE as PLACEHOLDER } from '@/lib/mediaUrls'
 import {
@@ -31,12 +31,44 @@ import { isStorefrontProductInStock } from '@/lib/productVisibility'
 import { GTM_EVENTS } from '@/lib/gtmEvents'
 import { STORE_CURRENCY } from '@/lib/storeCurrency'
 import { getProductPath } from '@/lib/productUrl'
-import CurrencySymbol, { StruckPrice } from '@/components/CurrencySymbol'
+import CurrencySymbol from '@/components/CurrencySymbol'
 import NewProductTagBadge from '@/components/NewProductTagBadge'
-import TimeDeliveryBadge from '@/components/TimeDeliveryBadge'
-import FreeShipRotator from '@/components/FreeShipRotator'
-import { extractProductKarat } from '@/lib/productKarat'
 import { cardImageSrc } from '@/lib/cardImage'
+
+let wishlistIdCache = null
+let wishlistLoadPromise = null
+
+function readGuestWishlistIds() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem('guestWishlist') || '[]')
+    return new Set((Array.isArray(parsed) ? parsed : []).map((item) => String(item?.productId || '')).filter(Boolean))
+  } catch {
+    return new Set()
+  }
+}
+
+async function loadWishlistIds(user) {
+  if (!user) return readGuestWishlistIds()
+  if (wishlistIdCache) return wishlistIdCache
+  if (!wishlistLoadPromise) {
+    wishlistLoadPromise = (async () => {
+      try {
+        const token = await user.getIdToken?.()
+        if (!token) return new Set()
+        const { data } = await axios.get('/api/wishlist', {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+        wishlistIdCache = new Set((data.wishlist || []).map((item) => String(item.productId || '')).filter(Boolean))
+        return wishlistIdCache
+      } catch {
+        return new Set()
+      } finally {
+        wishlistLoadPromise = null
+      }
+    })()
+  }
+  return wishlistLoadPromise
+}
 
 const parseAmount = (value) => {
   const num = Number(String(value ?? '').replace(/[^0-9.]/g, ''))
@@ -96,7 +128,7 @@ const ProductCard = ({
 
   const dispatch = useDispatch()
   const pathname = usePathname()
-  const { getToken } = useAuth()
+  const { getToken, user } = useAuth()
   const { market, convertPrice, formatNumber, formatDisplay } = useStorefrontMarket()
   const { t, language } = useStorefrontI18n()
   const productId = String(product._id || '')
@@ -112,6 +144,8 @@ const ProductCard = ({
   const [showCardVideo, setShowCardVideo] = useState(false)
   const [isCartHydrated, setIsCartHydrated] = useState(false)
   const [imageReady, setImageReady] = useState(priorityImages || !deferImages)
+  const [inWishlist, setInWishlist] = useState(false)
+  const [wishlistBusy, setWishlistBusy] = useState(false)
   const cardVideoRef = useRef(null)
   const cardRef = useRef(null)
 
@@ -140,6 +174,25 @@ const ProductCard = ({
     observer.observe(node)
     return () => observer.disconnect()
   }, [deferImages, priorityImages, productId])
+
+  useEffect(() => {
+    let cancelled = false
+    const syncWishlist = () => {
+      loadWishlistIds(user).then((ids) => {
+        if (!cancelled) setInWishlist(ids.has(productId))
+      })
+    }
+    const refreshWishlist = () => {
+      wishlistIdCache = null
+      syncWishlist()
+    }
+    syncWishlist()
+    window.addEventListener('wishlistUpdated', refreshWishlist)
+    return () => {
+      cancelled = true
+      window.removeEventListener('wishlistUpdated', refreshWishlist)
+    }
+  }, [productId, user])
 
   useEffect(() => {
     // Skip per-card observers on dense homepage grids unless a list id is provided.
@@ -200,15 +253,11 @@ const ProductCard = ({
   const comparePrice = priceNum > 0 && AEDNum > priceNum ? AEDNum : 0
   const convertedPrice = convertPrice(livePrice)
   const convertedAED = convertPrice(comparePrice)
-  const karat = extractProductKarat(product)
   const isOutOfStock = !isStorefrontProductInStock(product)
-
-  const ratingValue = Math.round(Number(product.averageRating) || 0)
-  const reviewCount = Math.max(0, Number(product.ratingCount ?? product.reviewCount) || 0)
 
   const fallbackName = product.name || product.title || t('common.untitledProduct')
   const productName = getLocalizedProductName(product, language, fallbackName)
-
+  const cardProductName = limitProductCardName(productName)
   const primaryRaw = getProductThumbnailUrl(product)
   const secondaryRaw = getImageUrlAt(product?.images, 1)
   const primaryImage = cardImageSrc(primaryRaw)
@@ -306,17 +355,67 @@ const ProductCard = ({
     dispatch(uploadCart({ getToken }))
   }
 
+  const handleToggleWishlist = async (event) => {
+    event.preventDefault()
+    event.stopPropagation()
+    if (wishlistBusy || !productId) return
+    setWishlistBusy(true)
+    try {
+      if (user) {
+        const token = await user.getIdToken?.()
+        if (!token) return
+        await axios.post(
+          '/api/wishlist',
+          { productId, action: inWishlist ? 'remove' : 'add' },
+          { headers: { Authorization: `Bearer ${token}` } },
+        )
+      } else {
+        const guestWishlist = (() => {
+          try {
+            const parsed = JSON.parse(localStorage.getItem('guestWishlist') || '[]')
+            return Array.isArray(parsed) ? parsed : []
+          } catch {
+            return []
+          }
+        })()
+        if (inWishlist) {
+          localStorage.setItem(
+            'guestWishlist',
+            JSON.stringify(guestWishlist.filter((item) => String(item?.productId || '') !== productId)),
+          )
+        } else {
+          guestWishlist.push({
+            productId,
+            slug: product?.slug,
+            name: product?.name,
+            price: product?.price,
+            AED: product?.AED,
+            images: product?.images,
+            discount: product?.discount,
+            inStock: product?.inStock,
+            addedAt: new Date().toISOString(),
+          })
+          localStorage.setItem('guestWishlist', JSON.stringify(guestWishlist))
+        }
+      }
+      setInWishlist(!inWishlist)
+      wishlistIdCache = null
+      window.dispatchEvent(new Event('wishlistUpdated'))
+    } catch (error) {
+      console.error('Error updating wishlist:', error)
+    } finally {
+      setWishlistBusy(false)
+    }
+  }
+
   const inCart = isCartHydrated && itemQuantity > 0
-  const cartBarClass = inCart
-    ? 'translate-y-0 opacity-100 pointer-events-auto'
-    : 'translate-y-full opacity-0 pointer-events-none xl:group-hover:translate-y-0 xl:group-hover:opacity-100 xl:group-hover:pointer-events-auto'
 
   const hasCarouselWidth = /flex-\[0_0|flex-shrink-0|shrink-0|w-\[calc|min-w-\[calc|basis-\[calc/.test(className)
   const hasCustomGridWidth = /w-\[calc/.test(className)
   const useCompactLayout = compact && hasCarouselWidth
-  const compactLg = useCompactLayout && compactDesktopOnly
   const compactAll = useCompactLayout && !compactDesktopOnly
   const imageAspectClass = 'aspect-square w-full shrink-0'
+  const cardImageClass = 'object-contain object-center bg-white p-[8%] transition-transform duration-1000 ease-out group-hover:scale-[1.06]'
   const showCardMedia = priorityImages || !deferImages || imageReady
   const imageLoading = priorityImages ? undefined : (deferImages ? 'eager' : 'lazy')
 
@@ -337,16 +436,16 @@ const ProductCard = ({
       }}
       onMouseEnter={hasSecondary ? () => setHovered(true) : undefined}
       onMouseLeave={hasSecondary ? () => setHovered(false) : undefined}
-      className={`group ${PRODUCT_CARD_SHELL_CLASS} transition-colors duration-200 ${hasCarouselWidth ? 'hover:shadow-sm' : 'shadow-none hover:bg-slate-50/80'} ${hasCarouselWidth ? '' : hasCustomGridWidth ? 'min-w-0' : PRODUCT_CARD_CELL_CLASS} ${compactAll ? 'h-full' : ''} ${className}`.trim()}
+      className={`group ${PRODUCT_CARD_SHELL_CLASS} ${hasCarouselWidth ? '' : hasCustomGridWidth ? 'min-w-0' : PRODUCT_CARD_CELL_CLASS} ${compactAll ? 'h-full' : ''} ${className}`.trim()}
     >
-      <div className={`relative w-full shrink-0 overflow-hidden bg-white ${imageAspectClass}`}>
+      <div className={`relative w-full overflow-hidden border border-[#ECE6DE] bg-white transition-colors duration-300 group-hover:border-[#DCCBAF] ${imageAspectClass}`}>
         {showCardMedia && cardPreview.type === 'delayed-video' && !showCardVideo ? (
           <>
             <Image
               src={cardPreview.imageSrc}
               alt={productName}
               fill
-              className="object-contain object-center bg-white"
+              className={cardImageClass}
               sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, 14vw"
               quality={priorityImages ? 70 : 65}
               priority={priorityImages}
@@ -376,7 +475,7 @@ const ProductCard = ({
           <video
             ref={cardPreview.type === 'delayed-video' ? cardVideoRef : undefined}
             src={cardPreview.videoSrc}
-            className="absolute inset-0 h-full w-full object-contain object-center bg-white"
+            className={`absolute inset-0 h-full w-full ${cardImageClass}`}
             muted
             loop
             autoPlay
@@ -389,7 +488,7 @@ const ProductCard = ({
               src={primaryImage}
               alt={productName}
               fill
-              className={`object-contain object-center bg-white ${hasSecondary && hovered ? 'opacity-0' : 'opacity-100'}`}
+              className={`${cardImageClass} ${hasSecondary && hovered ? 'opacity-0' : 'opacity-100'}`}
               sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, 14vw"
               quality={priorityImages ? 70 : 65}
               priority={priorityImages}
@@ -410,7 +509,7 @@ const ProductCard = ({
                 src={secondaryImage}
                 alt=""
                 fill
-                className="absolute inset-0 object-contain object-center bg-white"
+                className={`absolute inset-0 ${cardImageClass}`}
                 sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, 14vw"
                 quality={65}
                 loading="lazy"
@@ -430,26 +529,26 @@ const ProductCard = ({
 
         <NewProductTagBadge product={product} size="card" />
 
-        {!isOutOfStock ? (
-          <div
-            className={`absolute inset-x-1.5 bottom-1.5 z-20 hidden transition-all duration-500 ease-in-out xl:block ${cartBarClass}`}
-            onClick={(event) => event.preventDefault()}
-          >
-            {inCart ? (
-              <div className="flex items-center justify-between overflow-hidden rounded-lg bg-[#C8F404] text-[#05090D]">
+        <div
+          className="absolute inset-x-0 bottom-[18px] z-20 hidden items-center justify-center gap-2.5 opacity-0 translate-y-4 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 md:[@media(hover:hover)]:flex"
+          onClick={(event) => event.preventDefault()}
+        >
+          {!isOutOfStock ? (
+            inCart ? (
+              <div className="flex h-[46px] items-center overflow-hidden rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]">
                 <button
                   type="button"
                   onClick={(event) => changeQuantity(event, -1)}
-                  className="inline-flex h-9 w-10 items-center justify-center font-bold transition hover:bg-black/10"
+                  className="inline-flex h-[46px] w-9 items-center justify-center transition hover:bg-[#1C1714] hover:text-white"
                   aria-label={itemQuantity === 1 ? 'Remove from cart' : 'Decrease quantity'}
                 >
                   {itemQuantity === 1 ? <Trash2 size={15} /> : <Minus size={15} />}
                 </button>
-                <span className="min-w-6 text-center text-sm font-bold">{itemQuantity}</span>
+                <span className="min-w-4 text-center text-sm font-medium">{itemQuantity}</span>
                 <button
                   type="button"
                   onClick={(event) => changeQuantity(event, 1)}
-                  className="inline-flex h-9 w-10 items-center justify-center font-bold transition hover:bg-black/10"
+                  className="inline-flex h-[46px] w-9 items-center justify-center transition hover:bg-[#1C1714] hover:text-white"
                   aria-label="Increase quantity"
                 >
                   <Plus size={15} />
@@ -459,136 +558,91 @@ const ProductCard = ({
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="flex h-9 w-full items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-[#C8F404] px-2 text-[11px] font-semibold uppercase text-[#05090D] transition active:scale-[0.98] sm:text-[13px]"
+                className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)] transition hover:border-[#1C1714] hover:bg-[#1C1714] hover:text-white"
                 aria-label={t('common.addToCart')}
               >
-                <ShoppingCart size={16} />
-                <span>{t('common.addToCart')}</span>
+                <ShoppingBag size={18} strokeWidth={1.3} />
               </button>
-            )}
-          </div>
-        ) : null}
-      </div>
-
-      <div className={`flex shrink-0 flex-col bg-white ${compactAll ? 'p-1.5' : compactLg ? 'p-2 sm:p-2.5 lg:p-1.5' : 'p-2 sm:p-2.5'}`}>
-        <h3 className={`overflow-hidden text-start font-semibold leading-snug tracking-normal text-slate-950 antialiased ${compactAll ? 'text-[11px]' : compactLg ? 'min-h-[2.5em] text-xs sm:text-sm lg:min-h-0 lg:text-[11px]' : 'min-h-[2.5em] text-xs sm:text-sm'}`}>
-          <bdi
-            dir={getContentDirection(productName)}
-            className={`break-words ${compactAll ? 'line-clamp-1' : compactLg ? 'line-clamp-2 lg:line-clamp-1' : 'line-clamp-2'}`}
+            )
+          ) : null}
+          <button
+            type="button"
+            onClick={handleToggleWishlist}
+            disabled={wishlistBusy}
+            className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)] transition hover:border-[#1C1714] hover:bg-[#1C1714] hover:text-white disabled:opacity-60"
+            aria-label={t('product.addToWishlist')}
+            aria-pressed={inWishlist}
           >
-            {productName}
-          </bdi>
-        </h3>
-        {isOutOfStock ? (
-          <p className="mt-1 text-[10px] font-semibold text-slate-500">{t('common.outOfStock')}</p>
-        ) : null}
+            <Heart size={18} strokeWidth={1.3} fill={inWishlist ? 'currentColor' : 'none'} className={inWishlist ? 'text-[#B3261E]' : ''} />
+          </button>
+        </div>
 
-        {karat ? (
-          <p className={`mt-1 text-start font-medium leading-none text-amber-800 ${compactAll ? 'text-[10px]' : compactLg ? 'text-[11px] lg:text-[10px]' : 'text-[11px] sm:text-xs'}`}>
-            {t('product.karatOnCard', { karat })}
-          </p>
-        ) : null}
-
-        <div className="mt-1 flex items-center justify-between gap-2">
-          {livePrice > 0 ? (
-            <div className="flex min-w-0 items-baseline justify-start">
-              <span dir="ltr" className="inline-flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                <span className={`inline-flex items-baseline gap-0.5 font-semibold leading-none tracking-normal text-slate-950 antialiased ${compactAll ? 'text-xs' : compactLg ? 'text-sm sm:text-base lg:text-xs' : 'text-sm sm:text-base'}`}>
-                  <CurrencySymbol currency={market.currency} />
-                  <span>{formatDisplay(convertedPrice, language)}</span>
-                </span>
-                {comparePrice > 0 ? (
-                  <StruckPrice className="gap-0.5 text-[10px] leading-none text-slate-400 sm:text-xs">
-                    <CurrencySymbol currency={market.currency} />
-                    <span>{formatDisplay(convertedAED, language)}</span>
-                  </StruckPrice>
-                ) : null}
-                {discount > 0 ? (
-                  <span className="whitespace-nowrap text-[10px] font-semibold leading-none text-[#B12F39]">
-                    {t('common.offPercent', {
-                      discount: formatNumber(discount, language, { maximumFractionDigits: 0 }),
-                    })}
-                  </span>
-                ) : null}
-              </span>
-            </div>
-          ) : <span className="min-w-0 flex-1" />}
-
+        <div className="md:[@media(hover:hover)]:hidden" onClick={(event) => event.preventDefault()}>
+          <button
+            type="button"
+            onClick={handleToggleWishlist}
+            disabled={wishlistBusy}
+            className="absolute end-2 top-2 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)] disabled:opacity-60"
+            aria-label={t('product.addToWishlist')}
+            aria-pressed={inWishlist}
+          >
+            <Heart size={15} strokeWidth={1.3} fill={inWishlist ? 'currentColor' : 'none'} className={inWishlist ? 'text-[#B3261E]' : ''} />
+          </button>
           {!isOutOfStock ? (
-            <div className="shrink-0 xl:hidden" onClick={(event) => event.preventDefault()}>
-              {inCart ? (
-                <div className="flex items-center overflow-hidden rounded-full bg-[#C8F404] text-[#05090D] shadow-[0_6px_16px_rgba(5,9,13,0.14)]">
-                  <button
-                    type="button"
-                    onClick={(event) => changeQuantity(event, -1)}
-                    className="inline-flex h-9 w-8 items-center justify-center font-bold transition hover:bg-black/10"
-                    aria-label={itemQuantity === 1 ? 'Remove from cart' : 'Decrease quantity'}
-                  >
-                    {itemQuantity === 1 ? <Trash2 size={14} /> : <Minus size={14} />}
-                  </button>
-                  <span className="min-w-4 text-center text-sm font-bold">{itemQuantity}</span>
-                  <button
-                    type="button"
-                    onClick={(event) => changeQuantity(event, 1)}
-                    className="inline-flex h-9 w-8 items-center justify-center font-bold transition hover:bg-black/10"
-                    aria-label="Increase quantity"
-                  >
-                    <Plus size={14} />
-                  </button>
-                </div>
-              ) : (
+            inCart ? (
+              <div className="absolute bottom-2 end-2 z-20 flex h-9 items-center overflow-hidden rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]">
                 <button
                   type="button"
-                  onClick={handleAddToCart}
-                  className="group inline-flex h-10 w-10 items-center justify-center rounded-full bg-transparent text-[#05090D] transition duration-200 ease-out [@media(hover:hover)]:hover:-translate-y-1 [@media(hover:hover)]:hover:bg-[#C8F404] [@media(hover:hover)]:hover:shadow-[0_12px_22px_rgba(5,9,13,0.22)] active:scale-95"
-                  aria-label={t('common.addToCart')}
+                  onClick={(event) => changeQuantity(event, -1)}
+                  className="inline-flex h-9 w-7 items-center justify-center"
+                  aria-label={itemQuantity === 1 ? 'Remove from cart' : 'Decrease quantity'}
                 >
-                  <svg
-                    viewBox="0 0 576 512"
-                    aria-hidden="true"
-                    className="h-[18px] w-[18px] fill-current transition duration-200 [@media(hover:hover)]:group-hover:scale-110"
-                  >
-                    <path d="M528.12 301.319l47.273-208C578.806 78.301 567.391 64 551.99 64H159.208l-9.166-44.81C147.758 8.021 137.93 0 126.529 0H24C10.745 0 0 10.745 0 24v16c0 13.255 10.745 24 24 24h69.883l70.248 343.435C147.325 423.865 163.089 440 181.999 440h280c13.255 0 24-10.745 24-24v-16c0-13.255-10.745-24-24-24H218.741l-6.545-32h293.145c11.4 0 21.228-8.021 23.38-19.202zM196.997 416c-17.673 0-32 14.327-32 32s14.327 32 32 32 32-14.327 32-32-14.327-32-32-32zm288 0c-17.673 0-32 14.327-32 32s14.327 32 32 32 32-14.327 32-32-14.327-32-32-32z" />
-                  </svg>
+                  {itemQuantity === 1 ? <Trash2 size={13} /> : <Minus size={13} />}
                 </button>
-              )}
-            </div>
+                <span className="min-w-3 text-center text-xs font-medium">{itemQuantity}</span>
+                <button
+                  type="button"
+                  onClick={(event) => changeQuantity(event, 1)}
+                  className="inline-flex h-9 w-7 items-center justify-center"
+                  aria-label="Increase quantity"
+                >
+                  <Plus size={13} />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                className="absolute bottom-2 end-2 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]"
+                aria-label={t('common.addToCart')}
+              >
+                <ShoppingBag size={15} strokeWidth={1.3} />
+              </button>
+            )
           ) : null}
         </div>
+      </div>
 
-        <div className="mt-1.5 flex h-[18px] w-full min-w-0 max-w-full items-center justify-start overflow-hidden">
-          {product?.freeShippingEligible || product?.fastDelivery ? (
-            <FreeShipRotator
-              compact
-              labels={[
-                ...(product?.freeShippingEligible ? [t('common.freeShip')] : []),
-                ...(product?.fastDelivery ? [t('common.fastDelivery')] : []),
-              ]}
-            />
-          ) : null}
-        </div>
-
-        <div className="empty:hidden mt-2 mb-1 flex min-w-0 max-w-full justify-start">
-          <TimeDeliveryBadge productId={product?._id} arabic={language === 'ar'} className="max-w-full" />
-        </div>
-
-        {!compactAll && reviewCount > 0 ? (
-          <div className={`flex min-w-0 justify-start ${compactLg ? 'lg:hidden' : ''}`}>
-            {reviewCount > 0 ? (
-              <span dir="ltr" className="inline-flex items-center gap-1">
-                {[...Array(5)].map((_, i) => (
-                  <FaStar
-                    key={i}
-                    size={9}
-                    className={i < ratingValue ? 'text-yellow-400' : 'text-gray-300'}
-                  />
-                ))}
-                <span className="min-w-0 truncate text-[9px] text-gray-500 sm:text-xs">
-                  ({reviewCount})
-                </span>
-              </span>
-            ) : null}
-          </div>
+      <div className="flex shrink-0 flex-col gap-1">
+        <h3
+          className="min-w-0 overflow-hidden text-start text-[12.5px] font-medium uppercase leading-[18px] tracking-normal text-[#1C1714]"
+          title={productName}
+        >
+          <bdi
+            dir={getContentDirection(productName)}
+            className="block truncate"
+          >
+            {cardProductName}
+          </bdi>
+        </h3>
+        {livePrice > 0 ? (
+          <span dir="ltr" className="inline-flex items-baseline gap-0.5 text-[14px] font-medium leading-[22px] text-[#1C1714]">
+            <CurrencySymbol currency={market.currency} />
+            <span>{formatDisplay(convertedPrice, language)}</span>
+          </span>
+        ) : null}
+        {isOutOfStock ? (
+          <p className="text-[11px] font-medium text-[#6F655D]">{t('common.outOfStock')}</p>
         ) : null}
       </div>
     </Link>

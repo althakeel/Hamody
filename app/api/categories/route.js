@@ -7,8 +7,8 @@ import { sanitizeCategoryFields, sanitizeCategoryTree } from '@/lib/displayText'
 import { getPublishedCategoryProductCounts } from '@/lib/categoryPageData';
 import { categoryProductCount, omitUnstockedCategories } from '@/lib/categoryProductStats';
 
-const CACHE_KEY = 'public:categories:tree:v13';
-const HIDDEN_STOREFRONT_SLUGS = new Set(['home-living']);
+const CACHE_KEY = 'public:categories:tree:v14';
+const HIDDEN_STOREFRONT_SLUGS = new Set();
 
 // GET - Fetch all categories (public endpoint)
 export async function GET(req) {

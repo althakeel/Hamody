@@ -103,13 +103,8 @@ export default async function CategoriesPage() {
     getPublishedCategoryProductCounts(),
   ]);
   const allCategories = omitUnstockedCategories(activeCategories, productCounts);
-  const hiddenRootIds = new Set(
-    allCategories
-      .filter((cat) => String(cat.slug || '').toLowerCase() === 'home-living')
-      .map((cat) => String(cat._id)),
-  );
   const parentCategories = allCategories
-    .filter((cat) => !cat.parentId && !hiddenRootIds.has(String(cat._id)))
+    .filter((cat) => !cat.parentId)
     .sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0) || String(a.name).localeCompare(String(b.name)));
 
   const childrenByParent = buildChildrenByParent(allCategories);
