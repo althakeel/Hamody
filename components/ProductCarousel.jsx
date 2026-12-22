@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import ProductCard from '@/components/ProductCard'
-import { getCarouselProductCardClass, getCategorySliderProductCardClass, getHomeSectionProductCardClass, getRelatedProductsCardClass, MOBILE_CAROUSEL_BLEED_CLASS, PRODUCT_CARD_CAROUSEL_GAP_CLASS } from '@/lib/storefrontCarousel'
+import { getCarouselProductCardClass, getCategorySliderProductCardClass, getHomeSectionProductCardClass, getPdpRelatedCardClass, getRelatedProductsCardClass, MOBILE_CAROUSEL_BLEED_CLASS, PRODUCT_CARD_CAROUSEL_GAP_CLASS } from '@/lib/storefrontCarousel'
 import { useHorizontalCarouselDrag } from '@/lib/useHorizontalCarouselDrag'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 import { DEFAULT_CATEGORY_SLIDER_AUTO_SLIDE_INTERVAL_MS } from '@/lib/categorySliderTheme'
@@ -40,6 +40,7 @@ export default function ProductCarousel({
   autoSlide = false,
   autoSlideIntervalMs = DEFAULT_CATEGORY_SLIDER_AUTO_SLIDE_INTERVAL_MS,
   cardWidthVariant = 'default',
+  cardVariant = 'default',
   leading = null,
 }) {
   const { isArabic } = useStorefrontI18n()
@@ -421,7 +422,9 @@ export default function ProductCarousel({
       ? getHomeSectionProductCardClass()
       : cardWidthVariant === 'relatedPeek'
         ? getRelatedProductsCardClass()
-        : getCarouselProductCardClass(cardsPerRow)
+        : cardWidthVariant === 'pdpRelated'
+          ? getPdpRelatedCardClass()
+          : getCarouselProductCardClass(cardsPerRow)
 
   const baseTrackClassName = [
     compactBottom ? trackClassName.replace(' pb-2', ' pb-0') : trackClassName,
@@ -437,6 +440,7 @@ export default function ProductCarousel({
       priorityImages={index < priorityCount}
       compact={compact}
       compactDesktopOnly={compactDesktopOnly}
+      variant={cardVariant}
     />
   ))
 

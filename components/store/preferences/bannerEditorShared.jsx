@@ -99,7 +99,7 @@ export function formatImageRatio(width, height) {
 export function ShowcaseImageSlot({ label, size, value, onUpload, onClear }) {
   const width = Number(size?.width) || 0
   const height = Number(size?.height) || 0
-  const ratio = width && height ? formatImageRatio(width, height) : ''
+  const ratio = size?.ratio || (width && height ? formatImageRatio(width, height) : '')
 
   return (
     <div className="rounded-lg border border-slate-200 bg-white p-2">

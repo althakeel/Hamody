@@ -22,6 +22,7 @@ import {
   normalizeSku,
   productSkus,
 } from '@/lib/productSkuIdentity';
+import { productHasRealImages, publishedForProductImages } from '@/lib/productHasImages';
 
 const KNOWN_BADGES = [
   'Price Lower Than Usual',
@@ -1021,7 +1022,7 @@ export async function POST(request) {
             images: mirroredImageResult.finalUrls,
             categories: categoryIds,
             category: categoryIds[0],
-            published: true,
+            published: productHasRealImages({ images: mirroredImageResult.finalUrls }),
           });
           updated += 1;
           continue;
@@ -1083,7 +1084,10 @@ export async function POST(request) {
           },
           stockQuantity: resolvedStockQuantity,
           inStock: resolvedInStock,
-          published,
+          published: publishedForProductImages({
+            images: mergedProductImages.length ? mergedProductImages : mirroredImageResult.finalUrls,
+            variants,
+          }, published),
           hasVariants: variants.length > 0,
           variants,
           attributes: compactObject({
@@ -1206,12 +1210,17 @@ export async function POST(request) {
             updatePayload.legacySourceId = existingProduct.legacySourceId || updatePayload.legacySourceId;
           }
 
+          const nextImages = mergedProductImages.length
+            ? mergedProductImages
+            : (mirroredImageResult.finalUrls.length ? mirroredImageResult.finalUrls : existingProduct.images || []);
           await Product.findByIdAndUpdate(existingProduct._id, {
             $set: {
               ...updatePayload,
-              images: mergedProductImages.length
-                ? mergedProductImages
-                : (mirroredImageResult.finalUrls.length ? mirroredImageResult.finalUrls : existingProduct.images || []),
+              images: nextImages,
+              published: publishedForProductImages({
+                images: nextImages,
+                variants: updatePayload.variants || existingProduct.variants,
+              }, updatePayload.published),
             },
           });
           updated += 1;

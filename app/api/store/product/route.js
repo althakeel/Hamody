@@ -24,6 +24,7 @@ import {
   resolveProductCreatePricing,
   resolveProductUpdatePricing,
 } from '@/lib/productSaveGuards';
+import { productHasRealImages } from '@/lib/productHasImages';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -1017,6 +1018,7 @@ export async function PUT(request) {
             category: categories[0], // Keep first category for backward compatibility
             categories, // New: store all categories
             images: imagesUrl,
+            ...(!productHasRealImages({ images: imagesUrl, variants }) ? { published: false } : {}),
             hasVariants: hasVariantsResolved,
             variants,
             attributes,

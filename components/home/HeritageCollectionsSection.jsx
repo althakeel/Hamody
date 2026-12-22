@@ -1,108 +1,89 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import SafeNextImage from '@/components/SafeNextImage';
+import { HOME_SECTION_CLASS, HOME_SECTION_INNER_CLASS } from '@/lib/storefrontCarousel';
 import { getLocalizedCategorySliderSideImage } from '@/lib/categorySliderCopy';
+import { toPublicCategoryPath } from '@/lib/categorySlug';
+import { decodeHtmlEntities } from '@/lib/displayText';
+import { readableUploadUrl } from '@/lib/readableUploadUrl';
 
-const AUTOPLAY_MS = 4500;
-
-const CARD_COPY = {
-  'camping-collection': {
-    en: 'Camping Furniture',
-    imageClass: 'absolute inset-0 h-full w-full object-contain object-center',
-  },
-  coffee: {
-    en: 'Coffee Makers',
-    imageClass: 'absolute inset-0 h-full w-full object-contain object-center',
-  },
-  'new-arrivals': {
-    en: 'New Arrivals',
-    imageClass: 'absolute inset-0 h-full w-full object-contain object-center',
-  },
-  'special-offers': {
-    en: 'Special Offers',
-    imageClass: 'absolute inset-0 h-full w-full object-contain object-center',
-  },
-};
-
-const CARD_HREFS = {
-  'camping-collection': '/category/camping-furniture',
-  coffee: '/category/coffee-makers-machines',
-  'new-arrivals': '/new-arrivals',
-  'special-offers': '/offers',
-};
+const MOVE_PX_PER_SEC = 42;
 
 function collectionHref(section) {
   const viewAllHref = String(section?.viewAllHref || '').trim();
   if (viewAllHref) return viewAllHref;
-  const mapped = CARD_HREFS[String(section?.slug || '').trim()];
-  if (mapped) return mapped;
   const sideImageHref = String(section?.sideImageHref || '').trim();
   if (sideImageHref) return sideImageHref;
+  const slug = String(section?.slug || '').trim();
+  if (slug) return toPublicCategoryPath(slug);
   return '/categories';
 }
 
 function collectionCopy(section) {
-  const mapped = CARD_COPY[String(section?.slug || '').trim()];
-  if (mapped) {
-    return {
-      titleEn: mapped.en,
-      imageClass: mapped.imageClass,
-    };
-  }
-
   return {
-    titleEn: String(section?.title || section?.category || '').trim(),
-    imageClass: 'absolute inset-0 h-full w-full object-cover object-center',
+    titleEn: decodeHtmlEntities(String(section?.title || section?.category || '').trim()),
   };
 }
 
-function wrappedOffset(index, activeIndex, count) {
-  let offset = index - activeIndex;
-  if (offset > count / 2) offset -= count;
-  if (offset < -count / 2) offset += count;
-  return offset;
+function isHiddenCollectionSlug(slug) {
+  return /christmas|chrismas|xmas/i.test(String(slug || ''));
 }
 
-function CollectionCard({ section, discoverLabel, isActive, onInactiveSelect }) {
+function extraCollectionCards(categories) {
+  return (Array.isArray(categories) ? categories : [])
+    .filter((category) => {
+      const slug = String(category?.slug || '').trim();
+      const image = String(category?.image || '').trim();
+      if (!slug || !image || category?.parentId) return false;
+      if (isHiddenCollectionSlug(slug) || isHiddenCollectionSlug(category?.name)) return false;
+      return true;
+    })
+    .sort(
+      (a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)
+        || String(a.name || '').localeCompare(String(b.name || '')),
+    )
+    .map((category) => ({
+      _id: category._id,
+      slug: category.slug,
+      title: decodeHtmlEntities(String(category.name || '').trim()),
+      sideImage: readableUploadUrl(category.image),
+      viewAllHref: toPublicCategoryPath(category.slug),
+      sectionType: 'collection',
+    }));
+}
+
+function CollectionCard({ section, discoverLabel }) {
   const copy = collectionCopy(section);
   const href = collectionHref(section);
   const image = getLocalizedCategorySliderSideImage(section, 'en');
   const external = /^https?:\/\//i.test(href);
-  const cardClass =
-    'group flex min-w-0 flex-col overflow-hidden rounded-2xl bg-white shadow-[0_18px_40px_-22px_rgba(60,45,30,0.45)]';
-
-  const handleClick = (event) => {
-    if (!isActive) {
-      event.preventDefault();
-      onInactiveSelect?.();
-    }
-  };
+  const cardClass = 'hm-col__card group flex min-w-0 flex-col items-center bg-transparent';
 
   const body = (
     <>
-      <div className="relative aspect-square overflow-hidden bg-[#E7DCCB]">
-        {image ? (
-          <SafeNextImage
-            src={image}
-            alt={copy.titleEn}
-            className={`${copy.imageClass} transition duration-[1200ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] ${
-              isActive ? 'md:group-hover:scale-[1.04]' : ''
-            }`}
-            sizes="(max-width: 767px) 68vw, 320px"
-          />
-        ) : null}
+      <div className="hm-arch-frame w-full">
+        <div className="hm-arch relative w-full overflow-hidden bg-white">
+          {image ? (
+            <SafeNextImage
+              src={image}
+              alt={copy.titleEn}
+              fill
+              className="hm-arch__cover object-contain transition duration-[1200ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] md:group-hover:scale-[1.04]"
+              sizes="(max-width: 767px) 62vw, 280px"
+            />
+          ) : null}
+        </div>
       </div>
-      <div className="flex flex-1 flex-col items-center px-3 py-5 text-center text-[#1C3A2A] sm:px-4 sm:py-6">
+      <div className="flex w-full flex-col items-center px-2 pt-4 text-center text-[#1C3A2A] sm:pt-5">
         <p
           className="text-[15px] font-semibold text-[#1C3A2A] sm:text-base"
           style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
         >
           {copy.titleEn}
         </p>
-        <span className="mt-3 text-[12px] tracking-wide text-[#6B6258]">
+        <span className="mt-2 text-[12px] tracking-wide text-[#6B6258]">
           {discoverLabel}
         </span>
       </div>
@@ -111,41 +92,86 @@ function CollectionCard({ section, discoverLabel, isActive, onInactiveSelect }) 
 
   if (external) {
     return (
-      <a href={href} className={cardClass} onClick={handleClick} tabIndex={isActive ? 0 : -1}>
+      <a href={href} className={cardClass}>
         {body}
       </a>
     );
   }
 
   return (
-    <Link href={href} className={cardClass} onClick={handleClick} tabIndex={isActive ? 0 : -1}>
+    <Link href={href} className={cardClass}>
       {body}
     </Link>
   );
 }
 
-export default function HeritageCollectionsSection({ sections = [] }) {
-  const cards = (Array.isArray(sections) ? sections : []).filter(
-    (section) => String(section?.sectionType || '').toLowerCase() !== 'banner',
+export default function HeritageCollectionsSection() {
+  const [storeCollections, setStoreCollections] = useState([]);
+  const cards = useMemo(
+    () => extraCollectionCards(storeCollections),
+    [storeCollections],
   );
   const count = cards.length;
+  const loopCards = useMemo(
+    () => (count > 1 ? [...cards, ...cards] : cards),
+    [cards, count],
+  );
   const rootRef = useRef(null);
-  const stageRef = useRef(null);
+  const viewportRef = useRef(null);
+  const trackRef = useRef(null);
+  const offsetRef = useRef(0);
+  const halfWidthRef = useRef(0);
+  const cardStepRef = useRef(280);
+  const rafRef = useRef(0);
+  const lastTsRef = useRef(0);
   const touchStartX = useRef(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [held, setHeld] = useState(false);
   const [visible, setVisible] = useState(false);
-  const [stageHeight, setStageHeight] = useState(0);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  const go = useCallback(
-    (nextIndex) => {
-      if (count < 1) return;
-      setActiveIndex(((nextIndex % count) + count) % count);
-    },
-    [count],
-  );
+  const applyOffset = useCallback((next) => {
+    const half = halfWidthRef.current;
+    let offset = next;
+    if (half > 0) {
+      offset %= half;
+      if (offset < 0) offset += half;
+    }
+    offsetRef.current = offset;
+    if (trackRef.current) {
+      trackRef.current.style.transform = `translate3d(${-offset}px, 0, 0)`;
+    }
+  }, []);
+
+  const measure = useCallback(() => {
+    const track = trackRef.current;
+    const first = track?.querySelector('.hm-col__card');
+    if (!track || !first) return;
+    const styles = window.getComputedStyle(track);
+    const gap = Number.parseFloat(styles.columnGap || styles.gap || '0') || 0;
+    cardStepRef.current = first.getBoundingClientRect().width + gap;
+    halfWidthRef.current = count > 1 ? track.scrollWidth / 2 : 0;
+    applyOffset(offsetRef.current);
+  }, [applyOffset, count]);
+
+  const nudge = useCallback((direction) => {
+    applyOffset(offsetRef.current + direction * cardStepRef.current);
+  }, [applyOffset]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/categories', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setStoreCollections(Array.isArray(data.categories) ? data.categories : []);
+      })
+      .catch(() => {
+        if (!cancelled) setStoreCollections([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -163,45 +189,56 @@ export default function HeritageCollectionsSection({ sections = [] }) {
     }
     const observer = new IntersectionObserver(
       ([entry]) => setVisible(Boolean(entry?.isIntersecting)),
-      { threshold: 0.35 },
+      { threshold: 0.2 },
     );
     observer.observe(node);
     return () => observer.disconnect();
   }, [count]);
 
   useEffect(() => {
-    const stage = stageRef.current;
-    if (!stage) return undefined;
-    const measure = () => {
-      const slide = stage.querySelector('[data-cf-slide]');
-      if (slide) setStageHeight(slide.offsetHeight);
-    };
     measure();
+    const track = trackRef.current;
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    observer?.observe(stage);
+    if (track) observer?.observe(track);
     window.addEventListener('resize', measure);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [count, activeIndex]);
+  }, [count, measure]);
 
   useEffect(() => {
     if (count < 2 || reduceMotion || held || !visible || document.hidden) {
-      setPlaying(false);
+      lastTsRef.current = 0;
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
       return undefined;
     }
-    setPlaying(true);
-    const timer = window.setTimeout(() => go(activeIndex + 1), AUTOPLAY_MS);
+
+    const tick = (ts) => {
+      if (!lastTsRef.current) lastTsRef.current = ts;
+      const delta = Math.min(48, ts - lastTsRef.current);
+      lastTsRef.current = ts;
+      applyOffset(offsetRef.current + (MOVE_PX_PER_SEC * delta) / 1000);
+      rafRef.current = window.requestAnimationFrame(tick);
+    };
+    rafRef.current = window.requestAnimationFrame(tick);
+
     const onVisibility = () => {
-      if (document.hidden) setPlaying(false);
+      if (document.hidden) {
+        lastTsRef.current = 0;
+        if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = 0;
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisibility);
+      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = 0;
+      lastTsRef.current = 0;
     };
-  }, [activeIndex, count, go, held, reduceMotion, visible]);
+  }, [applyOffset, count, held, reduceMotion, visible]);
 
   if (!count) return null;
 
@@ -213,32 +250,38 @@ export default function HeritageCollectionsSection({ sections = [] }) {
       ref={rootRef}
       lang="en"
       dir="ltr"
-      className="relative w-full overflow-hidden bg-[#F3EBDD]"
-      style={{
-        backgroundImage:
-          'radial-gradient(rgba(120, 96, 64, 0.05) 0.6px, transparent 0.6px), radial-gradient(rgba(255,255,255,0.35) 0.8px, transparent 0.8px)',
-        backgroundSize: '7px 7px, 11px 11px',
-        backgroundPosition: '0 0, 3px 4px',
-      }}
+      className={`${HOME_SECTION_CLASS} hm-col`}
+      aria-label="Choose Your Adventure"
     >
-      <div className="mx-auto w-full max-w-[1180px] px-4 py-10 sm:px-6 sm:py-14">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8A8176]">
-            Collections
-          </p>
-          <h2
-            className="mt-3 text-[28px] font-semibold leading-tight text-[#1C3A2A] sm:text-[36px]"
-            style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
-          >
-            Choose Your Adventure
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-[#6B6258] sm:text-[15px]">
-            Camping gear, coffee for the dunes and the latest arrivals, curated for life outdoors in the Emirates.
-          </p>
+      <div className={`${HOME_SECTION_INNER_CLASS} hm-col__inner`}>
+        <div className="hm-col__head">
+          <div>
+            <p className="hm-col__kicker">Collections</p>
+            <h2 className="hm-col__title">Choose Your Adventure</h2>
+          </div>
+          {showControls ? (
+            <div className="hm-col__pager">
+              <button
+                type="button"
+                aria-label="Previous collection"
+                onClick={() => nudge(-1)}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                aria-label="Next collection"
+                onClick={() => nudge(1)}
+              >
+                ›
+              </button>
+            </div>
+          ) : null}
         </div>
 
         <div
-          className={`hm-cf relative mt-8 sm:mt-10 ${playing ? 'is-playing' : ''}`}
+          ref={viewportRef}
+          className="hm-col__viewport"
           onMouseEnter={() => setHeld(true)}
           onMouseLeave={() => setHeld(false)}
           onTouchStart={(event) => {
@@ -251,82 +294,18 @@ export default function HeritageCollectionsSection({ sections = [] }) {
             setHeld(false);
             if (startX == null) return;
             const dx = (event.changedTouches[0]?.clientX ?? startX) - startX;
-            if (Math.abs(dx) > 40) go(activeIndex + (dx < 0 ? 1 : -1));
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'ArrowRight') {
-              event.preventDefault();
-              go(activeIndex + 1);
-            }
-            if (event.key === 'ArrowLeft') {
-              event.preventDefault();
-              go(activeIndex - 1);
-            }
+            if (Math.abs(dx) > 40) nudge(dx < 0 ? 1 : -1);
           }}
         >
-          <div
-            ref={stageRef}
-            className="hm-cf__stage relative overflow-hidden"
-            style={{ height: stageHeight || undefined }}
-          >
-            {cards.map((section, index) => {
-              const offset = wrappedOffset(index, activeIndex, count);
-              const hidden = Math.abs(offset) > 1;
-              const isActive = offset === 0;
-              return (
-                <div
-                  key={section._id || section.id || section.slug || index}
-                  data-cf-slide=""
-                  className={`hm-cf__slide ${isActive ? 'is-active' : ''}`}
-                  data-hidden={hidden ? 'true' : 'false'}
-                  style={{ '--o': offset, '--a': Math.abs(offset) }}
-                  aria-hidden={hidden}
-                >
-                  <CollectionCard
-                    section={section}
-                    discoverLabel={discoverLabel}
-                    isActive={isActive}
-                    onInactiveSelect={() => go(index)}
-                  />
-                </div>
-              );
-            })}
+          <div ref={trackRef} className="hm-col__track">
+            {loopCards.map((section, index) => (
+              <CollectionCard
+                key={`${section._id || section.slug || 'collection'}-${index}`}
+                section={section}
+                discoverLabel={discoverLabel}
+              />
+            ))}
           </div>
-
-          {showControls ? (
-            <>
-              <button
-                type="button"
-                className="hm-cf__arrow hm-cf__arrow--prev"
-                aria-label="Previous collection"
-                onClick={() => go(activeIndex - 1)}
-              >
-                <ChevronLeft size={18} />
-              </button>
-              <button
-                type="button"
-                className="hm-cf__arrow hm-cf__arrow--next"
-                aria-label="Next collection"
-                onClick={() => go(activeIndex + 1)}
-              >
-                <ChevronRight size={18} />
-              </button>
-              <div className="hm-cf__bars">
-                {cards.map((section, index) => (
-                  <button
-                    key={`cf-bar-${section._id || section.slug || index}`}
-                    type="button"
-                    className={`hm-cf__bar ${index === activeIndex ? 'is-active' : ''}`}
-                    aria-label={`Show ${collectionCopy(section).titleEn}`}
-                    aria-current={index === activeIndex ? 'true' : 'false'}
-                    onClick={() => go(index)}
-                  >
-                    <span />
-                  </button>
-                ))}
-              </div>
-            </>
-          ) : null}
         </div>
       </div>
     </section>
@@ -335,20 +314,26 @@ export default function HeritageCollectionsSection({ sections = [] }) {
 
 export function HeritageCollectionsSkeleton() {
   return (
-    <section className="w-full bg-[#F3EBDD]" aria-hidden="true">
-      <div className="mx-auto w-full max-w-[1180px] px-4 py-10 sm:px-6 sm:py-14">
-        <div className="mx-auto flex max-w-md flex-col items-center gap-3">
-          <div className="h-3 w-24 animate-pulse rounded bg-[#E4D8C6]" />
-          <div className="h-8 w-52 animate-pulse rounded bg-[#E4D8C6]" />
-          <div className="h-7 w-64 animate-pulse rounded bg-[#E4D8C6]" />
-          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-[#EADFCF]" />
+    <section className={`${HOME_SECTION_CLASS} hm-col`} aria-hidden="true">
+      <div className={`${HOME_SECTION_INNER_CLASS} hm-col__inner`}>
+        <div className="hm-col__head">
+          <div>
+            <div className="h-3 w-24 animate-pulse rounded bg-[#E4D8C6]" />
+            <div className="mt-3 h-8 w-64 animate-pulse rounded bg-[#E4D8C6]" />
+          </div>
         </div>
-        <div className="relative mx-auto mt-8 h-[340px] max-w-[720px] sm:h-[400px]">
-          <div className="absolute left-1/2 top-0 w-[min(68vw,280px)] -translate-x-1/2 overflow-hidden rounded-2xl bg-white md:w-[320px]">
-            <div className="aspect-square animate-pulse bg-[#E7DCCB]" />
-            <div className="space-y-2 px-4 py-5">
-              <div className="mx-auto h-4 w-28 animate-pulse rounded bg-[#EFE6D8]" />
-            </div>
+        <div className="hm-col__viewport">
+          <div className="hm-col__track">
+            {[0, 1, 2, 3].map((index) => (
+              <div key={index} className="hm-col__card">
+                <div className="hm-arch-frame">
+                  <div className="hm-arch animate-pulse bg-white" />
+                </div>
+                <div className="mt-4 space-y-2">
+                  <div className="mx-auto h-4 w-28 animate-pulse rounded bg-[#EFE6D8]" />
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

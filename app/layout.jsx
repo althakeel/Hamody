@@ -3,6 +3,7 @@ import "../styles/hamody-storefront.css";
 import React from "react";
 import { cookies, headers } from "next/headers";
 import { Montserrat, Poppins, Shadows_Into_Light } from "next/font/google";
+import localFont from "next/font/local";
 import ClientLayout from "./ClientLayout";
 import StorefrontLanguageInitScript from "@/components/StorefrontLanguageInitScript";
 import EarlyHeadScripts from "@/components/EarlyHeadScripts";
@@ -39,6 +40,24 @@ const shadowsIntoLight = Shadows_Into_Light({
   display: "swap",
   variable: "--font-shadows-into-light",
   preload: false,
+});
+
+const hafferRegular = localFont({
+  src: "./fonts/Haffer-TRIAL-Regular.otf",
+  weight: "400",
+  style: "normal",
+  display: "swap",
+  variable: "--font-haffer-regular",
+  preload: true,
+});
+
+const hafferHeading = localFont({
+  src: "./fonts/Haffer-TRIAL-MediumItalic.otf",
+  weight: "500",
+  style: "italic",
+  display: "swap",
+  variable: "--font-haffer-heading",
+  preload: true,
 });
 
 export async function generateMetadata() {
@@ -110,7 +129,7 @@ export default async function RootLayout({ children }) {
     <html
       lang={storefrontLanguage}
       dir={isArabic ? 'rtl' : 'ltr'}
-      className={`${poppins.variable} ${montserrat.variable} ${shadowsIntoLight.variable}`}
+      className={`${hafferRegular.variable} ${hafferHeading.variable} ${poppins.variable} ${montserrat.variable} ${shadowsIntoLight.variable}`}
       suppressHydrationWarning
     >
       <head>
@@ -139,7 +158,7 @@ export default async function RootLayout({ children }) {
         {/* Analytics preconnects intentionally omitted — pixels load after idle/interaction. */}
         <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml" />
       </head>
-      <body className={`${poppins.className} overflow-x-clip antialiased`} suppressHydrationWarning>
+      <body className={`${hafferRegular.className} overflow-x-clip antialiased`} suppressHydrationWarning>
         <div id="hamody-root" suppressHydrationWarning>
           <EarlyHeadScripts />
           <StorefrontLanguageInitScript />

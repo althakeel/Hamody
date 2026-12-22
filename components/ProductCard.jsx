@@ -105,6 +105,7 @@ const ProductCard = ({
   itemListId,
   itemListName,
   itemListIndex,
+  variant = 'default',
 }) => {
   if (!product || typeof product !== 'object') return null
   if (!product.name) return null
@@ -414,8 +415,11 @@ const ProductCard = ({
   const hasCustomGridWidth = /w-\[calc/.test(className)
   const useCompactLayout = compact && hasCarouselWidth
   const compactAll = useCompactLayout && !compactDesktopOnly
+  const isPdpCard = variant === 'pdp'
   const imageAspectClass = 'aspect-square w-full shrink-0'
-  const cardImageClass = 'object-contain object-center bg-white p-[8%] transition-transform duration-1000 ease-out group-hover:scale-[1.06]'
+  const cardImageClass = isPdpCard
+    ? 'object-contain object-center bg-white p-[12%] transition-transform duration-1000 ease-out group-hover:scale-[1.04]'
+    : 'object-contain object-center bg-white p-[8%] transition-transform duration-1000 ease-out group-hover:scale-[1.06]'
   const showCardMedia = priorityImages || !deferImages || imageReady
   const imageLoading = priorityImages ? undefined : (deferImages ? 'eager' : 'lazy')
 
@@ -438,7 +442,7 @@ const ProductCard = ({
       onMouseLeave={hasSecondary ? () => setHovered(false) : undefined}
       className={`group ${PRODUCT_CARD_SHELL_CLASS} ${hasCarouselWidth ? '' : hasCustomGridWidth ? 'min-w-0' : PRODUCT_CARD_CELL_CLASS} ${compactAll ? 'h-full' : ''} ${className}`.trim()}
     >
-      <div className={`relative w-full overflow-hidden border border-[#ECE6DE] bg-white transition-colors duration-300 group-hover:border-[#DCCBAF] ${imageAspectClass}`}>
+      <div className={`relative w-full overflow-hidden bg-white ${isPdpCard ? '' : 'border border-[#ECE6DE] transition-colors duration-300 group-hover:border-[#DCCBAF]'} ${imageAspectClass}`}>
         {showCardMedia && cardPreview.type === 'delayed-video' && !showCardVideo ? (
           <>
             <Image
@@ -529,55 +533,7 @@ const ProductCard = ({
 
         <NewProductTagBadge product={product} size="card" />
 
-        <div
-          className="absolute inset-x-0 bottom-[18px] z-20 hidden items-center justify-center gap-2.5 opacity-0 translate-y-4 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100 md:[@media(hover:hover)]:flex"
-          onClick={(event) => event.preventDefault()}
-        >
-          {!isOutOfStock ? (
-            inCart ? (
-              <div className="flex h-[46px] items-center overflow-hidden rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]">
-                <button
-                  type="button"
-                  onClick={(event) => changeQuantity(event, -1)}
-                  className="inline-flex h-[46px] w-9 items-center justify-center transition hover:bg-[#1C1714] hover:text-white"
-                  aria-label={itemQuantity === 1 ? 'Remove from cart' : 'Decrease quantity'}
-                >
-                  {itemQuantity === 1 ? <Trash2 size={15} /> : <Minus size={15} />}
-                </button>
-                <span className="min-w-4 text-center text-sm font-medium">{itemQuantity}</span>
-                <button
-                  type="button"
-                  onClick={(event) => changeQuantity(event, 1)}
-                  className="inline-flex h-[46px] w-9 items-center justify-center transition hover:bg-[#1C1714] hover:text-white"
-                  aria-label="Increase quantity"
-                >
-                  <Plus size={15} />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)] transition hover:border-[#1C1714] hover:bg-[#1C1714] hover:text-white"
-                aria-label={t('common.addToCart')}
-              >
-                <ShoppingBag size={18} strokeWidth={1.3} />
-              </button>
-            )
-          ) : null}
-          <button
-            type="button"
-            onClick={handleToggleWishlist}
-            disabled={wishlistBusy}
-            className="inline-flex h-[46px] w-[46px] items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)] transition hover:border-[#1C1714] hover:bg-[#1C1714] hover:text-white disabled:opacity-60"
-            aria-label={t('product.addToWishlist')}
-            aria-pressed={inWishlist}
-          >
-            <Heart size={18} strokeWidth={1.3} fill={inWishlist ? 'currentColor' : 'none'} className={inWishlist ? 'text-[#B3261E]' : ''} />
-          </button>
-        </div>
-
-        <div className="md:[@media(hover:hover)]:hidden" onClick={(event) => event.preventDefault()}>
+        <div onClick={(event) => event.preventDefault()}>
           <button
             type="button"
             onClick={handleToggleWishlist}
@@ -586,7 +542,7 @@ const ProductCard = ({
             aria-label={t('product.addToWishlist')}
             aria-pressed={inWishlist}
           >
-            <Heart size={15} strokeWidth={1.3} fill={inWishlist ? 'currentColor' : 'none'} className={inWishlist ? 'text-[#B3261E]' : ''} />
+            <Heart size={15} strokeWidth={1.3} fill={inWishlist ? 'currentColor' : 'none'} className={inWishlist ? 'text-[#B3261E]' : 'text-[#1C1714]'} />
           </button>
           {!isOutOfStock ? (
             inCart ? (
@@ -616,35 +572,60 @@ const ProductCard = ({
                 className="absolute bottom-2 end-2 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]"
                 aria-label={t('common.addToCart')}
               >
-                <ShoppingBag size={15} strokeWidth={1.3} />
+                <ShoppingBag size={15} strokeWidth={1.3} className="text-[#1C1714]" />
               </button>
             )
           ) : null}
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1">
-        <h3
-          className="min-w-0 overflow-hidden text-start text-[12.5px] font-medium uppercase leading-[18px] tracking-normal text-[#1C1714]"
-          title={productName}
-        >
-          <bdi
-            dir={getContentDirection(productName)}
-            className="block truncate"
+      {isPdpCard ? (
+        <div className="flex shrink-0 items-start justify-between gap-3 pt-3">
+          <h3
+            className="min-w-0 flex-1 overflow-hidden text-start text-[12px] font-medium uppercase leading-[18px] tracking-normal text-[#1C1714]"
+            title={productName}
           >
-            {cardProductName}
-          </bdi>
-        </h3>
-        {livePrice > 0 ? (
-          <span dir="ltr" className="inline-flex items-baseline gap-0.5 text-[14px] font-medium leading-[22px] text-[#1C1714]">
-            <CurrencySymbol currency={market.currency} />
-            <span>{formatDisplay(convertedPrice, language)}</span>
-          </span>
-        ) : null}
-        {isOutOfStock ? (
-          <p className="text-[11px] font-medium text-[#6F655D]">{t('common.outOfStock')}</p>
-        ) : null}
-      </div>
+            <bdi
+              dir={getContentDirection(productName)}
+              className="block truncate"
+            >
+              {cardProductName}
+            </bdi>
+          </h3>
+          {livePrice > 0 ? (
+            <span dir="ltr" className="inline-flex shrink-0 items-baseline gap-0.5 text-[12px] font-medium leading-[18px] text-[#1C1714]">
+              <CurrencySymbol currency={market.currency} />
+              <span>{formatDisplay(convertedPrice, language)}</span>
+            </span>
+          ) : null}
+        </div>
+      ) : (
+        <div className="flex shrink-0 flex-col gap-1">
+          <h3
+            className="min-w-0 overflow-hidden text-start text-[12.5px] font-medium uppercase leading-[18px] tracking-normal text-[#1C1714]"
+            title={productName}
+          >
+            <bdi
+              dir={getContentDirection(productName)}
+              className="block truncate"
+            >
+              {cardProductName}
+            </bdi>
+          </h3>
+          {livePrice > 0 ? (
+            <span dir="ltr" className="inline-flex items-baseline gap-0.5 text-[14px] font-medium leading-[22px] text-[#1C1714]">
+              <CurrencySymbol currency={market.currency} />
+              <span>{formatDisplay(convertedPrice, language)}</span>
+            </span>
+          ) : null}
+          {isOutOfStock ? (
+            <p className="text-[11px] font-medium text-[#6F655D]">{t('common.outOfStock')}</p>
+          ) : null}
+        </div>
+      )}
+      {isPdpCard && isOutOfStock ? (
+        <p className="text-[11px] font-medium text-[#6F655D]">{t('common.outOfStock')}</p>
+      ) : null}
     </Link>
   )
 }

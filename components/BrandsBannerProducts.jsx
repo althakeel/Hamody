@@ -38,7 +38,7 @@ function ArrowButton({ label, disabled, onClick, children }) {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-[#D9D3CB] bg-white text-[#1C1714] transition hover:border-[#1C1714] disabled:cursor-default disabled:opacity-35"
+      className="flex h-10 w-10 items-center justify-center border border-[#D9CDBF] bg-white text-[#1C1714] transition hover:border-[#1C1714] disabled:cursor-default disabled:opacity-35"
     >
       {children}
     </button>
@@ -259,14 +259,14 @@ export default function BrandsBannerProducts({
           ) : (
             <span />
           )}
-          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+          <div className="flex shrink-0 items-center gap-4 sm:gap-6">
             <Link
               href={href}
-              className="border-b border-[#1C1714] pb-0.5 text-[11px] font-medium uppercase tracking-[0.14em] text-[#1C1714] transition hover:opacity-70 sm:text-xs"
+              className="text-[10.5px] font-medium uppercase text-[#1C1714] transition hover:opacity-70"
             >
               {t('product.viewAllLink')}
             </Link>
-            <div className="hidden items-center gap-2 lg:flex">
+            <div className="flex items-center gap-2">
               <ArrowButton
                 label={isArabic ? 'السابق' : 'Previous products'}
                 disabled={!canScrollPrev}

@@ -1,6 +1,7 @@
 import dbConnect from '@/lib/mongodb';
 import Product from '@/models/Product';
 import { findOwnedProduct, ownedProductFilter } from '@/lib/ownedProductQuery';
+import { productHasRealImages } from '@/lib/productHasImages';
 import authSeller from '@/middlewares/authSeller';
 import { invalidateStorefrontProductCaches } from '@/lib/cache';
 import { getAuth } from '@/lib/firebase-admin';
@@ -35,13 +36,16 @@ export async function POST(request) {
 
     await dbConnect();
 
-    const product = await findOwnedProduct(storeId, productId, '_id published slug');
+    const product = await findOwnedProduct(storeId, productId, '_id published slug images variants');
 
     if (!product) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
     const nextPublished = product.published === false;
+    if (nextPublished && !productHasRealImages(product)) {
+      return NextResponse.json({ error: 'Add at least one product image before putting this product online.' }, { status: 400 });
+    }
 
     await Product.updateOne(ownedProductFilter(storeId, productId), { $set: { published: nextPublished } });
     invalidateStorefrontProductCaches();

@@ -44,13 +44,14 @@ function sanitizeImageFields(item = {}) {
   }
 }
 
+const BRANDS_BANNER_RATIO = '1980:920'
 const IMAGE_SIZES = {
-  image: { width: 1600, height: 500 },
-  tabletImage: { width: 1280, height: 400 },
-  mobileImage: { width: 800, height: 250 },
-  imageAr: { width: 1600, height: 500 },
-  tabletImageAr: { width: 1280, height: 400 },
-  mobileImageAr: { width: 800, height: 250 },
+  image: { width: 1980, height: 920, ratio: BRANDS_BANNER_RATIO },
+  tabletImage: { width: 1485, height: 690, ratio: BRANDS_BANNER_RATIO },
+  mobileImage: { width: 990, height: 460, ratio: BRANDS_BANNER_RATIO },
+  imageAr: { width: 1980, height: 920, ratio: BRANDS_BANNER_RATIO },
+  tabletImageAr: { width: 1485, height: 690, ratio: BRANDS_BANNER_RATIO },
+  mobileImageAr: { width: 990, height: 460, ratio: BRANDS_BANNER_RATIO },
 }
 
 const createBannerItem = (overrides = {}) => ({
@@ -334,14 +335,14 @@ export default function BrandsBannerEditor({ embedded = false }) {
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
           <h3 className="text-sm font-semibold text-slate-900">Banner size</h3>
           <p className="mt-1 text-sm text-slate-600">
-            Width 1600 px · Height 500 px · Ratio 16:5. The homepage banner before Top Brands keeps this ratio.
+            Width 1980 px · Height 920 px · Ratio 1980:920. Desktop, tablet, and mobile keep this same ratio.
           </p>
           <div
             className="mt-4 w-full max-w-xl overflow-hidden rounded-md border border-slate-200 bg-slate-100"
-            style={{ aspectRatio: '1600 / 500' }}
+            style={{ aspectRatio: '1980 / 920' }}
           >
             <div className="flex h-full items-center justify-center text-[10px] font-medium uppercase tracking-wide text-slate-500">
-              16:5
+              1980:920
             </div>
           </div>
         </div>

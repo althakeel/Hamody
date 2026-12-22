@@ -11,6 +11,7 @@ import { setProductsSupplierId } from '@/lib/supplierServer'
 import { assignProductSkus, findStoreProductsBySkus, parseSkuList } from '@/lib/productBulkSku'
 import { queueInventorySheetSync } from '@/lib/googleSheetsInventory'
 import { invalidateStorefrontProductCaches } from '@/lib/cache'
+import { productHasRealImages } from '@/lib/productHasImages'
 
 export const runtime = 'nodejs'
 
@@ -126,15 +127,48 @@ export async function PATCH(request) {
         .lean()
       : []
 
-    const result = Object.keys(updateData).length
-      ? await Product.updateMany(
+    let skippedNoImageCount = 0
+    let result = { matchedCount: productIds.length, modifiedCount: supplierChangeRequested ? productIds.length : 0 }
+    if (Object.keys(updateData).length) {
+      if (updateData.published === true) {
+        const publishRows = await Product.find({
+          _id: { $in: productIds },
+          storeId: String(storeId),
+        }).select('_id images variants').lean()
+        const publishableIds = publishRows.filter((product) => productHasRealImages(product)).map((product) => product._id)
+        const draftIds = publishRows.filter((product) => !productHasRealImages(product)).map((product) => product._id)
+        skippedNoImageCount = draftIds.length
+        const { published, ...otherUpdates } = updateData
+        if (Object.keys(otherUpdates).length) {
+          await Product.updateMany(
+            { _id: { $in: productIds }, storeId: String(storeId) },
+            { $set: otherUpdates },
+          )
+        }
+        if (publishableIds.length) {
+          result = await Product.updateMany(
+            { _id: { $in: publishableIds }, storeId: String(storeId) },
+            { $set: { published: true } },
+          )
+        } else {
+          result = { matchedCount: 0, modifiedCount: 0 }
+        }
+        if (draftIds.length) {
+          await Product.updateMany(
+            { _id: { $in: draftIds }, storeId: String(storeId) },
+            { $set: { published: false } },
+          )
+        }
+      } else {
+        result = await Product.updateMany(
           {
             _id: { $in: productIds },
             storeId: String(storeId),
           },
           { $set: updateData }
         )
-      : { matchedCount: productIds.length, modifiedCount: supplierChangeRequested ? productIds.length : 0 }
+      }
+    }
 
     const autoStockHistory = []
     if (setZeroStockToFive && productsBeforeUpdate.length) {
@@ -198,11 +232,16 @@ export async function PATCH(request) {
           _id: { $in: productIds },
           storeId: String(storeId),
         }).select('slug').lean()
-        const slugs = publishedRows.map((product) => product.slug)
         if (updateData.published) {
+          const publishableRows = await Product.find({
+            _id: { $in: productIds },
+            storeId: String(storeId),
+            published: { $ne: false },
+          }).select('slug').lean()
           const { clearProductGone } = await import('@/lib/urlRedirects')
-          await Promise.all(slugs.map((slug) => clearProductGone(slug)))
+          await Promise.all(publishableRows.map((product) => clearProductGone(product.slug)))
         } else {
+          const slugs = publishedRows.map((product) => product.slug)
           const { recordProductsGone } = await import('@/lib/urlRedirects')
           await recordProductsGone(slugs, 'Product discontinued')
         }
@@ -220,7 +259,10 @@ export async function PATCH(request) {
       modifiedCount: Number(result?.modifiedCount || 0) || ((skuAssignRequested || supplierChangeRequested) ? productIds.length : 0),
       missingSkus: skuLookup.missing,
       productIds,
-      message: `Updated ${productIds.length} product(s) successfully.`,
+      skippedNoImageCount,
+      message: skippedNoImageCount
+        ? `Updated ${productIds.length} product(s). ${skippedNoImageCount} product(s) without images stayed offline.`
+        : `Updated ${productIds.length} product(s) successfully.`,
     })
   } catch (error) {
     console.error('[store product bulk-update PATCH] error:', error)

@@ -76,7 +76,7 @@ const BannerSlider = ({ className = '', variant = 'primary', fullWidth = false, 
     return items
       .filter((item) => hasShowcaseBannerImage(item))
       .map((item) => {
-        const sources = pickShowcaseBannerSources(item, isArabic, { deviceStrict: true });
+        const sources = pickShowcaseBannerSources(item, isArabic, { deviceStrict: variant !== 'brands' });
         if (!sources.desktop && !sources.tablet && !sources.mobile) return null;
         return { ...item, sources };
       })
@@ -189,8 +189,8 @@ const BannerSlider = ({ className = '', variant = 'primary', fullWidth = false, 
   const defaultSpacing = '';
   const slideAspectRatio = variant === 'secondary'
     ? '1400 / 175'
-    : variant === 'brands'
-      ? '1600 / 500'
+      : variant === 'brands'
+      ? '1980 / 920'
       : '';
   const useWideRatio = Boolean(slideAspectRatio);
   const wrapperClassName = `banner-slider relative w-full bg-transparent rounded-none m-0 p-0 ${defaultSpacing} ${
@@ -248,7 +248,7 @@ const BannerSlider = ({ className = '', variant = 'primary', fullWidth = false, 
 
           .banner-slider--ratio-16-5 .banner-slider__slide {
             height: auto;
-            aspect-ratio: 1600 / 500;
+            aspect-ratio: 1980 / 920;
           }
 
           .banner-slider--ratio-1400 .banner-slider__slide {
@@ -366,7 +366,7 @@ const BannerSlider = ({ className = '', variant = 'primary', fullWidth = false, 
 
         .banner-slider--ratio-16-5 .banner-slider__slide {
           height: auto;
-          aspect-ratio: 1600 / 500;
+          aspect-ratio: 1980 / 920;
         }
 
         .banner-slider--ratio-1400 .banner-slider__slide {

@@ -33,7 +33,7 @@ import ProductWhatsAppWidget from "./ProductWhatsAppWidget";
 import TimeDeliveryBadge from "./TimeDeliveryBadge";
 import NewProductTagBadge from "./NewProductTagBadge";
 import ProductCard from "./ProductCard";
-import ProductCarousel from "./ProductCarousel";
+import ProductPageRelatedSection from "./ProductPageRelatedSection";
 import RelatedProductAdCard from "./RelatedProductAdCard";
 import ProductDescription from "./ProductDescription";
 import ProductReviewsSection from "./ProductReviewsSection";
@@ -931,7 +931,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     if (Array.isArray(recommendedProducts) && recommendedProducts.length > 0) {
       return sortOutOfStockLast(
         recommendedProducts.filter((candidate) => candidate && candidate.name && candidate.slug && normalizeImages(candidate.images).length > 0),
-      ).slice(0, 8);
+      ).slice(0, 12);
     }
 
     const currentProductId = String(product?._id || '');
@@ -944,7 +944,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
       const candidateTags = Array.isArray(candidate.tags) ? candidate.tags : [];
       return productTags.length > 0 && candidateTags.length > 0 && productTags.some((tag) => candidateTags.includes(tag));
-    })).slice(0, 8);
+    })).slice(0, 12);
   }, [recommendedProducts, allProducts, product?._id, product?.category, product?.tags]);
 
   const pushDataLayerEvent = (event, ecommerce) => {
@@ -3190,7 +3190,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     );
   }
   return (
-    <div className="bg-white">
+    <div className="hm-product-page bg-white">
       {/* Breadcrumb */}
       <div className="bg-white border-b border-gray-200">
         <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-1.5 lg:py-2">
@@ -3661,23 +3661,6 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                 />
               </div>
 
-              {relatedProducts.length > 0 ? (
-                <div className="mt-2 max-lg:mb-2 overflow-visible lg:hidden" dir={isArabic ? 'rtl' : 'ltr'}>
-                  <h2 className="mb-2 text-[18px] font-bold text-gray-900">
-                    {t('product.relatedProductsTitle')}
-                  </h2>
-                  <ProductCarousel
-                    products={relatedProducts}
-                    priorityCount={3}
-                    showArrows={false}
-                    showMobileArrows
-                    edgeBleed
-                    compactBottom
-                    cardsPerRow={2}
-                    cardWidthVariant="relatedPeek"
-                  />
-                </div>
-              ) : null}
             </div>
 
           </div>
@@ -4273,25 +4256,10 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
         />
       </div>
 
-      {relatedProducts.length > 0 && (
-        <div className="hidden w-full max-w-[1400px] mx-auto px-4 sm:px-6 pb-8 lg:block">
-          <div className="pt-8 overflow-visible">
-            <div className="mb-5 flex items-start justify-between gap-4" dir={isArabic ? 'rtl' : 'ltr'}>
-              <div className="flex items-center gap-2 flex-wrap">
-                <h2 className="text-[18px] sm:text-[20px] font-bold text-gray-900">{t('product.relatedProductsTitle')}</h2>
-              </div>
-            </div>
-
-            <ProductCarousel
-              products={relatedProducts}
-              priorityCount={3}
-              showArrows
-              cardsPerRow={2}
-              cardWidthVariant="relatedPeek"
-            />
-          </div>
-        </div>
-      )}
+      <ProductPageRelatedSection
+        relatedProducts={relatedProducts}
+        currentProductId={product?._id}
+      />
 
 
       <FastDeliveryInfoPopup

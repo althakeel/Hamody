@@ -116,6 +116,12 @@ export async function GET(request, { params }) {
       : logo
         ? await brandLogoBytes(key, file.bytes)
         : file.bytes;
+    const fileName = key.split('/').pop() || '';
+    const hasImageExt = /\.(png|jpe?g|webp|gif|svg|avif)$/i.test(fileName);
+    const storedType = String(file.contentType || '').toLowerCase();
+    if (!hasImageExt && !storedType.startsWith('image/')) {
+      return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
     const contentType = isNavbarLogo || logo ? 'image/png' : (file.contentType || 'application/octet-stream');
     return new NextResponse(bytes, {
       status: 200,

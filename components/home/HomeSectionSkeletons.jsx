@@ -276,21 +276,23 @@ export function HomeSideImageSliderSkeleton({
 
 export function HomeCategorySlidersSkeleton() {
   return (
-    <section className="w-full bg-[#F3EBDD]" aria-hidden="true">
-      <div className="mx-auto w-full max-w-[1180px] px-4 py-10 sm:px-6 sm:py-14">
-        <div className="mx-auto flex max-w-md flex-col items-center gap-3">
+    <section className="w-full bg-white" aria-hidden="true">
+      <div className="mx-auto w-full max-w-[1400px] px-4 py-10 sm:px-6">
+        <div className="flex flex-col items-start gap-3">
           <div className="h-3 w-24 animate-pulse rounded bg-[#E4D8C6]" />
-          <div className="h-8 w-52 animate-pulse rounded bg-[#E4D8C6]" />
-          <div className="h-7 w-64 animate-pulse rounded bg-[#E4D8C6]" />
-          <div className="h-4 w-72 max-w-full animate-pulse rounded bg-[#EADFCF]" />
+          <div className="h-8 w-64 animate-pulse rounded bg-[#E4D8C6]" />
         </div>
-        <div className="relative mx-auto mt-8 h-[340px] max-w-[720px] sm:h-[400px]">
-          <div className="absolute left-1/2 top-0 w-[min(68vw,280px)] -translate-x-1/2 overflow-hidden rounded-2xl bg-white md:w-[320px]">
-            <div className="aspect-square animate-pulse bg-[#E7DCCB]" />
-            <div className="space-y-2 px-4 py-5">
-              <div className="mx-auto h-4 w-28 animate-pulse rounded bg-[#EFE6D8]" />
+        <div className="mt-8 flex gap-5 overflow-hidden">
+          {[0, 1, 2, 3].map((index) => (
+            <div key={index} className="w-[min(62vw,240px)] shrink-0 md:w-[260px] lg:w-[280px]">
+              <div className="hm-arch-frame">
+                <div className="hm-arch aspect-[3/4] animate-pulse bg-white" />
+              </div>
+              <div className="mt-4 space-y-2">
+                <div className="mx-auto h-4 w-28 animate-pulse rounded bg-[#EFE6D8]" />
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       </div>
     </section>

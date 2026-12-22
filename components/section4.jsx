@@ -53,10 +53,9 @@ const Section4 = ({ sections: initialSections = null, loading: loadingProp = fal
     return <HeritageCollectionsSkeleton />
   }
 
-  if (!sections || sections.length === 0) return null
-
-  const bannerSections = sections.filter((section) => String(section?.sectionType || '').toLowerCase() === 'banner')
-  const collectionSections = sections.filter((section) => String(section?.sectionType || '').toLowerCase() !== 'banner')
+  const bannerSections = (Array.isArray(sections) ? sections : []).filter(
+    (section) => String(section?.sectionType || '').toLowerCase() === 'banner',
+  )
 
   return (
     <>
@@ -71,7 +70,7 @@ const Section4 = ({ sections: initialSections = null, loading: loadingProp = fal
           </div>
         </div>
       ) : null}
-      <HeritageCollectionsSection sections={collectionSections} />
+      <HeritageCollectionsSection />
     </>
   )
 }

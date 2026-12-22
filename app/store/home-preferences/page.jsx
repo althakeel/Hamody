@@ -85,6 +85,29 @@ function moveIdInList(ids, fromId, toId) {
     return next
 }
 
+function expandSelectedCategories(flatCategories = [], selectedIds = []) {
+    const childrenByParent = new Map()
+    for (const category of flatCategories) {
+        if (!category.parentId) continue
+        const list = childrenByParent.get(category.parentId) || []
+        list.push(category.id)
+        childrenByParent.set(category.parentId, list)
+    }
+
+    const result = new Set(selectedIds.map((id) => String(id || '')).filter(Boolean))
+    const stack = [...result]
+    while (stack.length) {
+        const id = stack.pop()
+        for (const childId of childrenByParent.get(id) || []) {
+            if (!result.has(childId)) {
+                result.add(childId)
+                stack.push(childId)
+            }
+        }
+    }
+    return [...result]
+}
+
 function buildPreviewFromSelection(selectedIds, productPool = []) {
     const poolMap = new Map(productPool.map((product) => [normalizeProductId(product), product]))
     return selectedIds
@@ -259,6 +282,8 @@ export default function HomePreferences() {
         page = 1,
         search = debouncedSearch,
         sort = sortBy,
+        categories = '',
+        tags = '',
         silent = false,
     } = {}) => {
         productsAbortRef.current?.abort()
@@ -275,6 +300,8 @@ export default function HomePreferences() {
                     limit: PRODUCTS_PER_PAGE,
                     search: search || undefined,
                     sort,
+                    categories: categories || undefined,
+                    tags: tags || undefined,
                 },
                 headers: { Authorization: `Bearer ${token}` },
                 signal: controller.signal,
@@ -406,14 +433,58 @@ export default function HomePreferences() {
         }
     }, [searchQuery])
 
+    const selectedTags = selectedTagsText
+        .split(',')
+        .map((tag) => tag.trim())
+        .filter(Boolean)
+
+    const categoryQuery = useMemo(() => {
+        if (sourceMode !== 'category') return ''
+        return expandSelectedCategories(categories, selectedCategoryIds).join(',')
+    }, [categories, selectedCategoryIds, sourceMode])
+
+    const tagQuery = useMemo(() => {
+        if (sourceMode !== 'tag') return ''
+        return selectedTags.join(',')
+    }, [selectedTags, sourceMode])
+
+    const sourceFilterKey = `${sourceMode}|${categoryQuery}|${tagQuery}|${sourceMode === 'manual' ? debouncedSearch : ''}|${sourceMode === 'latest' ? 'newest' : sortBy}`
+    const sourceFilterKeyRef = useRef(sourceFilterKey)
+
     useEffect(() => {
-        if (loading || sourceMode !== 'manual') return
-        if (skipNextProductsFetchRef.current) {
+        if (loading) return
+        if (sourceMode === 'manual' && skipNextProductsFetchRef.current) {
             skipNextProductsFetchRef.current = false
             return
         }
-        fetchProductsPage({ page: pagination.page, search: debouncedSearch, sort: sortBy, silent: pagination.page > 1 })
-    }, [loading, sourceMode, pagination.page, debouncedSearch, sortBy, fetchProductsPage])
+        if (sourceFilterKeyRef.current !== sourceFilterKey) {
+            sourceFilterKeyRef.current = sourceFilterKey
+            if (pagination.page !== 1) {
+                setPagination((current) => ({ ...current, page: 1 }))
+                return
+            }
+        }
+        if (sourceMode === 'category' && !categoryQuery) {
+            setProducts([])
+            setProductsLoading(false)
+            setPagination((current) => ({ ...current, page: 1, total: 0, totalPages: 1 }))
+            return
+        }
+        if (sourceMode === 'tag' && !tagQuery) {
+            setProducts([])
+            setProductsLoading(false)
+            setPagination((current) => ({ ...current, page: 1, total: 0, totalPages: 1 }))
+            return
+        }
+        fetchProductsPage({
+            page: pagination.page,
+            search: sourceMode === 'manual' ? debouncedSearch : '',
+            sort: sourceMode === 'latest' ? 'newest' : sortBy,
+            categories: categoryQuery,
+            tags: tagQuery,
+            silent: pagination.page > 1,
+        })
+    }, [loading, sourceMode, pagination.page, debouncedSearch, sortBy, categoryQuery, tagQuery, sourceFilterKey, fetchProductsPage])
 
     useEffect(() => {
         if (sourceMode !== 'manual' || pickerView !== 'arrange') return
@@ -695,11 +766,6 @@ export default function HomePreferences() {
             setSaving(false)
         }
     }
-
-    const selectedTags = selectedTagsText
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter(Boolean)
 
     const selectedIdSet = useMemo(
         () => new Set(selectedProducts.map(normalizeProductId)),
@@ -1477,25 +1543,104 @@ export default function HomePreferences() {
                                     ) : null}
                                 </div>
                             ) : (
-                                <div className="flex min-h-[360px] flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center sm:min-h-[420px] sm:p-10">
-                                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-violet-600">
-                                        {sourceMode === 'category' ? <FolderTree size={24} /> : null}
-                                        {sourceMode === 'tag' ? <Tag size={24} /> : null}
-                                        {sourceMode === 'latest' ? <Clock size={24} /> : null}
+                                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                                    <div className="border-b border-slate-100 px-4 py-4 sm:px-6">
+                                        <h2 className="text-base font-semibold text-slate-900">
+                                            {sourceMode === 'category' && 'Category-driven section'}
+                                            {sourceMode === 'tag' && 'Tag-driven section'}
+                                            {sourceMode === 'latest' && 'Latest products section'}
+                                        </h2>
+                                        <p className="text-xs text-slate-500">
+                                            {sourceMode === 'category' && !selectedCategoryIds.length
+                                                ? 'Select one or more categories on the left to see their products.'
+                                                : sourceMode === 'tag' && !selectedTags.length
+                                                    ? 'Add one or more tags on the left to see matching products.'
+                                                    : `${pagination.total} product${pagination.total === 1 ? '' : 's'} will fill this section automatically.`}
+                                        </p>
                                     </div>
-                                    <h3 className="text-lg font-semibold text-slate-900">
-                                        {sourceMode === 'category' && 'Category-driven section'}
-                                        {sourceMode === 'tag' && 'Tag-driven section'}
-                                        {sourceMode === 'latest' && 'Latest products section'}
-                                    </h3>
-                                    <p className="mt-2 max-w-sm text-sm text-slate-500">
-                                        {sourceMode === 'category' && 'Products are pulled from the categories you selected on the left.'}
-                                        {sourceMode === 'tag' && 'Products matching your tags will appear on the home page.'}
-                                        {sourceMode === 'latest' && 'Your newest catalog items will fill this section automatically.'}
-                                    </p>
-                                    <p className="mt-6 text-xs text-slate-400">
-                                        Switch to <strong>Manual</strong> to pick individual products.
-                                    </p>
+                                    <div className="p-4 sm:p-6">
+                                        {sourceMode === 'category' && !selectedCategoryIds.length ? (
+                                            <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
+                                                <FolderTree size={40} className="text-slate-300" />
+                                                <p className="mt-3 text-sm font-medium text-slate-600">No category selected</p>
+                                            </div>
+                                        ) : sourceMode === 'tag' && !selectedTags.length ? (
+                                            <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
+                                                <Tag size={40} className="text-slate-300" />
+                                                <p className="mt-3 text-sm font-medium text-slate-600">No tags added</p>
+                                            </div>
+                                        ) : productsLoading ? (
+                                            <div className="flex items-center justify-center py-20">
+                                                <Loader size={28} className="animate-spin text-violet-500" />
+                                            </div>
+                                        ) : products.length === 0 ? (
+                                            <div className="flex flex-col items-center justify-center py-16 text-center">
+                                                <Package size={40} className="text-slate-300" />
+                                                <p className="mt-3 text-sm font-medium text-slate-600">No products found</p>
+                                            </div>
+                                        ) : (
+                                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
+                                                {products.map((product) => {
+                                                    const productId = normalizeProductId(product)
+                                                    return (
+                                                        <div
+                                                            key={productId}
+                                                            className="rounded-2xl border border-slate-200 bg-white p-3 text-left"
+                                                        >
+                                                            <div className="mb-3 flex justify-center">
+                                                                <ProductThumb product={product} size={88} />
+                                                            </div>
+                                                            <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-800">
+                                                                {product.name}
+                                                            </p>
+                                                            {product.sku ? (
+                                                                <p className="mt-1 truncate text-[10px] text-slate-400">{product.sku}</p>
+                                                            ) : null}
+                                                            <div className="mt-2 flex items-center justify-between gap-1">
+                                                                <span className="text-sm font-bold text-slate-900">
+                                                                    {currency}{Number(product.price || 0).toFixed(0)}
+                                                                </span>
+                                                                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                                                                    product.inStock
+                                                                        ? 'bg-emerald-50 text-emerald-700'
+                                                                        : 'bg-red-50 text-red-600'
+                                                                }`}>
+                                                                    {product.inStock ? 'In stock' : 'Out'}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    )
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                    {pagination.totalPages > 1 ? (
+                                        <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                                            <p className="text-xs text-slate-500">
+                                                Page {pagination.page} of {pagination.totalPages}
+                                                {' · '}
+                                                Showing {products.length} of {pagination.total}
+                                            </p>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    disabled={pagination.page <= 1 || productsLoading}
+                                                    onClick={() => setPagination((current) => ({ ...current, page: current.page - 1 }))}
+                                                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    Previous
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    disabled={pagination.page >= pagination.totalPages || productsLoading}
+                                                    onClick={() => setPagination((current) => ({ ...current, page: current.page + 1 }))}
+                                                    className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    Next
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ) : null}
                                 </div>
                             )}
                         </div>

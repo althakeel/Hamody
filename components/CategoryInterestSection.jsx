@@ -2,7 +2,6 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { HOME_SECTION_BLOCK_HEADING_CLASS, HOME_SECTION_GRID_INNER_CLASS } from '@/lib/storefrontCarousel';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 const LOGO_SIZE = 80;
@@ -104,11 +103,7 @@ export default function CategoryInterestSection() {
 
   return (
     <section className="w-full min-w-0 overflow-x-clip" aria-label={t('topBrands.title')}>
-      <div className={HOME_SECTION_GRID_INNER_CLASS}>
-        <h2 className={`${HOME_SECTION_BLOCK_HEADING_CLASS} mb-5`}>
-          {t('topBrands.title')}
-        </h2>
-
+      <div className="hamody-brand-carousel min-w-0">
         <style>{`
           @keyframes hamody-brand-marquee {
             from { transform: translateX(0); }

@@ -52,9 +52,27 @@ export async function GET(request) {
     const search = String(searchParams.get('search') || '').trim();
     const sort = searchParams.get('sort') || 'newest';
     const productsOnly = searchParams.get('productsOnly') === 'true';
+    const filterCategoryIds = String(searchParams.get('categories') || '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter(Boolean)
+      .slice(0, 200);
+    const filterTags = String(searchParams.get('tags') || '')
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter(Boolean)
+      .slice(0, 40);
 
     if (productsOnly) {
-      const picker = await fetchPickerPage(Product, { storeId, page, limit, search, sort });
+      const picker = await fetchPickerPage(Product, {
+        storeId,
+        page,
+        limit,
+        search,
+        sort,
+        filterCategoryIds,
+        filterTags,
+      });
       return NextResponse.json(picker, {
         headers: { 'Cache-Control': 'private, no-cache, no-store, must-revalidate' },
       });

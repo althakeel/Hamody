@@ -14,15 +14,16 @@ import {
   HomeProductGridSkeleton,
 } from '@/components/home/HomeSectionSkeletons';
 
-import BannerSliderDirect from '@/components/BannerSlider';
 import HeroBannerSlider from '@/components/HeroBannerSlider';
 import ShopShowcaseSection from '@/components/ShopShowcaseSection';
 import FeaturedProductsSection from '@/components/LatestProducts';
 import SectionReveal from '@/components/SectionReveal';
 import Section3 from '@/components/section3';
-import CategoryInterestSection from '@/components/CategoryInterestSection';
 import RecommendedProducts from '@/components/RecommendedProducts';
 import BrandsBannerProducts from '@/components/BrandsBannerProducts';
+import CategoryInterestSection from '@/components/CategoryInterestSection';
+import HomePromoCardsSection from '@/components/home/HomePromoCardsSection';
+import OudBannerDive from '@/components/OudBannerDive';
 const Section4 = dynamic(() => import('@/components/section4'), {
   ssr: false,
   loading: () => <HomeCategorySlidersSkeleton />,
@@ -107,6 +108,7 @@ export default function HomePageClient({ initialData }) {
           initialStoreSettings={storeSettings}
           skipInitialFetch
         />
+        <CategoryInterestSection />
         <SectionReveal>
           <FeaturedProductsSection
             initialProducts={featuredProducts?.products || []}
@@ -121,9 +123,8 @@ export default function HomePageClient({ initialData }) {
             sectionDescriptionAr={featuredProducts?.sectionDescriptionAr || ''}
           />
         </SectionReveal>
-        {(shopShowcaseConfig?.brandsBannerHidden !== true
-          && (shopShowcaseConfig?.brandsBannerItems || []).some((item) => hasShowcaseBannerImage(item))) ? (
-          <BannerSliderDirect variant="brands" config={shopShowcaseConfig} />
+        {shopShowcaseConfig?.brandsBannerHidden !== true ? (
+          <OudBannerDive config={shopShowcaseConfig} />
         ) : null}
         {shopShowcaseConfig?.brandsBannerHidden !== true ? (
           <BrandsBannerProducts
@@ -135,9 +136,6 @@ export default function HomePageClient({ initialData }) {
             viewAllHref={brandsBannerViewAllHref}
           />
         ) : null}
-        <SectionReveal>
-          <CategoryInterestSection />
-        </SectionReveal>
         {showHeroCategories ? (
           <HomeCategories />
         ) : null}
@@ -162,6 +160,8 @@ export default function HomePageClient({ initialData }) {
             <Section4 sections={featuredSections} loading={false} />
           </SectionReveal>
         ) : null}
+
+        <HomePromoCardsSection />
 
         {showBanner2 ? (
           <BannerSlider2 config={shopShowcaseConfig} />

@@ -91,6 +91,7 @@ const getNavbarContainerStyle = (maxWidth = 1400) => ({
   maxWidth: Math.min(1400, Number(maxWidth) || 1400),
 });
 const NAVBAR_CONTAINER_CLASS = 'mx-auto w-full px-4 sm:px-6';
+const DESKTOP_HEADER_CONTAINER_CLASS = 'mx-auto w-full max-w-[1780px] px-8 lg:px-20';
 
 const HEADER_LOGO_PATH = '/logo/hamody-lockup.png';
 const DEFAULT_HEADER_LOGO_PATHS = new Set([
@@ -1860,7 +1861,7 @@ const Navbar = () => {
 
   const navbarSkeleton = (
     <>
-      <div className="lg:hidden sticky top-0 z-50 border-b border-slate-200 bg-white">
+      <div className="lg:hidden sticky top-0 z-50 border-b-0 bg-white">
         <div className="flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5">
           <div className="h-8 w-8 animate-pulse rounded-full bg-slate-200" />
           <div className="h-7 w-[72px] animate-pulse rounded-md bg-slate-300 sm:w-24" />
@@ -1869,7 +1870,7 @@ const Navbar = () => {
         </div>
       </div>
 
-      <div className="relative z-50 hidden overflow-hidden border-b border-slate-200 bg-white lg:block">
+      <div className="relative z-50 hidden overflow-hidden border-b-0 bg-white lg:block">
         <div className="flex h-9 items-center justify-between px-6">
           <div className="h-3 w-16 animate-pulse rounded-full bg-slate-200" />
           <div className="h-3 w-24 animate-pulse rounded-full bg-slate-200" />
@@ -2252,7 +2253,7 @@ const Navbar = () => {
       {/* Mobile Header */}
       <nav
         data-storefront-navbar
-        className={`relative sticky top-0 z-50 border-b border-[#E8E8E8] bg-white transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.08)]' : ''}`}
+        className={`relative sticky top-0 z-50 border-b-0 bg-white transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.08)]' : ''}`}
         style={{
           backgroundColor: mobileNavbarBackgroundColor,
         }}
@@ -2364,11 +2365,11 @@ const Navbar = () => {
         onMouseLeave={categoriesDropdownOpen ? closeCategoriesDropdown : undefined}
       >
       <nav
-        className="relative overflow-visible border-b border-[#E8E8E8] bg-white text-[#1A1A1A]"
+        className="relative overflow-visible border-b-0 bg-white text-[#1A1A1A]"
         style={{ backgroundColor: desktopNavbarBackgroundColor }}
       >
       <div className="border-b border-[#DDD2C2] bg-[#F3EBDD]">
-        <div className="relative mx-auto flex h-9 w-full min-w-0 items-center px-5 xl:px-10">
+        <div className={`relative flex h-9 min-w-0 items-center ${DESKTOP_HEADER_CONTAINER_CLASS}`}>
           <div className="flex items-center gap-3 text-[#1C3A2A]">
             {(headerSocialLinks.length ? headerSocialLinks : [
               { id: 'facebook', url: 'https://www.facebook.com/share/1QjNPAyGay/?mibextid=wwXIfr' },
@@ -2410,7 +2411,7 @@ const Navbar = () => {
         </div>
       </div>
       <div
-        className="relative z-10 w-full min-w-0 px-5 xl:px-10"
+        className={`relative z-10 min-w-0 ${DESKTOP_HEADER_CONTAINER_CLASS}`}
         onMouseLeave={openHeaderTabId ? closeHeaderTabMenuSoon : undefined}
       >
         <div className="grid h-[4.5rem] min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-4 xl:h-20">
@@ -2598,6 +2599,7 @@ const Navbar = () => {
         {/* Mobile Overlay Menu */}
         {mobileMenuOpen && (
           <div
+            data-storefront-navbar
             className="lg:hidden fixed inset-0 z-[9999] bg-slate-900/50 backdrop-blur-[2px]"
             onClick={() => {
               setMobileMenuOpen(false);

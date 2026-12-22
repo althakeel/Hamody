@@ -193,8 +193,6 @@ export default function ShowcaseLargeBannerSlider({
   const fullBannerHeight = Math.min(600, Math.max(80, Number(bannerHeight) || 380));
   const fullBannerStyle = bannerVariant === 'full'
     ? {
-        width: '100%',
-        maxWidth: 'none',
         borderRadius: 0,
         '--full-banner-mobile-ratio': `768 / ${Math.min(260, Math.round(fullBannerHeight * 0.5))}`,
         '--full-banner-tablet-ratio': `1024 / ${Math.round(fullBannerHeight * 0.6)}`,
@@ -431,45 +429,27 @@ export default function ShowcaseLargeBannerSlider({
         </>
       ) : null}
 
-      {enabled && slideCount > 1 ? (
+      {enabled && slideCount > 1 && bannerVariant !== 'full' ? (
         <div
-          className={bannerVariant === 'full'
-            ? 'hamody-hero-tabs'
-            : 'absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5'}
+          className="absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5"
           data-banner-ignore-drag
         >
           {visibleSlides.map((slide, dotIndex) => (
-            bannerVariant === 'full' ? (
-              <button
-                key={`dot-${slide.id || dotIndex}`}
-                type="button"
-                aria-label={`Show banner ${dotIndex + 1}`}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  goToSlide(dotIndex);
-                }}
-                className={`hamody-hero-progress ${activeDotIndex === dotIndex ? 'is-on' : ''}`}
-              >
-                <i key={activeDotIndex === dotIndex ? `fill-${activeDotIndex}` : 'idle'} />
-              </button>
-            ) : (
-              <button
-                key={`dot-${slide.id || dotIndex}`}
-                type="button"
-                aria-label={`Show banner ${dotIndex + 1}`}
-                onClick={(event) => {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  goToSlide(dotIndex);
-                }}
-                className={`h-1.5 rounded-full transition-all duration-300 ease-out ${
-                  activeDotIndex === dotIndex
-                    ? 'w-4 bg-white shadow-sm'
-                    : 'w-1.5 bg-white/45 hover:bg-white/75'
-                }`}
-              />
-            )
+            <button
+              key={`dot-${slide.id || dotIndex}`}
+              type="button"
+              aria-label={`Show banner ${dotIndex + 1}`}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                goToSlide(dotIndex);
+              }}
+              className={`h-1.5 rounded-full transition-all duration-300 ease-out ${
+                activeDotIndex === dotIndex
+                  ? 'w-4 bg-white shadow-sm'
+                  : 'w-1.5 bg-white/45 hover:bg-white/75'
+              }`}
+            />
           ))}
         </div>
       ) : null}

@@ -37,7 +37,7 @@ export default function NavbarHeaderMegaMenu({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <div className="mx-auto grid w-full max-w-[1440px] grid-cols-1 gap-8 px-6 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(420px,46%)] lg:items-stretch xl:px-10">
+      <div className="mx-auto grid w-full max-w-[1780px] grid-cols-1 gap-8 px-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(420px,46%)] lg:items-stretch lg:px-20">
         <div className="flex min-w-0 flex-col">
           <div className="flex flex-wrap gap-x-14 gap-y-8">
             {menu.columns.map((column) => (

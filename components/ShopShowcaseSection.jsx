@@ -9,7 +9,6 @@ import {
   enrichNavItemWithCategoryChildren,
   findCategoryForNavItem,
 } from '@/lib/categoryNavigation'
-import HomeCategoryStrip from './HomeCategoryStrip'
 import ShowcaseLargeBannerSlider from './ShowcaseLargeBannerSlider'
 import { HOME_SECTION_CLASS } from '@/lib/storefrontCarousel'
 import { getLargeBannerSlides, isFullWidthBannerActive, normalizeFullWidthBannerHeight, normalizeLowerFullWidthBannerHeight, normalizeLowerFullWidthBannerRadius, normalizeLowerFullWidthBannerBorderWidth, normalizeLowerFullWidthBannerBorderColor, normalizeFullWidthBannerGap, normalizeFullWidthBannerTopSpace } from '@/lib/shopShowcaseLargeBanners'
@@ -1096,13 +1095,6 @@ export default function ShopShowcaseSection({
             {bannerBlocks.map((banner) => renderShowcaseBanner(banner))}
           </div>
         ) : null}
-
-        <div
-          className={hideCategorySidebar ? 'mt-6' : bannerBlocks.length ? 'mt-6 lg:col-span-2 lg:row-start-2' : 'lg:col-start-2 lg:row-start-1'}
-          onMouseEnter={closeCategoryFlyout}
-        >
-          <HomeCategoryStrip embedded />
-        </div>
       </div>
       </section>
     </div>

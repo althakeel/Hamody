@@ -118,7 +118,7 @@ export async function GET(request) {
             ? Math.floor(Date.now() / (manualRotateHours * 60 * 60 * 1000))
             : 0
         const cacheKey = isPublicRequest
-            ? `public:featured-products:api:v16-brand:${includeProducts}:${visibleCount}:${columns}:${rows}:${categoryIds.join(',')}:${tags.join(',')}:${excludedProductIds.join(',')}:${manualRotateHours}:${rotateWindow}`
+            ? `public:featured-products:api:v17-rail:${includeProducts}:${visibleCount}:${columns}:${rows}:${categoryIds.join(',')}:${tags.join(',')}:${excludedProductIds.join(',')}:${manualRotateHours}:${rotateWindow}`
             : null
         if (cacheKey) {
             const cached = getCachedData(cacheKey)
@@ -154,7 +154,7 @@ export async function GET(request) {
             const productsRaw = await Product.find(query)
                 .sort(sort)
                 .select(buildProductProjection)
-                .limit(visibleCount)
+                .limit(FEATURED_PRODUCT_MAX)
                 .lean()
 
             return productsRaw
@@ -187,10 +187,10 @@ export async function GET(request) {
         if (isManualFeaturedSelection(sourceMode, productIds)) {
             products = manualFeaturedWindow(products, {
                 rotateHours: manualRotateHours,
-                slotCount: visibleCount,
+                slotCount: manualRotateHours > 0 ? visibleCount : FEATURED_PRODUCT_MAX,
             }).products
         }
-        products = products.slice(0, visibleCount)
+        products = products.slice(0, FEATURED_PRODUCT_MAX)
         products = await attachProductRatings(products)
 
         const resolvedProductIds = products.map((product) => normalizeId(product?._id || product?.id)).filter(Boolean)
