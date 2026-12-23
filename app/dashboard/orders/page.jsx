@@ -14,6 +14,7 @@ import DeliveryReviewModal from '@/components/DeliveryReviewModal'
 import ReviewForm from '@/components/ReviewForm'
 import { GUEST_ORDERS_LINKED_EVENT, linkGuestOrdersForCurrentUser } from '@/lib/linkGuestOrdersClient'
 import { getDisplayOrderNumber, getPublicTrackingDisplayId } from '@/lib/orderDisplay'
+import { getProductThumbnailUrl } from '@/lib/productMedia'
 
 export default function DashboardOrdersPage() {
   const [user, setUser] = useState(undefined)
@@ -791,7 +792,10 @@ export default function DashboardOrdersPage() {
                               const product = (item.productId && typeof item.productId === 'object') ? item.productId : (item.product || {})
                               const fallbackItem = Array.isArray(order.items) ? (order.items[idx] || {}) : {}
                               const productName = product?.name || item?.name || fallbackItem?.name || 'Product'
-                              const productImage = product?.images?.[0] || item?.image || fallbackItem?.image || fallbackItem?.images?.[0] || ''
+                              const productImage = getProductThumbnailUrl({
+                                images: product?.images || item?.images || fallbackItem?.images,
+                                image: product?.image || item?.image || fallbackItem?.image,
+                              }, { fallback: '' })
                               return (
                                 <div key={idx} className="relative">
                                   <div className="w-16 h-16 bg-slate-100 rounded-lg overflow-hidden border border-slate-200">
@@ -1070,7 +1074,10 @@ export default function DashboardOrdersPage() {
                               const product = (item.productId && typeof item.productId === 'object') ? item.productId : (item.product || {})
                               const fallbackItem = Array.isArray(order.items) ? (order.items[idx] || {}) : {}
                               const productName = product?.name || item?.name || fallbackItem?.name || 'Product'
-                              const productImage = product?.images?.[0] || item?.image || fallbackItem?.image || fallbackItem?.images?.[0] || ''
+                              const productImage = getProductThumbnailUrl({
+                                images: product?.images || item?.images || fallbackItem?.images,
+                                image: product?.image || item?.image || fallbackItem?.image,
+                              }, { fallback: '' })
                               const productSku = product?.sku || item?.sku || fallbackItem?.sku || ''
                               return (
                                 <div key={idx} className="flex items-start gap-4 pb-4 border-b border-slate-100 last:border-0">

@@ -141,7 +141,7 @@ export default function HeroBannerSlider({ showcaseConfig: showcaseConfigProp = 
   if (shouldShowSkeleton) {
     return (
       <div style={{ width: '100%', background: '#f3f4f6' }}>
-        <section className="max-w-[1400px] mx-auto px-4 sm:px-6">
+        <section className="home-banner-column">
           <div className="hero-banner-skeleton">
             <div className="hero-banner-skeleton__inner"></div>
           </div>
@@ -199,7 +199,7 @@ export default function HeroBannerSlider({ showcaseConfig: showcaseConfigProp = 
         transition: 'background 0.4s ease-in-out',
       }}
     >
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6">
+      <section className="home-banner-column">
         <div
           className="hero-banner"
           style={{
@@ -278,7 +278,7 @@ export default function HeroBannerSlider({ showcaseConfig: showcaseConfigProp = 
                     background: slide.image && hasOverlay ? 'linear-gradient(90deg, rgba(0,0,0,0.45) 0%, rgba(0,0,0,0.15) 48%, rgba(0,0,0,0.2) 100%)' : 'none',
                   }}
                 >
-                  <div style={{ width: '100%', maxWidth: 1400, margin: '0 auto', padding: '0' }}>
+                  <div style={{ width: '100%', margin: '0 auto', padding: '0' }}>
                     {slide.titleEnabled || slide.subtitleEnabled || slide.ctaEnabled ? (
                       <div style={{ maxWidth: 460 }}>
                         {slide.titleEnabled ? (

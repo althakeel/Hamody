@@ -28,7 +28,7 @@ function DeliveryMark() {
 
 export default function FreeDeliveryBanner() {
   const { isArabic } = useStorefrontI18n();
-  const [minAmount, setMinAmount] = useState(100);
+  const [minAmount, setMinAmount] = useState(150);
 
   useEffect(() => {
     let cancelled = false;

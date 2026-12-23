@@ -38,7 +38,7 @@ function ArrowButton({ label, disabled, onClick, children }) {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-10 w-10 items-center justify-center border border-[#D9CDBF] bg-white text-[#1C1714] transition hover:border-[#1C1714] disabled:cursor-default disabled:opacity-35"
+      className="flex h-8 w-8 items-center justify-center border border-[#D9CDBF] bg-white text-[#1C1714] transition hover:border-[#1C1714] disabled:cursor-default disabled:opacity-35"
     >
       {children}
     </button>
@@ -262,24 +262,24 @@ export default function BrandsBannerProducts({
           <div className="flex shrink-0 items-center gap-4 sm:gap-6">
             <Link
               href={href}
-              className="text-[10.5px] font-medium uppercase text-[#1C1714] transition hover:opacity-70"
+              className="inline-flex h-8 items-center text-[11px] font-medium uppercase tracking-[0.08em] text-[#1C1714] transition hover:opacity-70"
             >
               {t('product.viewAllLink')}
             </Link>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5">
               <ArrowButton
                 label={isArabic ? 'السابق' : 'Previous products'}
                 disabled={!canScrollPrev}
                 onClick={() => scrollByCard(-1)}
               >
-                <PrevIcon size={16} strokeWidth={1.6} />
+                <PrevIcon size={14} strokeWidth={1.6} />
               </ArrowButton>
               <ArrowButton
                 label={isArabic ? 'التالي' : 'Next products'}
                 disabled={!canScrollNext}
                 onClick={() => scrollByCard(1)}
               >
-                <NextIcon size={16} strokeWidth={1.6} />
+                <NextIcon size={14} strokeWidth={1.6} />
               </ArrowButton>
             </div>
           </div>

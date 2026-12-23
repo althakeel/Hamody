@@ -199,8 +199,8 @@ const BannerSlider = ({ className = '', variant = 'primary', fullWidth = false, 
         contained || isFullWidth
       ? 'max-w-none px-0'
       : variant === 'secondary'
-        ? 'max-w-[1400px] mx-auto px-4 sm:px-6'
-        : 'max-w-[1400px] mx-auto px-4 sm:px-6'
+        ? 'home-banner-column'
+        : 'home-banner-column'
   } ${className}`.trim();
 
   const viewportClassName = `banner-slider__viewport relative w-full overflow-hidden border-0 outline-none isolate touch-pan-y ${cursorClass}`.trim();

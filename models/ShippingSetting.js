@@ -26,7 +26,7 @@ const ShippingSettingSchema = new mongoose.Schema({
   storeId: { type: mongoose.Schema.Types.ObjectId, ref: "Store", required: true, unique: true },
   enabled: { type: Boolean, default: true },
   shippingType: { type: String, default: "FLAT_RATE" },
-  flatRate: { type: Number, default: 5 },
+  flatRate: { type: Number, default: 15 },
   perItemFee: { type: Number, default: 2 },
   maxItemFee: Number,
   weightUnit: { type: String, default: "kg" },

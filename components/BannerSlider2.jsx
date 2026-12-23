@@ -33,7 +33,7 @@ export default function BannerSlider2({ config = null }) {
           : undefined,
       }}
     >
-      <div className="w-full max-w-[1400px]">{slider}</div>
+      <div className="home-banner-column">{slider}</div>
     </div>
   );
 }

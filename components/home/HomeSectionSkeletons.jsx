@@ -4,6 +4,7 @@ import {
   CATEGORY_SLIDER_SIDE_IMAGE_CLASS,
   CATEGORY_SLIDER_PANEL_CLASS,
   HOME_PRODUCT_GRID_CLASS,
+  HOME_BANNER_COLUMN_CLASS,
   HOME_SECTION_CLASS,
   HOME_SECTION_GRID_INNER_CLASS,
   getCategorySliderProductCardClass,
@@ -165,7 +166,7 @@ export function HomeBannerSkeleton() {
 
 export function HomeCategoryStripSkeleton({ embedded = false }) {
   return (
-    <section className={embedded ? 'w-full min-w-0' : 'mx-auto w-full max-w-[1400px] px-4 sm:px-6'} aria-hidden="true">
+    <section className={embedded ? 'w-full min-w-0' : HOME_BANNER_COLUMN_CLASS} aria-hidden="true">
       <div className="flex gap-[14px] overflow-hidden">
         {Array.from({ length: 8 }).map((_, index) => (
           <div
@@ -206,7 +207,7 @@ export function HomeCategoryProductSectionSkeleton() {
 export function HomeCategoryRowSkeleton({ count = 10 }) {
   return (
     <section className={HOME_SECTION_CLASS} aria-hidden="true">
-      <div className={`${HOME_SECTION_GRID_INNER_CLASS} max-w-[1400px]`}>
+      <div className={HOME_SECTION_GRID_INNER_CLASS}>
         <div className="flex gap-4 overflow-hidden md:gap-6">
           {Array.from({ length: count }).map((_, index) => (
             <div key={`home-category-skeleton-${index}`} className="flex w-24 shrink-0 flex-col items-center md:flex-1">
@@ -277,7 +278,7 @@ export function HomeSideImageSliderSkeleton({
 export function HomeCategorySlidersSkeleton() {
   return (
     <section className="w-full bg-white" aria-hidden="true">
-      <div className="mx-auto w-full max-w-[1400px] px-4 py-10 sm:px-6">
+      <div className={`${HOME_BANNER_COLUMN_CLASS} py-10`}>
         <div className="flex flex-col items-start gap-3">
           <div className="h-3 w-24 animate-pulse rounded bg-[#E4D8C6]" />
           <div className="h-8 w-64 animate-pulse rounded bg-[#E4D8C6]" />

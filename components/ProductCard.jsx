@@ -582,7 +582,7 @@ const ProductCard = ({
       {isPdpCard ? (
         <div className="flex shrink-0 items-start justify-between gap-3 pt-3">
           <h3
-            className="min-w-0 flex-1 overflow-hidden text-start text-[12px] font-medium uppercase leading-[18px] tracking-normal text-[#1C1714]"
+            className="product-card-title min-w-0 flex-1 overflow-hidden text-start text-[12px] font-medium uppercase not-italic leading-[18px] tracking-normal text-[#1C1714]"
             title={productName}
           >
             <bdi
@@ -602,7 +602,7 @@ const ProductCard = ({
       ) : (
         <div className="flex shrink-0 flex-col gap-1">
           <h3
-            className="min-w-0 overflow-hidden text-start text-[12.5px] font-medium uppercase leading-[18px] tracking-normal text-[#1C1714]"
+            className="product-card-title min-w-0 overflow-hidden text-start text-[12.5px] font-medium uppercase not-italic leading-[18px] tracking-normal text-[#1C1714]"
             title={productName}
           >
             <bdi

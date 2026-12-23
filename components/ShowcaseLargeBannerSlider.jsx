@@ -113,6 +113,69 @@ function BannerTextOverlay({ fallback, showTruckIcon = false }) {
   );
 }
 
+function isGenericBannerAlt(value) {
+  return /^(full-width banner|banner|showcase banner)\s*\d*$/i.test(String(value || '').trim());
+}
+
+function resolveHeroCopy(slide, fallback, isArabic) {
+  const alt = String(slide?.alt || '').trim();
+  const title = (fallback?.showTitle && String(fallback.title || '').trim())
+    || (!isGenericBannerAlt(alt) ? alt : '');
+  const subtitle = fallback?.showSubtitle ? String(fallback.subtitle || '').trim() : '';
+  const cta = (fallback?.showCta && String(fallback.ctaText || '').trim())
+    || (isArabic ? 'تسوق الآن' : 'Shop Now');
+  return { kicker: '', title, subtitle, cta, hasCopy: Boolean(title || subtitle) };
+}
+
+function HeroCopy({ kicker, title, subtitle, cta, hasCopy }) {
+  if (!hasCopy) return null;
+
+  const words = String(title || '').trim().split(/\s+/).filter(Boolean);
+
+  return (
+    <div className="hamody-hero-copy">
+      {kicker ? <p className="hamody-hero-kicker">{kicker}</p> : null}
+      {words.length ? (
+        <p className="hamody-hero-title" aria-label={title}>
+          {words.map((word, index) => (
+            <span key={`${word}-${index}`} className="hamody-hero-word" style={{ '--word-i': index }}>
+              <span>{word}</span>
+            </span>
+          ))}
+        </p>
+      ) : null}
+      <span className="hamody-hero-rule" aria-hidden="true" />
+      {subtitle ? <p className="hamody-hero-sub">{subtitle}</p> : null}
+      {cta ? <span className="hamody-hero-cta">{cta}</span> : null}
+    </div>
+  );
+}
+
+function HeroProgressTabs({ slides, activeIndex, onSelect }) {
+  if (!slides.length) return null;
+
+  return (
+    <div className="hamody-hero-tabs" data-banner-ignore-drag>
+      {slides.map((slide, index) => (
+        <button
+          key={`hero-tab-${slide.id || index}`}
+          type="button"
+          className={`hamody-hero-tab${index === activeIndex ? ' is-on' : ''}`}
+          aria-label={`Show banner ${index + 1}`}
+          aria-current={index === activeIndex ? 'true' : undefined}
+          onClick={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onSelect(index);
+          }}
+        >
+          <span className="hamody-hero-tab-fill" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function ShowcaseDeviceImages({
   sources,
   alt,
@@ -176,7 +239,7 @@ export default function ShowcaseLargeBannerSlider({
     bannerVariant === 'full' ? 'rounded-none' : 'rounded-xl',
     bannerVariant === 'main' ? 'shop-showcase-banner-row--main' : '',
     bannerVariant === 'secondary' ? 'shop-showcase-banner-row--secondary' : '',
-    bannerVariant === 'full' ? 'shop-showcase-banner-row--full' : '',
+    bannerVariant === 'full' ? 'shop-showcase-banner-row--full hamody-hero' : '',
     bannerVariant === 'lower' ? 'shop-showcase-banner-row--lower' : '',
   ].filter(Boolean).join(' ');
 
@@ -195,7 +258,6 @@ export default function ShowcaseLargeBannerSlider({
     ? {
         borderRadius: 0,
         '--full-banner-mobile-ratio': `768 / ${Math.min(260, Math.round(fullBannerHeight * 0.5))}`,
-        '--full-banner-tablet-ratio': `1024 / ${Math.round(fullBannerHeight * 0.6)}`,
       }
     : bannerVariant === 'lower' && bannerHeight
       ? { height: '100%', maxHeight: '100%', width: '100%', maxWidth: '100%', borderRadius: 0 }
@@ -223,6 +285,8 @@ export default function ShowcaseLargeBannerSlider({
 
   const [failedImages, setFailedImages] = useState(() => new Set());
   const [mobileRatio, setMobileRatio] = useState('');
+  const [tabletRatio, setTabletRatio] = useState('');
+  const [desktopRatio, setDesktopRatio] = useState('');
 
   const visibleSlides = useMemo(
     () => activeSlides.filter((slide) => {
@@ -267,8 +331,11 @@ export default function ShowcaseLargeBannerSlider({
     });
   }, []);
 
-  const activeMobileSrc = isFullBleed
-    ? String((visibleSlides[activeDotIndex] || visibleSlides[0])?.sources?.mobile || '')
+  const activeSlideSources = (visibleSlides[activeDotIndex] || visibleSlides[0])?.sources;
+  const activeMobileSrc = isFullBleed ? String(activeSlideSources?.mobile || '') : '';
+  const activeTabletSrc = isFullBleed ? String(activeSlideSources?.tablet || '') : '';
+  const activeDesktopSrc = isFullBleed
+    ? String(activeSlideSources?.wide || activeSlideSources?.desktop || '')
     : '';
 
   useEffect(() => {
@@ -287,6 +354,40 @@ export default function ShowcaseLargeBannerSlider({
       cancelled = true;
     };
   }, [activeMobileSrc]);
+
+  useEffect(() => {
+    if (!activeTabletSrc) {
+      setTabletRatio('');
+      return undefined;
+    }
+    let cancelled = false;
+    const image = new window.Image();
+    image.onload = () => {
+      if (cancelled || !image.naturalWidth || !image.naturalHeight) return;
+      setTabletRatio(`${image.naturalWidth} / ${image.naturalHeight}`);
+    };
+    image.src = activeTabletSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTabletSrc]);
+
+  useEffect(() => {
+    if (!activeDesktopSrc) {
+      setDesktopRatio('');
+      return undefined;
+    }
+    let cancelled = false;
+    const image = new window.Image();
+    image.onload = () => {
+      if (cancelled || !image.naturalWidth || !image.naturalHeight) return;
+      setDesktopRatio(`${image.naturalWidth} / ${image.naturalHeight}`);
+    };
+    image.src = activeDesktopSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [activeDesktopSrc]);
 
   if (!visibleSlides.length) {
     if (!fallback || bannerVariant === 'full') return null;
@@ -324,6 +425,8 @@ export default function ShowcaseLargeBannerSlider({
         gridRow,
         ...fullBannerStyle,
         ...(mobileRatio ? { '--full-banner-mobile-ratio': mobileRatio } : {}),
+        ...(tabletRatio ? { '--full-banner-tablet-ratio': tabletRatio } : {}),
+        ...(desktopRatio ? { '--full-banner-desktop-ratio': desktopRatio } : {}),
         ...(bannerVariant === 'full' ? { '--hamody-hero-time': `${Math.max(1500, Number(interval) || 4000)}ms` } : {}),
       }}
       dir="ltr"
@@ -338,7 +441,7 @@ export default function ShowcaseLargeBannerSlider({
                 key={`fade-${slide.id || slide.sources?.desktop || slide.sources?.mobile || index}`}
                 className={`hamody-hero-fade-slide absolute inset-0 ${
                   index === activeDotIndex ? 'is-on' : ''
-                }`}
+                } ${resolveHeroCopy(slide, fallback, isArabic).hasCopy ? 'has-copy' : ''}`}
               >
                 <ShowcaseDeviceImages
                   sources={slide.sources}
@@ -350,6 +453,7 @@ export default function ShowcaseLargeBannerSlider({
                   fit="cover"
                   keepOriginal
                 />
+                <HeroCopy {...resolveHeroCopy(slide, fallback, isArabic)} />
               </div>
             ))}
           </div>
@@ -400,11 +504,15 @@ export default function ShowcaseLargeBannerSlider({
         </div>
       </div>
 
-      {bannerVariant === 'full' ? (
-        <BannerTextOverlay fallback={fallback} showTruckIcon={showTruckIcon} />
+      {bannerVariant === 'full' && enabled && slideCount > 1 ? (
+        <HeroProgressTabs
+          slides={visibleSlides}
+          activeIndex={activeDotIndex}
+          onSelect={goToSlide}
+        />
       ) : null}
 
-      {enabled && slideCount > 1 ? (
+      {enabled && slideCount > 1 && bannerVariant !== 'full' ? (
         <>
           <BannerArrowButton
             direction="prev"

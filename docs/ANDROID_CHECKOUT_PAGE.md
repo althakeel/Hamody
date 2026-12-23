@@ -212,7 +212,7 @@ Select the option with `isDefault`, or the first available option, when the emir
 
 If the list is empty, show: **No delivery options are available for the selected location.**
 
-A `?` next to **Delivery method** shows: free standard delivery on a qualifying merchandise total of **AED 100** or more. Express, remote-area, and Cash on Delivery fees still show in the summary before place order.
+A `?` next to **Delivery method** shows: free standard delivery on a qualifying merchandise total of **AED 150** or more. Orders below AED 150 have a standard delivery charge of AED 15. Express, remote-area, and Cash on Delivery fees still show in the summary before place order.
 
 If `setting.stateCharges` has a row whose `state` matches the selected emirate, show: **Shipping charge for {state}: {fee}**.
 
@@ -244,7 +244,7 @@ Base fee from the selected option:
 
 Then:
 
-1. Standard flat rate becomes **0** when the chargeable merchandise subtotal is **100 AED or more**, the option is not express (`id` is not `express` and the name does not contain “express”), and this emirate has no `stateCharges` row.
+1. Standard flat rate becomes **0** when the chargeable merchandise subtotal is **150 AED or more**, the option is not express (`id` is not `express` and the name does not contain “express”), and this emirate has no `stateCharges` row. Orders below AED 150 pay the AED 15 standard delivery charge.
 2. If this emirate has a `stateCharges` row, that row’s `fee` **replaces** the base fee.
 3. When the selected payment is Cash on Delivery or Cash on Pickup, `enableCOD` is not false, and `codFee` is greater than 0, add `codFee`.
 

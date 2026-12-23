@@ -195,7 +195,7 @@ export default function HomeCategoryStrip({ embedded = false }) {
   const canSlide = maxIndex > 0;
 
   return (
-    <section aria-label="Categories" className={embedded ? 'w-full min-w-0' : 'mx-auto w-full max-w-[1400px] px-4 sm:px-6'}>
+    <section aria-label="Categories" className={embedded ? 'w-full min-w-0' : 'home-banner-column'}>
       <div className="relative">
         <div ref={viewportRef} className="overflow-hidden">
           <div

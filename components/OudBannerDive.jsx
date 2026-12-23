@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { normalizeStorefrontCategoryHref } from '@/lib/categorySlug';
 import { hasShowcaseBannerImage } from '@/lib/showcaseBannerImages';
 import { useInfiniteBannerCarousel } from '@/lib/useInfiniteBannerCarousel';
@@ -14,7 +13,7 @@ const IMAGE_W = 3840;
 const IMAGE_H = 1784;
 const BRAND = 'HAMODY';
 const WORD = 'BHAKOOR BURNER';
-const COLLECTION_HREF = '/shop?search=bakhour%20burner';
+const COLLECTION_HREF = '/shop?search=Bakhoor%20Burner';
 
 const T = {
   introOut: [0.05, 0.09],
@@ -816,8 +815,6 @@ function OudBannerDiveCinematic({ config = null }) {
 
 function OudBannerSlider({ config = null }) {
   const { isArabic } = useStorefrontI18n();
-  const rootRef = useRef(null);
-  const [copyVisible, setCopyVisible] = useState(false);
   const slides = useMemo(() => {
     const items = (Array.isArray(config?.brandsBannerItems) ? config.brandsBannerItems : [])
       .filter((item) => hasShowcaseBannerImage(item));
@@ -829,11 +826,10 @@ function OudBannerSlider({ config = null }) {
         image: STUDIO_SRC,
         href: bannerHref(firstItem) || COLLECTION_HREF,
         alt: isArabic ? 'تشكيلة مبخرة البخور' : 'Bhakoor burner collection',
-        kicker: isArabic ? 'هامودي' : 'Hamody',
-        title: isArabic ? 'مبخرة البخور' : 'Bhakoor burner',
+        title: isArabic ? 'مباخر تراثية' : 'Heritage burners',
         sub: isArabic
-          ? 'مباخر تراثية للبيت والمجلس.'
-          : 'Heritage burners for home and majlis.',
+          ? 'قطع يدوية للبيت والمجلس.'
+          : 'Hand-finished pieces for home and majlis.',
         cta: isArabic ? 'تسوق الآن' : 'Shop Now',
         imagePosition: '72% center',
       },
@@ -841,9 +837,8 @@ function OudBannerSlider({ config = null }) {
         id: 'oud-courtyard',
         image: COURTYARD_SRC,
         href: bannerHref(secondItem) || bannerHref(firstItem) || COLLECTION_HREF,
-        alt: isArabic ? 'مبخرة البخور' : 'Bhakoor burner',
-        kicker: isArabic ? 'هامودي' : 'Hamody',
-        title: isArabic ? 'مبخرة البخور' : 'Bhakoor burner',
+        alt: isArabic ? 'طقس الفناء' : 'Courtyard ritual',
+        title: isArabic ? 'طقس الفناء' : 'Courtyard ritual',
         sub: isArabic
           ? 'أشعل المبخرة ودع الرائحة تستقر.'
           : 'Light the burner. Let the scent settle.',
@@ -861,8 +856,6 @@ function OudBannerSlider({ config = null }) {
     trackStyle,
     viewportHandlers,
     handleTrackTransitionEnd,
-    goPrev,
-    goNext,
     goToSlide,
     activeDotIndex,
     shouldSuppressClick,
@@ -873,32 +866,8 @@ function OudBannerSlider({ config = null }) {
     pauseOnHover: true,
   });
 
-  const activeCopy = slides[activeDotIndex] || slides[0];
-
-  useEffect(() => {
-    const node = rootRef.current;
-    if (!node) return undefined;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches) {
-      setCopyVisible(true);
-      return undefined;
-    }
-    if (typeof IntersectionObserver === 'undefined') {
-      setCopyVisible(true);
-      return undefined;
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) setCopyVisible(true);
-      },
-      { threshold: 0.35 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <section
-      ref={rootRef}
       className="oud-banner-slider relative w-full overflow-hidden bg-[#e6d6bd] lg:hidden"
       aria-label={isArabic ? 'تشكيلة مبخرة البخور' : 'Bhakoor burner collection'}
       dir="ltr"
@@ -934,63 +903,32 @@ function OudBannerSlider({ config = null }) {
                 style={{ objectPosition: slide.imagePosition || 'center' }}
                 draggable={false}
               />
+              <div className="oud-banner-slider__veil" aria-hidden="true" />
+              <div className="oud-banner-slider__copy" dir={isArabic ? 'rtl' : 'ltr'}>
+                <h2 className="oud-banner-slider__title">{slide.title}</h2>
+                <p className="oud-banner-slider__sub">{slide.sub}</p>
+                <span className="oud-banner-slider__btn">{slide.cta}</span>
+              </div>
             </Link>
           ))}
         </div>
       </div>
 
-      <div className="oud-banner-slider__veil" aria-hidden="true" />
-
-      {activeCopy ? (
-        <div
-          key={`${activeCopy.id}-${activeDotIndex}`}
-          className={`oud-banner-slider__copy${copyVisible ? ' is-in' : ''}`}
-          dir={isArabic ? 'rtl' : 'ltr'}
-        >
-          <p className="oud-banner-slider__kicker">{activeCopy.kicker}</p>
-          <h2 className="oud-banner-slider__title">{activeCopy.title}</h2>
-          <p className="oud-banner-slider__sub">{activeCopy.sub}</p>
-          <Link href={activeCopy.href} className="oud-banner-slider__btn">
-            {activeCopy.cta}
-          </Link>
-        </div>
-      ) : null}
-
       {slideCount > 1 ? (
-        <>
-          <button
-            type="button"
-            aria-label="Previous banner"
-            data-banner-ignore-drag
-            onClick={goPrev}
-            className="oud-banner-slider__arrow oud-banner-slider__arrow--prev absolute z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#1c3a2a] shadow-md"
-          >
-            <ChevronLeft size={18} />
-          </button>
-          <button
-            type="button"
-            aria-label="Next banner"
-            data-banner-ignore-drag
-            onClick={goNext}
-            className="oud-banner-slider__arrow oud-banner-slider__arrow--next absolute z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#1c3a2a] shadow-md"
-          >
-            <ChevronRight size={18} />
-          </button>
-          <div className="oud-banner-slider__dots pointer-events-none absolute bottom-2 z-10 flex justify-center gap-1.5">
-            {slides.map((slide, index) => (
-              <button
-                type="button"
-                key={slide.id}
-                data-banner-ignore-drag
-                onClick={() => goToSlide(index)}
-                aria-label={`Go to banner ${index + 1}`}
-                className={`pointer-events-auto h-1.5 rounded-full transition-all duration-300 ${
-                  index === activeDotIndex ? 'w-4 bg-white shadow-sm' : 'w-1.5 bg-white/55'
-                }`}
-              />
-            ))}
-          </div>
-        </>
+        <div className="oud-banner-slider__dots pointer-events-none absolute bottom-2 z-10 flex justify-center gap-1.5">
+          {slides.map((slide, index) => (
+            <button
+              type="button"
+              key={slide.id}
+              data-banner-ignore-drag
+              onClick={() => goToSlide(index)}
+              aria-label={`Go to banner ${index + 1}`}
+              className={`pointer-events-auto h-1.5 rounded-full transition-all duration-300 ${
+                index === activeDotIndex ? 'w-4 bg-[#1c3a2a] shadow-sm' : 'w-1.5 bg-[#1c3a2a]/45'
+              }`}
+            />
+          ))}
+        </div>
       ) : null}
     </section>
   );

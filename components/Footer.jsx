@@ -1,8 +1,9 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
-import { HOME_SECTION_INNER_CLASS } from '@/lib/storefrontCarousel';
+import { HOME_BANNER_COLUMN_CLASS, STOREFRONT_CONTENT_INNER_CLASS } from '@/lib/storefrontCarousel';
 import { useAuth } from '@/lib/useAuth';
 import { auth } from '@/lib/firebase';
 import { HAMODY_LOGO_PATH } from '@/lib/brandLogo';
@@ -43,7 +44,9 @@ function resolveFooterLogoFromAppearance(data = {}) {
 
 const Footer = () => {
     const { t, isArabic } = useStorefrontI18n();
+    const pathname = usePathname();
     const { user } = useAuth();
+    const footerInnerClass = pathname === '/' ? HOME_BANNER_COLUMN_CLASS : STOREFRONT_CONTENT_INNER_CLASS;
     const isSignedIn = Boolean(user || auth.currentUser);
 
     const [footerLogo, setFooterLogo] = useState({
@@ -238,7 +241,7 @@ const Footer = () => {
 
     return (
         <footer id="storefront-footer" className="max-w-full overflow-x-clip bg-[#F3EBDD] text-[#1C3A2A] border-t border-[#DDD2C2] pt-0 pb-[5.25rem] lg:pb-12 lg:pt-12" dir={isArabic ? 'rtl' : 'ltr'}>
-            <div className={HOME_SECTION_INNER_CLASS}>
+            <div className={footerInnerClass}>
                 <div className="space-y-8 py-6 lg:grid lg:grid-cols-6 lg:gap-6 lg:space-y-0 lg:py-2">
                     <div className="min-w-0 lg:col-span-2">
                         {footerLogoLoading && !footerLogo.usingBrandMark ? (

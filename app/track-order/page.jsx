@@ -12,6 +12,7 @@ import { isWaslahCourierTerminal } from "@/lib/waslahTracking";
 import { useStorefrontI18n } from "@/lib/useStorefrontI18n";
 import { AedText } from "@/components/CurrencySymbol";
 import { isCustomerPickupOrder } from "@/lib/customerPickup";
+import { getProductThumbnailUrl } from "@/lib/productMedia";
 
 const PICKUP_LOCATION_LINE = "18 Maleha St - Warehouses Land - Industrial Area - Sharjah";
 
@@ -1019,8 +1020,8 @@ function TrackOrderPageInner() {
                     return (
                       <div key={idx} className="flex items-start gap-4 pb-4 border-b border-slate-100 last:border-0">
                         <div className="w-20 h-20 bg-slate-100 rounded-lg overflow-hidden flex-shrink-0">
-                          {product.images?.[0] ? (
-                            <img src={product.images[0]} alt={isArabic ? (product.nameAr || product.name) : product.name} className="w-full h-full object-cover" />
+                          {getProductThumbnailUrl(product, { fallback: '' }) ? (
+                            <img src={getProductThumbnailUrl(product)} alt={isArabic ? (product.nameAr || product.name) : product.name} className="w-full h-full object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs">{copy.noImage}</div>
                           )}

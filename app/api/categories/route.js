@@ -4,10 +4,10 @@ import Category from '@/models/Category';
 import { resolveStorefrontLanguage } from '@/lib/storefrontLanguage';
 import { getCachedData, setCachedData } from '@/lib/cache';
 import { sanitizeCategoryFields, sanitizeCategoryTree } from '@/lib/displayText';
-import { getPublishedCategoryProductCounts } from '@/lib/categoryPageData';
-import { categoryProductCount, omitUnstockedCategories } from '@/lib/categoryProductStats';
+import { getPublishedCategoryAssignments, getPublishedCategoryProductCounts } from '@/lib/categoryPageData';
+import { attachRelatedMenuChildren, categoryProductCount, omitUnstockedCategories, selectRelatedMenuChildren } from '@/lib/categoryProductStats';
 
-const CACHE_KEY = 'public:categories:tree:v14';
+const CACHE_KEY = 'public:categories:tree:v16-related-menu';
 const HIDDEN_STOREFRONT_SLUGS = new Set();
 
 // GET - Fetch all categories (public endpoint)
@@ -28,7 +28,10 @@ export async function GET(req) {
         }
 
         await connectDB();
-        const productCounts = await getPublishedCategoryProductCounts();
+        const [productCounts, categoryAssignments] = await Promise.all([
+            getPublishedCategoryProductCounts(),
+            getPublishedCategoryAssignments(),
+        ]);
 
         const allCategories = await Category.find({ isActive: { $ne: false } })
             .select('name nameAr slug image parentId description descriptionAr legacySourceId level url sortOrder metaTitle metaDescription')
@@ -100,8 +103,10 @@ export async function GET(req) {
             });
         });
 
+        const stockedCategories = omitUnstockedCategories(categoriesWithChildren, productCounts);
+        const relatedChildren = selectRelatedMenuChildren(stockedCategories, categoryAssignments);
         const payload = {
-            categories: sanitizeCategoryTree(omitUnstockedCategories(categoriesWithChildren, productCounts)),
+            categories: sanitizeCategoryTree(attachRelatedMenuChildren(stockedCategories, relatedChildren)),
         };
         setCachedData(cacheKey, payload, 300);
 

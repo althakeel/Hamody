@@ -10,17 +10,17 @@ import {
 import { NextResponse } from "next/server";
 
 function getPublicShippingFallback() {
-  return {
-    enabled: false,
+  const fallback = {
+    enabled: true,
     shippingType: "FLAT_RATE",
-    flatRate: 0,
+    flatRate: 15,
     perItemFee: 0,
     maxItemFee: null,
     weightUnit: "kg",
     baseWeight: 1,
     baseWeightFee: 0,
     additionalWeightFee: 0,
-    freeShippingMin: 100,
+    freeShippingMin: 150,
     enableProductSpecificFreeShipping: false,
     productSpecificFreeShippingMode: "ORDER_LEVEL",
     localDeliveryFee: null,
@@ -44,8 +44,9 @@ function getPublicShippingFallback() {
     expressShippingFee: 0,
     expressEstimatedDays: "1-2",
     stateCharges: [],
-    shippingOptions: resolveShippingOptions(null),
   };
+  fallback.shippingOptions = resolveShippingOptions(fallback);
+  return fallback;
 }
 
 async function resolveShippingStoreContext(request) {
@@ -202,7 +203,7 @@ export async function PUT(request) {
       enabled: Boolean(body.enabled ?? true),
       shippingType: legacyFromOptions.shippingType || body.shippingType || "FLAT_RATE",
       // Flat Rate
-      flatRate: Number(legacyFromOptions.flatRate ?? body.flatRate ?? 5),
+      flatRate: Number(legacyFromOptions.flatRate ?? body.flatRate ?? 15),
       // Per Item
       perItemFee: Number(legacyFromOptions.perItemFee ?? body.perItemFee ?? 2),
       maxItemFee: (legacyFromOptions.maxItemFee ?? body.maxItemFee)
@@ -214,7 +215,7 @@ export async function PUT(request) {
       baseWeightFee: Number(legacyFromOptions.baseWeightFee ?? body.baseWeightFee ?? 5),
       additionalWeightFee: Number(legacyFromOptions.additionalWeightFee ?? body.additionalWeightFee ?? 2),
       // Free Shipping
-      freeShippingMin: Number(body.freeShippingMin ?? 100),
+      freeShippingMin: Number(body.freeShippingMin ?? 150),
       enableProductSpecificFreeShipping: Boolean(body.enableProductSpecificFreeShipping ?? false),
       productSpecificFreeShippingMode:
         body.productSpecificFreeShippingMode === 'MARKED_ITEMS_ONLY'

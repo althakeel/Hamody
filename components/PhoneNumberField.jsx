@@ -75,7 +75,7 @@ export default function PhoneNumberField({
           value={phone || ''}
           onChange={(e) => handlePhoneChange(e.target.value)}
           className={inputClassName}
-          type="text"
+          type="tel"
           inputMode="numeric"
           placeholder={getPhonePlaceholder(resolvedPhoneCode)}
           maxLength={getPhoneMaxLength(resolvedPhoneCode)}

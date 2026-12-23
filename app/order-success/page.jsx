@@ -38,6 +38,7 @@ import {
   HAMODY_CUSTOMER_SUPPORT_TEL,
   formatCustomerSupportPhoneDisplay,
 } from '@/lib/storeContact';
+import { getProductThumbnailUrl } from '@/lib/productMedia';
 
 export default function OrderSuccess() {
   return (
@@ -616,7 +617,7 @@ function OrderSuccessContent() {
                       const p = typeof item.productId === 'object' ? item.productId : null;
                       const key = (p && p._id) || (typeof item.productId === 'string' ? item.productId : idx);
                       const name = p?.name || item.name || 'Product';
-                      const image = Array.isArray(p?.images) && p.images[0] ? p.images[0] : null;
+                      const image = getProductThumbnailUrl(p || item, { fallback: '' }) || null;
                       const displayQty = resolveOrderLineQuantity(item, p);
                       const lineTotal = resolveOrderLineLineTotal(item, p);
 

@@ -10,7 +10,7 @@ import {
   findCategoryForNavItem,
 } from '@/lib/categoryNavigation'
 import ShowcaseLargeBannerSlider from './ShowcaseLargeBannerSlider'
-import { HOME_SECTION_CLASS } from '@/lib/storefrontCarousel'
+import { HOME_BANNER_COLUMN_CLASS, HOME_SECTION_CLASS } from '@/lib/storefrontCarousel'
 import { getLargeBannerSlides, isFullWidthBannerActive, normalizeFullWidthBannerHeight, normalizeLowerFullWidthBannerHeight, normalizeLowerFullWidthBannerRadius, normalizeLowerFullWidthBannerBorderWidth, normalizeLowerFullWidthBannerBorderColor, normalizeFullWidthBannerGap, normalizeFullWidthBannerTopSpace } from '@/lib/shopShowcaseLargeBanners'
 import { cleanDisplayText } from '@/lib/displayText'
 import { getProductPath } from '@/lib/productUrl'
@@ -192,7 +192,7 @@ function isIconImageUrl(value) {
 
 function ShopShowcaseSkeleton() {
   return (
-    <section className={`${HOME_SECTION_CLASS} max-w-[1400px] mx-auto px-0 sm:px-6`} aria-label="Loading shop showcase">
+    <section className={`${HOME_SECTION_CLASS} ${HOME_BANNER_COLUMN_CLASS}`} aria-label="Loading shop showcase">
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[224px_minmax(0,1fr)] lg:items-stretch">
         <div className="relative hidden h-full min-h-0 lg:col-start-1 lg:row-start-1 lg:block">
           <aside className="absolute inset-0 flex min-h-0 flex-col overflow-hidden rounded-none border border-slate-200 bg-white shadow-sm">
@@ -828,10 +828,8 @@ export default function ShopShowcaseSection({
           ) : null}
           {lowerFullWidthBanner ? (
             <div
-              className="mx-auto w-full overflow-hidden px-4 sm:px-6"
+              className={`${HOME_BANNER_COLUMN_CLASS} overflow-hidden`}
               style={{
-                width: '100%',
-                maxWidth: 1400,
                 height: lowerFullWidthHeight,
                 minHeight: lowerFullWidthHeight,
                 marginTop: fullWidthGap,
@@ -847,7 +845,7 @@ export default function ShopShowcaseSection({
           ) : null}
         </div>
       ) : null}
-      <section className="max-w-[1400px] mx-auto px-4 sm:px-6">
+      <section className={HOME_BANNER_COLUMN_CLASS}>
       <div className={`grid grid-cols-1 gap-3 overflow-visible lg:items-stretch ${hideCategorySidebar ? '' : 'lg:grid-cols-[224px_minmax(0,1fr)]'}`}>
         {hideCategorySidebar ? null : (
         <div className={`relative z-30 hidden lg:col-start-1 lg:row-start-1 lg:block ${bannerBlocks.length ? 'h-full min-h-0' : ''}`}>

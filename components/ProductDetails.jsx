@@ -518,7 +518,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
   const [timeNow, setTimeNow] = useState(() => new Date());
   const [cartUiReady, setCartUiReady] = useState(false);
   const [shippingPreview, setShippingPreview] = useState({
-    freeShippingMin: 100,
+    freeShippingMin: 150,
     flatRate: 15,
   });
   const mediaGallery = useMemo(() => buildProductMediaGallery(product?.images), [product?.images]);
@@ -746,8 +746,10 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
   const deliveryWindow = useMemo(() => {
     const isFastDelivery = Boolean(product?.fastDelivery);
-    const baseMinDays = isFastDelivery ? 1 : 3;
-    const baseMaxDays = isFastDelivery ? 1 : 7;
+    const configuredMin = Math.max(1, Number(productPageInfo.deliveryMinDays) || 2);
+    const configuredMax = Math.max(configuredMin, Number(productPageInfo.deliveryMaxDays) || configuredMin);
+    const baseMinDays = isFastDelivery ? 1 : configuredMin;
+    const baseMaxDays = isFastDelivery ? 1 : configuredMax;
 
     const today = new Date(timeNow);
     today.setHours(0, 0, 0, 0);
@@ -782,13 +784,23 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
       baseMaxDays,
       isFastDelivery,
     };
-  }, [product?.fastDelivery, timeNow, language, market.code]);
+  }, [product?.fastDelivery, timeNow, language, market.code, productPageInfo.deliveryMinDays, productPageInfo.deliveryMaxDays]);
 
   const deliverySummary = useMemo(() => {
     const { minDays, maxDays, rangeText } = deliveryWindow;
     // Only claim free shipping when the product itself is marked eligible
     // (order-threshold free shipping is shown separately in the fee row).
     const qualifiesForFreeDelivery = Boolean(product?.freeShippingEligible);
+    const deliveryPrefix = String(
+      isArabic
+        ? t('product.freeDelivery')
+        : (productPageInfo.deliveryPrefix || t('product.freeDelivery')),
+    ).trim();
+    const deliverySuffix = String(
+      isArabic
+        ? t('product.firstOrderDelivery')
+        : (productPageInfo.deliverySuffix || t('product.firstOrderDelivery')),
+    ).trim();
 
     if (deliveryWindow.isFastDelivery) {
       return {
@@ -806,8 +818,8 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
       return {
         primary: qualifiesForFreeDelivery
           ? 'شحن مجاني'
-          : `توصيل تقديري بحلول ${rangeText}`,
-        secondary: `اطلب الآن — ${daysText} (تقديري)`,
+          : `${deliveryPrefix} ${rangeText}`.trim(),
+        secondary: deliverySuffix || `اطلب الآن — ${daysText} (تقديري)`,
       };
     }
 
@@ -818,10 +830,10 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     return {
       primary: qualifiesForFreeDelivery
         ? 'Free shipping'
-        : `Estimated delivery by ${rangeText}`,
-      secondary: `Order now — get it ${daysText} (estimate)`,
+        : `${deliveryPrefix} ${rangeText}`.trim(),
+      secondary: deliverySuffix || `Order now — get it ${daysText} (estimate)`,
     };
-  }, [deliveryWindow, isArabic, product?.freeShippingEligible, t]);
+  }, [deliveryWindow, isArabic, product?.freeShippingEligible, productPageInfo.deliveryPrefix, productPageInfo.deliverySuffix, t]);
 
   const buyboxCopy = useMemo(() => {
     if (isArabic) {

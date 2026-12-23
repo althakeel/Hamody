@@ -53,6 +53,7 @@ import { GTM_EVENTS, gtmDedupeKey } from '@/lib/gtmEvents';
 import { getCartEntryProductId, getCartEntryQuantity, isFreeGiftEntry } from "@/lib/freeGiftUtils";
 import { computeCouponDiscount } from "@/lib/couponDiscount";
 import { getCartProductIdsNeedingVariants, mergeFetchedProducts } from '@/lib/cartProductFetch';
+import { getProductThumbnailUrl } from '@/lib/productMedia';
 import { resolveCartLinePricing, resolveMatrixCartMaxPacks, isBulkBundleProduct, isMatrixStyleProduct, findBulkBundleVariant, getBulkBundleTiers } from "@/lib/bulkBundleCart";
 import { decrementCartItem, incrementCartItem } from "@/lib/bundleCartActions";
 import { HAMODY_LOGO_PATH } from "@/lib/brandLogo";
@@ -915,12 +916,20 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   const isTamaraOverLimit = isPaymentMethodOverLimit(shippingSetting, 'tamara', totalAfterWallet);
   const showCardPayment = isCardEnabled && !isCardOverLimit;
   const showVaultsPayPayment = isVaultsPayEnabled && !isVaultsPayOverLimit;
+  const showVaultsPayCardPayment = showVaultsPayPayment && !showCardPayment;
   const showVaultsPayGooglePay = showVaultsPayPayment && isPaymentMethodEnabled(shippingSetting, 'googlepay');
   const showVaultsPayApplePay = showVaultsPayPayment && isPaymentMethodEnabled(shippingSetting, 'applepay');
   const showTabbyPayment = isTabbyEnabled && !isTabbyOverLimit;
   const showTamaraPayment = isTamaraEnabled && !isTamaraOverLimit;
   const showCodPayment = !hasPersonalizedOfferItem && isPaymentMethodEnabled(shippingSetting, 'cod');
-  const paymentChoiceClass = 'flex cursor-pointer items-center gap-3 rounded-xl border border-[#E7D7B8] bg-white px-3 py-2.5 transition-colors has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#FBF6EA]';
+  const paymentChoiceClass = 'flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-[#E7D7B8] bg-white px-3 py-2.5 transition-colors has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#FBF6EA]';
+  const checkoutThumbFallback = '/logo/hamody-lockup.png';
+  const checkoutThumbSrc = (item) => getProductThumbnailUrl(item, { fallback: checkoutThumbFallback }) || checkoutThumbFallback;
+  const handleCheckoutThumbError = (event) => {
+    if (event.currentTarget.dataset.fallbackApplied === 'true') return;
+    event.currentTarget.dataset.fallbackApplied = 'true';
+    event.currentTarget.src = checkoutThumbFallback;
+  };
   const paymentRadioClass = 'h-5 w-5 shrink-0 accent-[#05090D]';
   const isPaymentMissing = needsPaymentSelection && !form.payment;
   const isPlaceOrderDisabled = placingOrder || payingNow;
@@ -1048,7 +1057,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     if (!form.payment || form.payment === 'wallet') return;
     const paymentUnavailable =
       (form.payment === 'card' && (!isCardEnabled || isCardOverLimit))
-      || (form.payment === 'vaultspay' && !showVaultsPayPayment)
+      || (form.payment === 'vaultspay' && !showVaultsPayCardPayment)
       || (form.payment === 'googlepay' && !showVaultsPayGooglePay)
       || (form.payment === 'applepay' && !showVaultsPayApplePay)
       || (form.payment === 'tabby' && (!isTabbyEnabled || isTabbyOverLimit))
@@ -1062,6 +1071,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     isCardEnabled,
     isVaultsPayEnabled,
     showVaultsPayPayment,
+    showVaultsPayCardPayment,
     showVaultsPayGooglePay,
     showVaultsPayApplePay,
     isTabbyEnabled,
@@ -1346,6 +1356,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       'Email address': t('checkout.emailAddress'),
       'Valid email address': t('checkout.emailAddress'),
       'Phone number': t('checkout.phoneNumber'),
+      'Valid phone number': t('checkout.phoneNumber'),
       'Street address': t('checkout.street'),
       'Building / villa number': t('checkout.buildingVilla'),
       'Street name': t('checkout.streetName'),
@@ -2654,9 +2665,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
   const renderCheckoutOrderItem = (item) => (
     <div key={item._cartKey || item._id} className="flex items-center gap-2 rounded-lg border border-[#E2E7E8] bg-[#F8FAFA] px-2 py-2">
-      <img src={item.image || item.images?.[0] || '/placeholder.png'} alt={item.name} className="h-11 w-11 shrink-0 rounded-md border border-[#E2E7E8] object-cover" />
+      <img src={checkoutThumbSrc(item)} alt={item.name} onError={handleCheckoutThumbError} className="h-11 w-11 shrink-0 rounded-md border border-[#E2E7E8] bg-[#F8FAFA] object-cover" />
       <div className="flex-1 min-w-0">
-        <div className="truncate text-sm font-semibold text-[#05090D]">{item.name}</div>
+        <div className="line-clamp-2 text-sm font-semibold leading-snug text-[#05090D]">{item.name}</div>
         <div className="text-xs text-[#5E6870] truncate">
           {getProductSubtitle(item, {
             variantOptions: item.variantOptions || item._variantOptions,
@@ -2742,19 +2753,19 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
   return (
     <>
-      <div className="bg-[#FBF7F0] pb-24 pt-4 md:pb-12 md:pt-8">
-      <div className="mx-auto w-full max-w-[1080px] px-4 sm:px-6" dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className="overflow-x-clip bg-[#FBF7F0] pb-28 pt-4 md:pb-12 md:pt-8">
+      <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6" dir={isArabic ? 'rtl' : 'ltr'}>
         <HeritageCartBanner title={t('checkout.pageTitle')} />
         {activeCheckoutAlert ? (
           <div className="mb-4">
             <CheckoutAlertBanner alert={activeCheckoutAlert} />
           </div>
         ) : null}
-      <div className="rounded-[28px] border border-[#F0E4D2] bg-white p-4 shadow-[0_16px_40px_rgba(120,90,40,0.06)] sm:p-6 lg:p-8">
-      <div className="grid w-full grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="rounded-[20px] border border-[#F0E4D2] bg-white p-3 shadow-[0_16px_40px_rgba(120,90,40,0.06)] sm:rounded-[28px] sm:p-6 lg:p-8">
+      <div className="grid w-full grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(260px,320px)] md:gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)] lg:gap-8">
         <div className="min-w-0">
             {/* Shipping Details Section */}
-            <form id="checkout-form" onSubmit={handleSubmit} className="flex flex-col gap-6">
+            <form id="checkout-form" onSubmit={handleSubmit} noValidate className="flex flex-col gap-6">
               {formError && !isRateLimitError && (
                 <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-start gap-3">
                   <svg className="w-5 h-5 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -2834,11 +2845,11 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           <svg className="h-5 w-5 shrink-0 text-[#05090D]" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                           </svg>
-                          <span className="min-w-0 flex-1 overflow-hidden">
-                            <span className="block truncate text-sm font-semibold text-gray-900">
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words text-sm font-semibold text-gray-900">
                               {t('checkout.deliverTo')} {selectedAddress.name || 'Home'}
                             </span>
-                            <span className="mt-0.5 block truncate text-xs leading-4 text-gray-500">
+                            <span className="mt-0.5 block break-words text-xs leading-4 text-gray-500">
                               {addressParts.join(' – ')}
                             </span>
                           </span>
@@ -2889,7 +2900,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                 
                 {/* Phone Number Section - Show for logged-in users if missing from address */}
                 {shouldShowPhoneRequired && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mt-3">
+                  <div id="guest-phone" className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mt-3">
                     <div className="flex items-start gap-2 mb-3">
                       <svg className="w-5 h-5 text-yellow-600 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
@@ -2947,6 +2958,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           placeholder="Enter your name"
                           value={form.name || ''}
                           onChange={handleChange}
+                          autoComplete="name"
                           required
                         />
                         {fieldRequiredHint('guest-name')}
@@ -2962,6 +2974,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           placeholder={t('checkout.emailAddress')}
                           value={form.email || ''}
                           onChange={handleChange}
+                          autoComplete="email"
                         />
                         {fieldRequiredHint('guest-email')}
                       </div>
@@ -2969,6 +2982,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
                     <div id="guest-phone" className="min-w-0">
                       <PhoneNumberField
+                        id="guest-phone-input"
                         label={t('checkout.phoneNumber')}
                         phone={form.phone}
                         phoneCode={form.phoneCode}
@@ -3341,22 +3355,22 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                     onChange={handleChange}
                     className={paymentRadioClass}
                   />
-                  <div className="flex-1 flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <svg className="h-5 w-5 shrink-0 text-blue-600" fill="currentColor" viewBox="0 0 20 20">
                         <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/>
                         <path fillRule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clipRule="evenodd"/>
                       </svg>
-                      <div>
-                        <span className="text-sm font-semibold text-gray-900 md:text-base">{t('checkout.creditDebitCard')}</span>
+                      <div className="min-w-0">
+                        <span className="block text-sm font-semibold text-gray-900 md:text-base">{t('checkout.creditDebitCard')}</span>
                         <div className="text-[11px] leading-4 text-gray-600 md:text-xs">{t('checkout.cardSubtitle')}</div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
                       <Image src={VisaLogo} alt="Visa" width={36} height={24} className="h-5 w-auto object-contain rounded-sm bg-black"/>
                       <Image src={MastercardLogo} alt="Mastercard" width={36} height={24} className="h-5 w-auto object-contain"/>
                       <Image src={AmexLogo} alt="American Express" width={36} height={24} className="h-5 w-auto object-contain"/>
-                      <Image src={GooglePayLogo} alt="Google Pay" width={40} height={24} className="h-5 w-auto object-contain rounded-sm bg-black"/>
+                      <Image src={GooglePayLogo} alt="Google Pay" width={40} height={24} className="hidden h-5 w-auto object-contain rounded-sm bg-black sm:block"/>
                     </div>
                   </div>
                 </label>
@@ -3364,6 +3378,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
                 {showVaultsPayPayment ? (
                 <>
+                {showVaultsPayCardPayment ? (
                 <label className={paymentChoiceClass}>
                   <input
                     type="radio"
@@ -3382,6 +3397,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                     <Image src={MastercardLogo} alt="Mastercard" width={52} height={32} className="h-6 w-auto object-contain md:h-7" />
                   </div>
                 </label>
+                ) : null}
                 {showVaultsPayGooglePay ? (
                 <label className={paymentChoiceClass}>
                   <input
@@ -3579,7 +3595,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
             </form>
         </div>
         {/* Right column: discount input, order summary and place order button */}
-        <aside className="h-fit rounded-2xl border border-[#F0E4D2] bg-white p-4 shadow-[0_8px_24px_rgba(120,90,40,0.06)] lg:sticky lg:top-24">
+        <aside className="h-fit min-w-0 rounded-2xl border border-[#F0E4D2] bg-white p-3 shadow-[0_8px_24px_rgba(120,90,40,0.06)] sm:p-4 md:sticky md:top-24">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-[#1B2430]">{t('checkout.orderSummary')}</h2>
             <Link href="/cart" className="text-sm font-semibold text-[#A67C2D] underline">Edit cart</Link>
@@ -3587,9 +3603,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           <div className="mb-4 space-y-3">
             {cartArray.slice(0, 3).map((item) => (
               <div key={item._cartKey || item._id} className="flex min-w-0 items-center gap-3">
-                <img src={item.image || item.images?.[0] || '/placeholder.png'} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
-                <div className="min-w-0 flex-1 overflow-hidden">
-                  <p className="truncate text-sm font-semibold text-[#05090D]">{item.name}</p>
+                <img src={checkoutThumbSrc(item)} alt="" onError={handleCheckoutThumbError} className="h-12 w-12 shrink-0 rounded-lg bg-[#F8FAFA] object-cover sm:h-14 sm:w-14" />
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-2 text-sm font-semibold leading-snug text-[#05090D]">{item.name}</p>
                   <p className="text-xs text-[#5E6870]">Qty {item._displayQuantity ?? item.quantity}</p>
                 </div>
                 <p className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#05090D]">{item._isFreeGift ? 'FREE' : formatMoney(item._lineTotal ?? item._cartPrice ?? item.price ?? 0)}</p>

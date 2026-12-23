@@ -4,8 +4,19 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
-const LOGO_SIZE = 80;
+const LOGO_SIZE = 96;
 const LOGO_GAP = 24;
+const LOGO_PAD = 14;
+const PHONE_LOGO_SIZE = 64;
+const PHONE_LOGO_GAP = 14;
+const PHONE_LOGO_PAD = 10;
+const LOOP_SPEED_PX_PER_SEC = 42;
+
+function brandMetrics(phone) {
+  return phone
+    ? { size: PHONE_LOGO_SIZE, gap: PHONE_LOGO_GAP, pad: PHONE_LOGO_PAD }
+    : { size: LOGO_SIZE, gap: LOGO_GAP, pad: LOGO_PAD };
+}
 
 function sharpLogoSrc(src) {
   const value = String(src || '').trim();
@@ -16,16 +27,13 @@ function sharpLogoSrc(src) {
 function BrandLogo({ src, onEmpty }) {
   return (
     <span
-      className="flex shrink-0 items-center justify-center"
-      style={{ width: LOGO_SIZE, height: LOGO_SIZE }}
+      className="hamody-brand-logo flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E2E7E8] bg-white"
     >
       <img
         src={sharpLogoSrc(src)}
         alt=""
-        width={LOGO_SIZE}
-        height={LOGO_SIZE}
         draggable={false}
-        className="h-full w-full object-contain"
+        className="h-full w-full object-contain object-center"
         onError={() => onEmpty?.()}
       />
     </span>
@@ -36,10 +44,13 @@ export default function CategoryInterestSection() {
   const { t, language, isArabic } = useStorefrontI18n();
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
+  const offsetRef = useRef(0);
   const [brands, setBrands] = useState([]);
   const [ready, setReady] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(0);
+  const [phoneLogos, setPhoneLogos] = useState(false);
   const [emptyIds, setEmptyIds] = useState([]);
+  const { size: logoSize, gap: logoGap } = brandMetrics(phoneLogos);
 
   useEffect(() => {
     let active = true;
@@ -81,6 +92,14 @@ export default function CategoryInterestSection() {
   );
 
   useLayoutEffect(() => {
+    const media = window.matchMedia('(max-width: 639px)');
+    const updatePhone = () => setPhoneLogos(media.matches);
+    updatePhone();
+    media.addEventListener('change', updatePhone);
+    return () => media.removeEventListener('change', updatePhone);
+  }, []);
+
+  useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (!viewport) return undefined;
     const update = () => setViewportWidth(viewport.clientWidth);
@@ -92,48 +111,61 @@ export default function CategoryInterestSection() {
 
   const sequence = useMemo(() => {
     if (!visibleCards.length) return [];
-    const slot = LOGO_SIZE + LOGO_GAP;
+    const slot = logoSize + logoGap;
     const repeats = Math.max(1, Math.ceil(Math.max(viewportWidth, slot) / (visibleCards.length * slot)));
     return Array.from({ length: repeats }, () => visibleCards).flat();
-  }, [visibleCards, viewportWidth]);
+  }, [visibleCards, viewportWidth, logoSize, logoGap]);
 
-  const marqueeDuration = `${Math.max(28, sequence.length * 2.4)}s`;
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track || !ready || sequence.length === 0) return undefined;
+
+    let frameId = 0;
+    let lastTime = performance.now();
+    offsetRef.current = 0;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const tick = (now) => {
+      const copy = track.children[0];
+      const loopWidth = copy ? copy.getBoundingClientRect().width : 0;
+      const delta = Math.min(64, now - lastTime) / 1000;
+      lastTime = now;
+
+      if (loopWidth > 8 && !reduceMotion) {
+        offsetRef.current = (offsetRef.current + LOOP_SPEED_PX_PER_SEC * delta) % loopWidth;
+        const x = isArabic ? offsetRef.current : -offsetRef.current;
+        track.style.transform = `translate3d(${x}px, 0, 0)`;
+      }
+
+      if (!reduceMotion) frameId = window.requestAnimationFrame(tick);
+    };
+
+    if (reduceMotion) {
+      track.style.transform = 'translate3d(0, 0, 0)';
+    } else {
+      frameId = window.requestAnimationFrame(tick);
+    }
+    return () => window.cancelAnimationFrame(frameId);
+  }, [ready, sequence, isArabic]);
 
   if (ready && visibleCards.length === 0 && emptyIds.length >= cards.length) return null;
 
   return (
     <section className="w-full min-w-0 overflow-x-clip" aria-label={t('topBrands.title')}>
       <div className="hamody-brand-carousel min-w-0">
-        <style>{`
-          @keyframes hamody-brand-marquee {
-            from { transform: translateX(0); }
-            to { transform: translateX(-50%); }
-          }
-          .hamody-brand-marquee {
-            animation: hamody-brand-marquee var(--brand-marquee-duration, 42s) linear infinite;
-          }
-          .hamody-brand-marquee-rtl {
-            animation: hamody-brand-marquee var(--brand-marquee-duration, 42s) linear infinite reverse;
-          }
-          .hamody-brand-marquee:hover,
-          .hamody-brand-marquee-rtl:hover {
-            animation-play-state: paused;
-          }
-          @media (prefers-reduced-motion: reduce) {
-            .hamody-brand-marquee,
-            .hamody-brand-marquee-rtl { animation: none; }
-          }
-        `}</style>
         <div ref={viewportRef} className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-y-0 start-0 z-10 w-12 bg-gradient-to-r from-white to-transparent rtl:bg-gradient-to-l sm:w-16" />
           <div className="pointer-events-none absolute inset-y-0 end-0 z-10 w-12 bg-gradient-to-l from-white to-transparent rtl:bg-gradient-to-r sm:w-16" />
           <div
             ref={trackRef}
-            className={`flex w-max items-center ${isArabic ? 'hamody-brand-marquee-rtl' : 'hamody-brand-marquee'}`}
-            style={{ '--brand-marquee-duration': marqueeDuration }}
+            className="flex w-max items-center will-change-transform"
           >
             {(ready ? [0, 1] : [0]).map((copy) => (
-              <div key={copy} className="flex shrink-0 items-center gap-6 pe-6" dir={isArabic ? 'rtl' : 'ltr'}>
+              <div
+                key={copy}
+                className="flex shrink-0 items-center gap-3.5 pe-3.5 sm:gap-6 sm:pe-6"
+                dir={isArabic ? 'rtl' : 'ltr'}
+              >
                 {(ready ? sequence : Array.from({ length: 8 }, (_, item) => ({ id: `skeleton-${item}` }))).map((card, index) => (
                   ready ? (
                     <Link
@@ -154,7 +186,7 @@ export default function CategoryInterestSection() {
                   ) : (
                     <div
                       key={card.id}
-                      className="h-20 w-20 shrink-0 animate-pulse bg-slate-100"
+                      className="hamody-brand-logo shrink-0 animate-pulse rounded-full bg-slate-100"
                     />
                   )
                 ))}

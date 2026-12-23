@@ -36,7 +36,7 @@ export async function PUT(request) {
             .map((id) => String(id || '').trim())
             .filter(Boolean);
 
-        // Products under AED 100 follow the seller's list. Products at AED 100 or more stay free.
+        // Products under AED 150 follow the seller's list. Products at AED 150 or more stay free.
         await Product.updateMany(
             { storeId: String(storeId), price: { $lt: FREE_DELIVERY_THRESHOLD_AED } },
             { $set: { freeShippingEligible: false } }

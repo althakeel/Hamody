@@ -42,7 +42,7 @@ function mapSettingToForm(setting) {
     shippingOptions: shippingOptions.length
       ? shippingOptions
       : [createEmptyShippingOption({ isDefault: true })],
-    freeShippingMin: parseSettingNumber(setting.freeShippingMin, 100),
+    freeShippingMin: parseSettingNumber(setting.freeShippingMin, 150),
     enableProductSpecificFreeShipping: Boolean(setting.enableProductSpecificFreeShipping),
     localDeliveryFee: setting.localDeliveryFee != null && setting.localDeliveryFee !== ''
       ? parseSettingNumber(setting.localDeliveryFee, '')

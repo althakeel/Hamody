@@ -17,7 +17,7 @@ const PAGE_COPY = {
     title: 'Shipping & Delivery Policy',
     intro:
       `This is the single shipping and delivery policy for orders placed on hamody.com by ${TRADING_AS}. It covers processing cut-offs, delivery estimates, fees, delivery attempts, and remote-area rules inside the United Arab Emirates.`,
-        lastUpdated: 'Last updated: 10 September 2026',
+        lastUpdated: 'Last updated: 23 December 2026',
     sections: [
       {
         title: '1. Where we deliver',
@@ -101,7 +101,7 @@ const PAGE_COPY = {
     title: 'سياسة الشحن والتوصيل',
     intro:
       `هذه هي سياسة الشحن والتوصيل الموحدة لطلبات hamody.com من ${HAMODY_LEGAL_NAME_AR} (${HAMODY_LEGAL_NAME}). تشمل حد القطع للمعالجة، ومدد التوصيل، والرسوم، ومحاولات التسليم، وقواعد المناطق النائية داخل دولة الإمارات العربية المتحدة.`,
-    lastUpdated: 'آخر تحديث: 10 سبتمبر 2026',
+    lastUpdated: 'آخر تحديث: 23 ديسمبر 2026',
     sections: [
       {
         title: '1. نطاق التوصيل',
@@ -137,7 +137,7 @@ const PAGE_COPY = {
         title: '5. رسوم الشحن',
         paragraphs: [
           'تظهر جميع رسوم الشحن المطبقة على طلبك عند الدفع قبل السداد. قد تشمل رسومًا عادية أو سريعة، ورسوم الدفع عند الاستلام، ورسومًا حسب الوزن أو الموقع.',
-          'التوصيل العادي مجاني للطلبات التي يبلغ مجموع بضاعتها المؤهلة 100 درهم أو أكثر. تظهر أي استثناءات أو رسوم توصيل سريع أو رسوم مناطق نائية أو رسوم الدفع عند الاستلام عند الدفع قبل أن يقدّم العميل الطلب.',
+          'التوصيل العادي مجاني للطلبات التي يبلغ مجموع بضاعتها المؤهلة 150 درهم أو أكثر. الطلبات الأقل من 150 درهم عليها رسوم توصيل عادي 15 درهم. تظهر أي استثناءات أو رسوم توصيل سريع أو رسوم مناطق نائية أو رسوم الدفع عند الاستلام عند الدفع قبل أن يقدّم العميل الطلب.',
           'الشحن المجاني ينطبق فقط عندما يظهر ذلك عند الدفع. لا تُضاف رسوم لاحقًا إذا لم تظهر عند الدفع، باستثناء إعادة محاولة التسليم بعد الفشل كما هو موضح أدناه.',
         ],
       },

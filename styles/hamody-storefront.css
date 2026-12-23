@@ -357,11 +357,6 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
   }
 }
 
-.hm-col__inner {
-  padding-top: 28px;
-  padding-bottom: 32px;
-}
-
 .hm-col__head {
   display: flex;
   align-items: flex-end;
@@ -468,11 +463,6 @@ html:not(:has([data-store-language-scope])) :is(
   background: transparent;
 }
 
-.hm-promo-cards__inner {
-  padding-top: 28px;
-  padding-bottom: 32px;
-}
-
 .hm-promo-cards__title {
   margin-bottom: 16px;
   color: #000000;
@@ -524,6 +514,10 @@ html:not(:has([data-store-language-scope])) :is(
 
 .hm-promo-cards.is-armed .hm-promo-cards__image {
   transform: scale(1.18);
+}
+
+.hm-promo-cards.is-in .hm-promo-cards__image {
+  transform: scale(1.02) translate3d(calc(var(--mx, 0) * -12px), calc(var(--my, 0) * -12px), 0);
 }
 
 .hm-promo-cards__frame {
@@ -580,11 +574,6 @@ html:not(:has([data-store-language-scope])) :is(
 .hm-arrivals {
   --hm-arrivals-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   background: transparent;
-}
-
-.hm-arrivals__inner {
-  padding-top: 28px;
-  padding-bottom: 32px;
 }
 
 .hm-arrivals__head {

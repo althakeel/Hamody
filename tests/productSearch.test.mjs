@@ -110,6 +110,30 @@ test('air mattress keeps the product that has both words', () => {
   );
 });
 
+test('bakhoor burner search matches bakhour and bukhoor titles', () => {
+  assert.equal(
+    productTitleMatchesKeyword({ name: 'Green Lion DIWAN Bakhour Burner' }, 'Bakhoor Burner'),
+    true,
+  );
+  assert.equal(
+    productTitleMatchesKeyword({ name: 'Portable Electronic Oud Bukhoor Burner BK-18' }, 'Bakhoor Burner'),
+    true,
+  );
+  assert.equal(
+    productTitleMatchesKeyword({ name: 'Mini Portable Electric Bakhoor Burner' }, 'bakhour burner'),
+    true,
+  );
+  assert.equal(
+    productTitleMatchesKeyword({ name: 'Green Lion Dune Mini Incense Burner' }, 'Bakhoor Burner'),
+    false,
+  );
+
+  const filter = buildProductBrowseSearchFilter('Bakhoor Burner');
+  const bakhoorClause = filter.$and[0].$or[0].name;
+  assert.match(String(bakhoorClause), /bakhour/);
+  assert.match(String(bakhoorClause), /bukhoor/);
+});
+
 test('short category searches match name, word, tags, and categories', () => {
   assert.equal(isBrowseStyleSearch('car accessories'), true);
   assert.equal(isBrowseStyleSearch('computer accessories'), true);

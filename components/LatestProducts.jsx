@@ -5,7 +5,7 @@ import Link from 'next/link'
 import axios from 'axios'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import ProductCard from '@/components/ProductCard'
-import { HOME_SECTION_CLASS, HOME_SECTION_TITLE_CLASS } from '@/lib/storefrontCarousel'
+import { HOME_BANNER_COLUMN_CLASS, HOME_SECTION_CLASS, HOME_SECTION_TITLE_CLASS } from '@/lib/storefrontCarousel'
 import { HomeProductCardSkeleton } from '@/components/home/HomeSectionSkeletons'
 import { localizeField } from '@/lib/storefrontLanguage'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
@@ -54,7 +54,7 @@ function ArrowButton({ label, disabled, onClick, children }) {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-10 w-10 items-center justify-center border border-[#D9CDBF] bg-white text-[#1C1714] transition hover:border-[#1C1714] disabled:cursor-default disabled:opacity-35"
+      className="flex h-8 w-8 items-center justify-center border border-[#D9CDBF] bg-white text-[#1C1714] transition hover:border-[#1C1714] disabled:cursor-default disabled:opacity-35"
     >
       {children}
     </button>
@@ -78,10 +78,7 @@ const BestSelling = ({
     sectionDescriptionAr,
   })
   const [featuredProducts, setFeaturedProducts] = useState(hasInitialProducts ? initialProducts : [])
-  const [newArrivalProducts, setNewArrivalProducts] = useState([])
-  const [activeTab, setActiveTab] = useState('best-sellers')
   const [isLoading, setIsLoading] = useState(!hasInitialProducts)
-  const [arrivalsLoading, setArrivalsLoading] = useState(true)
   const [error, setError] = useState(null)
   const [layoutSettings, setLayoutSettings] = useState(() => {
     const homeMenu = initialLayout || {}
@@ -212,34 +209,6 @@ const BestSelling = ({
       }
     }, [])
 
-  const fetchNewArrivals = useCallback(async () => {
-    try {
-      setArrivalsLoading(true)
-      const { data } = await axios.get('/api/products', {
-        params: {
-          paginated: 'true',
-          page: 1,
-          limit: RAIL_PRODUCT_LIMIT,
-          sortBy: 'newest',
-          inStockOnly: 'true',
-        },
-        timeout: 15000,
-      })
-      const products = filterStorefrontInStockProducts(
-        (Array.isArray(data?.products) ? data.products : [])
-          .filter((product) => product?.published !== false)
-      )
-      setNewArrivalProducts(products)
-    } catch (err) {
-      if (process.env.NODE_ENV !== 'production') {
-        console.warn('Failed to load new arrivals', err)
-      }
-      setNewArrivalProducts([])
-    } finally {
-      setArrivalsLoading(false)
-    }
-  }, [])
-
   useEffect(() => {
     return () => {
       fetchControllerRef.current?.abort()
@@ -249,8 +218,7 @@ const BestSelling = ({
 
   useEffect(() => {
     fetchFeaturedAndSectionText()
-    fetchNewArrivals()
-  }, [fetchFeaturedAndSectionText, fetchNewArrivals])
+  }, [fetchFeaturedAndSectionText])
 
   useEffect(() => {
     if (typeof window === 'undefined') return
@@ -296,13 +264,13 @@ const BestSelling = ({
     }
   }, [fetchFeaturedAndSectionText])
 
-  const visibleProducts = activeTab === 'new-arrivals' ? newArrivalProducts : featuredProducts
-  const railLoading = activeTab === 'new-arrivals' ? arrivalsLoading && newArrivalProducts.length === 0 : isLoading && featuredProducts.length === 0
+  const visibleProducts = featuredProducts
+  const railLoading = isLoading && featuredProducts.length === 0
   const desktopColumns = clampFeaturedColumns(layoutSettings.itemsPerRow)
   const cardClassName = featuredRailCardClass(desktopColumns)
   const displayTitle = localizeField(sectionCopy, 'sectionTitle', language)
   const displayDescription = localizeField(sectionCopy, 'sectionDescription', language)
-  const viewAllHref = activeTab === 'new-arrivals' ? '/new-arrivals' : '/best-sellers'
+  const viewAllHref = '/best-sellers'
   const PrevIcon = isArabic ? ChevronRight : ChevronLeft
   const NextIcon = isArabic ? ChevronLeft : ChevronRight
 
@@ -394,7 +362,7 @@ const BestSelling = ({
       window.removeEventListener('resize', updateArrowState)
       stopGlide()
     }
-  }, [stopGlide, updateArrowState, visibleProducts.length, desktopColumns, activeTab])
+  }, [stopGlide, updateArrowState, visibleProducts.length, desktopColumns])
 
   const scrollByCard = (direction) => {
     if (glideRafRef.current) return
@@ -480,12 +448,12 @@ const BestSelling = ({
     event.stopPropagation()
   }
 
-  if (!isLoading && !arrivalsLoading && !error && featuredProducts.length === 0 && newArrivalProducts.length === 0) {
+  if (!isLoading && !error && featuredProducts.length === 0) {
     return null
   }
 
   return (
-    <section aria-label={displayTitle || 'Featured products'} className={`${HOME_SECTION_CLASS} relative z-10 mx-auto w-full max-w-[1400px] px-4 sm:px-6`}>
+    <section aria-label={displayTitle || 'Featured products'} className={`${HOME_SECTION_CLASS} ${HOME_BANNER_COLUMN_CLASS} relative z-10`}>
       <div className="mb-5 flex flex-col gap-4 lg:mb-6 lg:flex-row lg:items-end lg:justify-between">
         {displayTitle || displayDescription ? (
           <div className="min-w-0">
@@ -497,56 +465,33 @@ const BestSelling = ({
         ) : (
           <span />
         )}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <div className="flex items-center gap-[30px]" role="tablist" aria-label={isArabic ? 'أقسام المنتجات' : 'Product collections'}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'best-sellers'}
-              onClick={() => setActiveTab('best-sellers')}
-              className={`border-b py-1.5 text-[12px] font-medium uppercase ${
-                activeTab === 'best-sellers'
-                  ? 'border-[#B8975A] text-[#1C1714]'
-                  : 'border-transparent text-[#A79C92]'
-              }`}
+        <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-3 lg:w-auto lg:justify-end">
+          <span className="border-b border-[#B8975A] py-1.5 text-[12px] font-medium uppercase text-[#1C1714]">
+            {t('footer.bestSellers')}
+          </span>
+          <div className="ms-auto flex shrink-0 items-center gap-3">
+            <Link
+              href={viewAllHref}
+              className="inline-flex h-8 items-center text-[11px] font-medium uppercase tracking-[0.08em] text-[#1C1714] transition hover:opacity-70"
             >
-              {t('footer.bestSellers')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={activeTab === 'new-arrivals'}
-              onClick={() => setActiveTab('new-arrivals')}
-              className={`border-b py-1.5 text-[12px] font-medium uppercase ${
-                activeTab === 'new-arrivals'
-                  ? 'border-[#B8975A] text-[#1C1714]'
-                  : 'border-transparent text-[#A79C92]'
-              }`}
-            >
-              {t('footer.newArrivals')}
-            </button>
-          </div>
-          <Link
-            href={viewAllHref}
-            className="text-[10.5px] font-medium uppercase text-[#1C1714] transition hover:opacity-70"
-          >
-            {t('product.viewAllLink')}
-          </Link>
-          <div className="flex items-center gap-2">
-            <ArrowButton
-              label={isArabic ? 'السابق' : 'Previous products'}
-              disabled={!canScrollPrev}
-              onClick={() => scrollByCard(-1)}
-            >
-              <PrevIcon size={16} strokeWidth={1.6} />
-            </ArrowButton>
-            <ArrowButton
-              label={isArabic ? 'التالي' : 'Next products'}
-              disabled={!canScrollNext}
-              onClick={() => scrollByCard(1)}
-            >
-              <NextIcon size={16} strokeWidth={1.6} />
-            </ArrowButton>
+              {t('product.viewAllLink')}
+            </Link>
+            <div className="flex items-center gap-1.5">
+              <ArrowButton
+                label={isArabic ? 'السابق' : 'Previous products'}
+                disabled={!canScrollPrev}
+                onClick={() => scrollByCard(-1)}
+              >
+                <PrevIcon size={14} strokeWidth={1.6} />
+              </ArrowButton>
+              <ArrowButton
+                label={isArabic ? 'التالي' : 'Next products'}
+                disabled={!canScrollNext}
+                onClick={() => scrollByCard(1)}
+              >
+                <NextIcon size={14} strokeWidth={1.6} />
+              </ArrowButton>
+            </div>
           </div>
         </div>
       </div>
@@ -559,9 +504,7 @@ const BestSelling = ({
         </div>
       ) : visibleProducts.length === 0 ? (
         <p className="py-10 text-center text-sm text-slate-500">
-          {activeTab === 'new-arrivals'
-            ? (isArabic ? 'لا توجد منتجات جديدة حالياً' : 'No new arrivals right now')
-            : (isArabic ? 'لا توجد منتجات حالياً' : 'No products right now')}
+          {isArabic ? 'لا توجد منتجات حالياً' : 'No products right now'}
         </p>
       ) : (
         <div

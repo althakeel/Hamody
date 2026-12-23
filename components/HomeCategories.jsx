@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "@/components/SafeNextImage";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { HOME_SECTION_CLASS } from '@/lib/storefrontCarousel';
+import { HOME_BANNER_COLUMN_CLASS, HOME_SECTION_CLASS } from '@/lib/storefrontCarousel';
 import { HomeCategoryRowSkeleton } from '@/components/home/HomeSectionSkeletons';
 import { cleanDisplayText } from '@/lib/displayText';
 import { getLocalizedCategoryName } from '@/lib/categoryLocalization';
@@ -175,7 +175,7 @@ export default function HomeCategories() {
   // Show error if we have one and no categories
   if (error && categories.length === 0) {
     return (
-      <div className={`${HOME_SECTION_CLASS} relative w-full max-w-[1400px] mx-auto px-4 sm:px-6`}>
+      <div className={`${HOME_SECTION_CLASS} ${HOME_BANNER_COLUMN_CLASS} relative`}>
         <div className="text-center py-8 text-gray-500 text-sm">
           {error}
         </div>
@@ -189,7 +189,7 @@ export default function HomeCategories() {
   }
 
   return (
-    <div className={`${HOME_SECTION_CLASS} relative w-full max-w-[1400px] mx-auto px-4 sm:px-6`}>
+    <div className={`${HOME_SECTION_CLASS} ${HOME_BANNER_COLUMN_CLASS} relative`}>
       {/* Left Arrow */}
       <button
         type="button"

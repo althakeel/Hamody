@@ -51,12 +51,14 @@ import {
   buildCategoryShopLink,
   buildParentCategoryNavMenuItems,
   filterParentCategories,
+  filterRootCategories,
   findCategoryForNavItem,
   getCategoryDisplayName,
   getCategoryRecordId,
   getDirectChildCategories,
   isDisplayableCategoryName,
   isLegacyPlaceholderNavItems,
+  prepareCategoryCatalog,
   resolveStoreNavMenuItems,
 } from '@/lib/categoryNavigation';
 import { slugifyCategory, toPublicCategoryPath } from '@/lib/categorySlug';
@@ -1079,22 +1081,31 @@ export default function MenuManagementPage() {
     const loadLinkTargets = async () => {
       try {
         const token = user ? await getToken() : null;
-        const [categoriesRes, productsRes, brandsRes] = await Promise.all([
+        const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+        const [storeCategoriesRes, publicCategoriesRes, productsRes, brandsRes] = await Promise.all([
+          fetch('/api/store/categories', {
+            cache: 'no-store',
+            headers: authHeaders,
+          }).catch(() => null),
           fetch('/api/categories', { cache: 'no-store' }),
           fetch('/api/products?limit=200', { cache: 'no-store' }),
           fetch('/api/store/brands', {
             cache: 'no-store',
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
+            headers: authHeaders,
           }),
         ]);
 
-        const categoriesData = categoriesRes.ok ? await categoriesRes.json() : { categories: [] };
+        const storeCategoriesData = storeCategoriesRes?.ok ? await storeCategoriesRes.json() : { categories: [] };
+        const publicCategoriesData = publicCategoriesRes.ok ? await publicCategoriesRes.json() : { categories: [] };
         const productsData = productsRes.ok ? await productsRes.json() : { products: [] };
         const brandsData = brandsRes.ok ? await brandsRes.json() : { brands: [] };
+        const loadedCategories = Array.isArray(storeCategoriesData?.categories) && storeCategoriesData.categories.length
+          ? storeCategoriesData.categories
+          : (Array.isArray(publicCategoriesData?.categories) ? publicCategoriesData.categories : []);
 
         if (!active) return;
 
-        setCategoryOptions(Array.isArray(categoriesData?.categories) ? categoriesData.categories : []);
+        setCategoryOptions(prepareCategoryCatalog(loadedCategories));
         setProductOptions(Array.isArray(productsData?.products) ? productsData.products : []);
         setProductBrandNames(
           (Array.isArray(brandsData?.brands) ? brandsData.brands : [])
@@ -1118,6 +1129,10 @@ export default function MenuManagementPage() {
 
   const parentCategoryPreview = useMemo(
     () => filterParentCategories(categoryOptions),
+    [categoryOptions],
+  );
+  const navbarTabCategoryOptions = useMemo(
+    () => filterRootCategories(categoryOptions),
     [categoryOptions],
   );
   const brandOptions = useMemo(() => {
@@ -2282,7 +2297,7 @@ export default function MenuManagementPage() {
   };
 
   const addParentCategoryHeaderTab = (categoryId) => {
-    const category = parentCategoryPreview.find((item) => getCategoryRecordId(item) === categoryId);
+    const category = navbarTabCategoryOptions.find((item) => getCategoryRecordId(item) === categoryId);
     if (!category) return;
     setForm((prev) => {
       const tabs = prev.headerTabs || [];
@@ -4101,8 +4116,8 @@ export default function MenuManagementPage() {
                 onChange={(event) => setHeaderTabCategoryId(event.target.value)}
                 className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm sm:max-w-sm"
               >
-                <option value="">Choose a parent category</option>
-                {parentCategoryPreview
+                <option value="">Choose a category</option>
+                {navbarTabCategoryOptions
                   .filter((category) => !(form.headerTabs || []).some((tab) => tab.categoryId === getCategoryRecordId(category)))
                   .map((category) => {
                     const categoryId = getCategoryRecordId(category);
@@ -4123,7 +4138,7 @@ export default function MenuManagementPage() {
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 <Plus size={14} />
-                Add parent category
+                Add category
               </button>
             </div>
 
