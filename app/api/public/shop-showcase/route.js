@@ -14,7 +14,7 @@ import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER } from '@/lib/p
 import { BRANDS_BANNER_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
 import { normalizeSecondaryBannerBackground, SECONDARY_BANNER_BACKGROUND_DEFAULTS } from '@/lib/secondaryBannerBackground'
 
-const SHOWCASE_CACHE_KEY = 'public:shop-showcase:v41-banner2-background'
+const SHOWCASE_CACHE_KEY = 'public:shop-showcase:v42-brands-banner-resolve'
 const SHOWCASE_CACHE_TTL = 180
 let showcaseInflight = null
 

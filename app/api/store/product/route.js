@@ -526,9 +526,11 @@ export async function GET(request) {
                 .filter(Boolean)
                 .slice(0, 200);
             const inStock = String(searchParams.get('inStock') || '').trim();
+            const publicationStatus = String(searchParams.get('publicationStatus') || '').trim();
             const { productIds, total } = await fetchPickerProductIds(Product, storeId, search, category, {
                 filterCategoryIds,
                 inStock,
+                publicationStatus,
             });
             return NextResponse.json(
                 { productIds, total },
@@ -564,7 +566,8 @@ export async function GET(request) {
         if (isPaginated) {
             const page = Math.max(1, Number.parseInt(pageParam || '1', 10) || 1);
             const manage = searchParams.get('manage') === 'true';
-            const maxLimit = manage ? 500 : 48;
+            const catalog = searchParams.get('catalog') === 'true';
+            const maxLimit = manage ? 500 : catalog ? 200 : 48;
             const limit = Math.min(maxLimit, Math.max(1, Number.parseInt(searchParams.get('limit') || '24', 10) || 24));
             const sort = searchParams.get('sort') || 'newest';
             const category = String(searchParams.get('category') || '').trim();
@@ -621,9 +624,9 @@ export async function GET(request) {
                 category,
                 filterCategoryIds,
                 filterTags,
-                mode: manage ? 'manage' : media ? 'media' : 'picker',
+                mode: manage ? 'manage' : catalog ? 'catalog' : media ? 'media' : 'picker',
                 detailsProgress: manage ? detailsProgress : 'all',
-                Category: manage || search ? Category : null,
+                Category: manage || catalog || search ? Category : null,
                 minPrice,
                 maxPrice,
                 sku,
@@ -632,7 +635,7 @@ export async function GET(request) {
                 supplierId,
                 inStock,
                 skuStatus,
-                publicationStatus: manage ? searchParams.get('publicationStatus') : null,
+                publicationStatus: manage || catalog ? searchParams.get('publicationStatus') : null,
                 minSold,
                 minStock,
                 priceAbove,

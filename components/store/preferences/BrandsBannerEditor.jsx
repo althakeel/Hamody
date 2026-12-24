@@ -159,17 +159,13 @@ export default function BrandsBannerEditor({ embedded = false }) {
     const loadLinkTargets = async () => {
       try {
         const token = await getToken()
-        const [categoriesRes, productsRes] = await Promise.all([
-          axios.get('/api/store/categories', {
-            headers: token ? { Authorization: `Bearer ${token}` } : {},
-          }).catch(() => ({ data: { categories: [] } })),
-          fetch('/api/products?limit=400&slim=true', { cache: 'no-store' }),
-        ])
+        const categoriesRes = await axios.get('/api/store/categories', {
+          params: { view: 'picker' },
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        }).catch(() => ({ data: { categories: [] } }))
         const categoriesData = categoriesRes?.data || {}
-        const productsData = productsRes.ok ? await productsRes.json() : { products: [] }
         if (!active) return
         setCategoryOptions(Array.isArray(categoriesData?.categories) ? categoriesData.categories : [])
-        setProductOptions(Array.isArray(productsData?.products) ? productsData.products : [])
       } catch {
         if (!active) return
         setCategoryOptions([])
@@ -182,6 +178,27 @@ export default function BrandsBannerEditor({ embedded = false }) {
       active = false
     }
   }, [getToken])
+
+  useEffect(() => {
+    if (!openSlideId || productOptions.length) return undefined
+    let active = true
+
+    const loadProducts = async () => {
+      try {
+        const productsRes = await fetch('/api/products?limit=400&slim=true', { cache: 'no-store' })
+        const productsData = productsRes.ok ? await productsRes.json() : { products: [] }
+        if (!active) return
+        setProductOptions(Array.isArray(productsData?.products) ? productsData.products : [])
+      } catch {
+        if (active) setProductOptions([])
+      }
+    }
+
+    loadProducts()
+    return () => {
+      active = false
+    }
+  }, [openSlideId, productOptions.length])
 
   const updateItem = (index, key, value) => {
     setForm((prev) => ({

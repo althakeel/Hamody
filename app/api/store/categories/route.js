@@ -15,9 +15,12 @@ const CATEGORY_TREE_CACHE_KEY = 'public:categories:tree:v2';
 export async function GET(req) {
     try {
         const language = resolveStorefrontLanguage(req);
-        const cacheKey = `${CATEGORY_TREE_CACHE_KEY}:${language}`;
+        const pickerView = new URL(req.url).searchParams.get('view') === 'picker';
         const isStoreDashboardRequest = Boolean(req.headers.get('authorization')?.startsWith('Bearer '));
-        const cached = !isStoreDashboardRequest ? getCachedData(cacheKey) : null;
+        const cacheKey = pickerView
+            ? `store:categories:picker:v1:${isStoreDashboardRequest ? 'all' : 'active'}:${language}`
+            : `${CATEGORY_TREE_CACHE_KEY}:${language}`;
+        const cached = pickerView || !isStoreDashboardRequest ? getCachedData(cacheKey) : null;
         if (cached) {
             return NextResponse.json(cached, {
                 status: 200,
@@ -30,9 +33,12 @@ export async function GET(req) {
 
         await connectDB();
 
-        const allCategories = await Category.find(isStoreDashboardRequest ? {} : { isActive: { $ne: false } })
-            .sort({ level: 1, sortOrder: 1, name: 1 })
-            .lean();
+        const categoryQuery = Category.find(isStoreDashboardRequest ? {} : { isActive: { $ne: false } })
+            .sort({ level: 1, sortOrder: 1, name: 1 });
+        if (pickerView) {
+            categoryQuery.select('_id name nameAr slug parentId level sortOrder isActive');
+        }
+        const allCategories = await categoryQuery.lean();
 
         const childrenByParent = new Map();
         for (const category of allCategories) {
@@ -56,15 +62,15 @@ export async function GET(req) {
             }), language, ['name', 'description']);
         });
 
-        const lookup = buildCategoryLookup(allCategories);
+        const payload = pickerView
+            ? { categories: sanitizeCategoryTree(categoriesWithChildren) }
+            : {
+                categories: sanitizeCategoryTree(categoriesWithChildren),
+                lookup: buildCategoryLookup(allCategories),
+            };
 
-        const payload = {
-            categories: sanitizeCategoryTree(categoriesWithChildren),
-            lookup,
-        };
-
-        if (!isStoreDashboardRequest) {
-            setCachedData(cacheKey, payload, 300);
+        if (pickerView || !isStoreDashboardRequest) {
+            setCachedData(cacheKey, payload, pickerView ? 120 : 300);
         }
 
         return NextResponse.json(payload, {

@@ -5,24 +5,28 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import { BRANDS_BANNER_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
 
+const LIST_LIMIT = 40
+
 function categoryRows(categories = []) {
   const list = Array.isArray(categories) ? categories : []
   const rows = []
   const seen = new Set()
 
-  const walk = (item, depth) => {
+  const walk = (item, depth, parentId = '') => {
     const id = String(item?._id || item?.id || '').trim()
     if (!id || seen.has(id)) return
     seen.add(id)
+    const nested = Array.isArray(item?.children) && item.children.length
+      ? item.children
+      : list.filter((child) => String(child?.parentId || '') === id)
     rows.push({
       id,
       name: String(item?.name || 'Category').trim() || 'Category',
       depth,
+      parentId,
+      hasChildren: nested.length > 0,
     })
-    const nested = Array.isArray(item?.children) && item.children.length
-      ? item.children
-      : list.filter((child) => String(child?.parentId || '') === id)
-    nested.forEach((child) => walk(child, depth + 1))
+    nested.forEach((child) => walk(child, depth + 1, id))
   }
 
   list
@@ -91,6 +95,33 @@ function productCategoryIds(product) {
   return ids
 }
 
+function visibleCategoryRows(rows, expandedIds, selectedIds) {
+  const selected = new Set(selectedIds)
+  const expanded = expandedIds instanceof Set ? expandedIds : new Set()
+  const visible = []
+  const hiddenParents = new Set()
+
+  rows.forEach((row) => {
+    if (row.depth === 0) {
+      visible.push(row)
+      if (row.hasChildren && !expanded.has(row.id) && !selected.has(row.id)) {
+        hiddenParents.add(row.id)
+      }
+      return
+    }
+    if (hiddenParents.has(row.parentId)) {
+      hiddenParents.add(row.id)
+      return
+    }
+    visible.push(row)
+    if (row.hasChildren && !expanded.has(row.id) && !selected.has(row.id)) {
+      hiddenParents.add(row.id)
+    }
+  })
+
+  return visible
+}
+
 export default function BrandsBannerCatalogSettings({
   categories = [],
   categoryIds = [],
@@ -105,13 +136,32 @@ export default function BrandsBannerCatalogSettings({
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
   const [searching, setSearching] = useState(false)
+  const [categoryBusy, setCategoryBusy] = useState(false)
   const [details, setDetails] = useState({})
+  const [expandedIds, setExpandedIds] = useState(() => new Set())
   const categoryList = useMemo(() => categoryRows(categories), [categories])
+  const shownCategories = useMemo(
+    () => visibleCategoryRows(categoryList, expandedIds, categoryIds),
+    [categoryList, expandedIds, categoryIds],
+  )
   const selectedSet = useMemo(() => new Set(productIds), [productIds])
+  const categoryKey = categoryIds.join(',')
+  const categoriesReady = categories.length > 0
   const columnCount = clampFeaturedColumns(columns, 6)
   const rowCount = clampFeaturedRows(rows, 3)
   const selectionVersion = useRef(0)
   const seededCategoriesRef = useRef('')
+  const getTokenRef = useRef(getToken)
+  const productIdsRef = useRef(productIds)
+  const listCacheRef = useRef(new Map())
+  const idCacheRef = useRef(new Map())
+  getTokenRef.current = getToken
+  productIdsRef.current = productIds
+
+  const authHeaders = async () => {
+    const token = await getTokenRef.current()
+    return token ? { Authorization: `Bearer ${token}` } : null
+  }
 
   useEffect(() => {
     let active = true
@@ -120,11 +170,11 @@ export default function BrandsBannerCatalogSettings({
 
     const loadDetails = async () => {
       try {
-        const token = await getToken()
-        if (!token) return
+        const headers = await authHeaders()
+        if (!headers) return
         const { data } = await axios.get('/api/store/product', {
           params: { ids: missing.join(',') },
-          headers: { Authorization: `Bearer ${token}` },
+          headers,
         })
         if (!active) return
         const next = {}
@@ -142,71 +192,80 @@ export default function BrandsBannerCatalogSettings({
     return () => {
       active = false
     }
-  }, [productIds, getToken])
+  }, [productIds])
 
   useEffect(() => {
     let active = true
     const handle = setTimeout(async () => {
       const trimmed = query.trim()
-      if (trimmed.length < 2 && categoryIds.length === 0) {
+      if (trimmed.length < 2 && !categoryKey) {
         setResults([])
+        setSearching(false)
         return
       }
+      if (!categoriesReady && categoryKey) return
       try {
         setSearching(true)
-        const scope = categoryIds.length ? expandCategoryIds(categories, categoryIds) : []
-        const products = trimmed.length >= 2
-          ? await (async () => {
-            const token = await getToken()
-            if (!token) return []
-            const { data } = await axios.get('/api/store/product', {
-              params: {
-                page: 1,
-                limit: 24,
-                manage: 'true',
-                inStock: 'true',
-                search: trimmed,
-                categories: scope.length ? scope.join(',') : undefined,
-              },
-              headers: { Authorization: `Bearer ${token}` },
-            })
-            return Array.isArray(data?.products) ? data.products : []
-          })()
-          : await loadCategoryProducts(scope)
+        const scope = categoryKey ? expandCategoryIds(categories, categoryKey.split(',')) : []
+        const cacheKey = `${trimmed}|${scope.join(',')}`
+        const cached = listCacheRef.current.get(cacheKey)
+        if (cached) {
+          if (active) setResults(cached)
+          return
+        }
+        const headers = await authHeaders()
+        if (!headers) {
+          if (active) setResults([])
+          return
+        }
+        const { data } = await axios.get('/api/store/product', {
+          params: {
+            page: 1,
+            limit: LIST_LIMIT,
+            catalog: 'true',
+            inStock: 'true',
+            publicationStatus: 'online',
+            sort: trimmed.length >= 2 ? 'relevance' : 'newest',
+            search: trimmed.length >= 2 ? trimmed : undefined,
+            categories: scope.length ? scope.join(',') : undefined,
+          },
+          headers,
+        })
+        const products = Array.isArray(data?.products) ? data.products : []
+        listCacheRef.current.set(cacheKey, products)
         if (!active) return
+        rememberProducts(products)
         setResults(products)
       } catch {
         if (active) setResults([])
       } finally {
         if (active) setSearching(false)
       }
-    }, 250)
+    }, 200)
 
     return () => {
       active = false
       clearTimeout(handle)
     }
-  }, [query, categoryIds, categories, getToken])
+  }, [query, categoryKey, categories, categoriesReady])
 
   useEffect(() => {
-    const key = categoryIds.join(',')
-    if (!key || !categories.length) return undefined
+    if (!categoryKey || !categoriesReady) return undefined
     if (productIds.length) {
-      seededCategoriesRef.current = key
+      seededCategoriesRef.current = categoryKey
       return undefined
     }
-    if (seededCategoriesRef.current === key) return undefined
+    if (seededCategoriesRef.current === categoryKey) return undefined
     const version = selectionVersion.current
     let active = true
 
     const fillSelectedCategories = async () => {
       try {
-        const products = await loadCategoryProducts(expandCategoryIds(categories, categoryIds))
+        const ids = await loadCategoryProductIds(expandCategoryIds(categories, categoryKey.split(',')))
         if (!active || selectionVersion.current !== version) return
-        seededCategoriesRef.current = key
-        if (!products.length) return
-        rememberProducts(products)
-        onChange({ productIds: products.map(productId).filter(Boolean) })
+        seededCategoriesRef.current = categoryKey
+        if (!ids.length) return
+        onChange({ productIds: ids })
       } catch {
         if (active) toast.error('Could not load products for the selected categories')
       }
@@ -216,41 +275,33 @@ export default function BrandsBannerCatalogSettings({
     return () => {
       active = false
     }
-  }, [categoryIds, productIds.length, categories, getToken])
+  }, [categoryKey, productIds.length, categories, categoriesReady])
 
   const patch = (next) => onChange(next)
 
-  const loadCategoryProducts = async (ids) => {
-    const token = await getToken()
-    if (!token || !ids.length) return []
-    const collected = []
-    const seen = new Set()
-    let page = 1
-    const limit = 100
-    while (collected.length < BRANDS_BANNER_PRODUCT_MAX && page <= 5) {
-      const { data } = await axios.get('/api/store/product', {
-        params: {
-          page,
-          limit,
-          manage: 'true',
-          inStock: 'true',
-          sort: 'newest',
-          categories: ids.join(','),
-        },
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const batch = Array.isArray(data?.products) ? data.products : []
-      batch.forEach((product) => {
-        const id = productId(product)
-        if (!id || seen.has(id) || collected.length >= BRANDS_BANNER_PRODUCT_MAX) return
-        seen.add(id)
-        collected.push(product)
-      })
-      const totalPages = Number(data?.pagination?.totalPages) || 1
-      if (!batch.length || page >= totalPages) break
-      page += 1
-    }
-    return collected
+  const loadCategoryProductIds = async (ids) => {
+    const scope = (Array.isArray(ids) ? ids : []).filter(Boolean)
+    if (!scope.length) return []
+    const cacheKey = scope.join(',')
+    const cached = idCacheRef.current.get(cacheKey)
+    if (cached) return cached
+    const headers = await authHeaders()
+    if (!headers) return []
+    const { data } = await axios.get('/api/store/product', {
+      params: {
+        idsOnly: 'true',
+        inStock: 'true',
+        publicationStatus: 'online',
+        categories: cacheKey,
+      },
+      headers,
+    })
+    const productIdsForScope = (Array.isArray(data?.productIds) ? data.productIds : [])
+      .map((id) => String(id || '').trim())
+      .filter(Boolean)
+      .slice(0, BRANDS_BANNER_PRODUCT_MAX)
+    idCacheRef.current.set(cacheKey, productIdsForScope)
+    return productIdsForScope
   }
 
   const rememberProducts = (products) => {
@@ -264,6 +315,15 @@ export default function BrandsBannerCatalogSettings({
     })
   }
 
+  const toggleExpanded = (id) => {
+    setExpandedIds((current) => {
+      const next = new Set(current)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
   const toggleCategory = async (id) => {
     selectionVersion.current += 1
     const version = selectionVersion.current
@@ -271,27 +331,28 @@ export default function BrandsBannerCatalogSettings({
     const nextCategories = turningOff
       ? categoryIds.filter((item) => item !== id)
       : [...categoryIds, id].slice(0, 40)
+    patch({ categoryIds: nextCategories })
     const scope = expandCategoryIds(categories, [id])
+    setCategoryBusy(true)
     try {
-      const products = await loadCategoryProducts(scope)
+      const matchedIds = await loadCategoryProductIds(scope)
       if (selectionVersion.current !== version) return
-      rememberProducts(products)
-      const matched = new Set(products.map(productId).filter(Boolean))
+      const matched = new Set(matchedIds)
       Object.entries(details).forEach(([savedId, product]) => {
         if (productCategoryIds(product).some((categoryId) => scope.includes(categoryId))) {
           matched.add(savedId)
         }
       })
+      const currentIds = productIdsRef.current
       if (turningOff) {
         patch({
           categoryIds: nextCategories,
-          productIds: productIds.filter((item) => !matched.has(item)),
+          productIds: currentIds.filter((item) => !matched.has(item)),
         })
         return
       }
-      const nextIds = [...productIds]
-      products.forEach((product) => {
-        const productKey = productId(product)
+      const nextIds = [...currentIds]
+      matchedIds.forEach((productKey) => {
         if (!productKey || nextIds.includes(productKey) || nextIds.length >= BRANDS_BANNER_PRODUCT_MAX) return
         nextIds.push(productKey)
       })
@@ -299,20 +360,8 @@ export default function BrandsBannerCatalogSettings({
     } catch {
       if (selectionVersion.current !== version) return
       toast.error('Could not load products for that category')
-      if (turningOff) {
-        const matched = new Set()
-        Object.entries(details).forEach(([savedId, product]) => {
-          if (productCategoryIds(product).some((categoryId) => scope.includes(categoryId))) {
-            matched.add(savedId)
-          }
-        })
-        patch({
-          categoryIds: nextCategories,
-          productIds: productIds.filter((item) => !matched.has(item)),
-        })
-        return
-      }
-      patch({ categoryIds: nextCategories })
+    } finally {
+      if (selectionVersion.current === version) setCategoryBusy(false)
     }
   }
 
@@ -411,24 +460,40 @@ export default function BrandsBannerCatalogSettings({
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-lg border border-slate-200 bg-white p-3">
           <p className="text-sm font-semibold text-slate-900">Categories</p>
-          <p className="mt-1 text-xs text-slate-500">{categoryIds.length} connected</p>
+          <p className="mt-1 text-xs text-slate-500">
+            {categoryIds.length} connected{categoryBusy ? ' · updating products…' : ''}
+          </p>
           <div className="mt-3 max-h-72 space-y-1 overflow-y-auto">
             {categoryList.length === 0 ? (
-              <p className="text-sm text-slate-500">No categories found.</p>
-            ) : categoryList.map((row) => (
-              <label
+              <p className="text-sm text-slate-500">Loading categories…</p>
+            ) : shownCategories.map((row) => (
+              <div
                 key={row.id}
-                className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"
+                className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50"
                 style={{ paddingInlineStart: 8 + row.depth * 16 }}
               >
-                <input
-                  type="checkbox"
-                  checked={categoryIds.includes(row.id)}
-                  onChange={() => toggleCategory(row.id)}
-                  className="h-4 w-4"
-                />
-                <span className="text-sm text-slate-800">{row.name}</span>
-              </label>
+                {row.hasChildren ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleExpanded(row.id)}
+                    className="flex h-5 w-5 items-center justify-center text-xs text-slate-500"
+                    aria-label={expandedIds.has(row.id) || categoryIds.includes(row.id) ? 'Hide subcategories' : 'Show subcategories'}
+                  >
+                    {expandedIds.has(row.id) || categoryIds.includes(row.id) ? '▾' : '▸'}
+                  </button>
+                ) : (
+                  <span className="inline-block h-5 w-5" />
+                )}
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={categoryIds.includes(row.id)}
+                    onChange={() => toggleCategory(row.id)}
+                    className="h-4 w-4"
+                  />
+                  <span className="truncate text-sm text-slate-800">{row.name}</span>
+                </label>
+              </div>
             ))}
           </div>
         </div>
@@ -446,7 +511,7 @@ export default function BrandsBannerCatalogSettings({
           />
           <div className="mt-3 max-h-72 space-y-1 overflow-y-auto">
             {searching ? (
-              <p className="text-sm text-slate-500">Searching…</p>
+              <p className="text-sm text-slate-500">Loading products…</p>
             ) : results.length === 0 ? (
               <p className="text-sm text-slate-500">Choose a category or search to list products.</p>
             ) : results.map((product) => {
@@ -476,7 +541,7 @@ export default function BrandsBannerCatalogSettings({
             type="button"
             onClick={() => {
               selectionVersion.current += 1
-              seededCategoriesRef.current = categoryIds.join(',')
+              seededCategoriesRef.current = categoryKey
               patch({ productIds: [] })
             }}
             disabled={!productIds.length}
@@ -488,7 +553,7 @@ export default function BrandsBannerCatalogSettings({
         {productIds.length === 0 ? (
           <p className="mt-2 text-sm text-slate-500">No products selected yet.</p>
         ) : (
-          <ol className="mt-2 space-y-2">
+          <ol className="mt-2 max-h-80 space-y-2 overflow-y-auto">
             {productIds.map((id, index) => (
               <li key={id} className="flex items-center gap-2">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
