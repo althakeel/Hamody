@@ -2,6 +2,7 @@
 
 import { StarIcon } from 'lucide-react';
 import BackendFilteredCatalog from '@/components/BackendFilteredCatalog';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 const PRESET = { minRating: 4 };
 const INITIAL_FILTERS = {
@@ -13,11 +14,12 @@ const INITIAL_FILTERS = {
 };
 
 export default function FiveStarRated() {
+  const { t } = useStorefrontI18n();
   return (
     <BackendFilteredCatalog
-      title="4+ Star Rated Products"
-      subtitle="Showing products rated 4 stars and above"
-      emptyText="No products rated 4+ match your filters."
+      title={t('catalog.fiveStar')}
+      subtitle={t('catalog.fiveStarSubtitle')}
+      emptyText={t('catalog.fiveStarEmpty')}
       preset={PRESET}
       initialFilters={INITIAL_FILTERS}
       headerExtra={(

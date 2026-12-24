@@ -24,6 +24,7 @@ import {
   Tag,
   Gift,
   Percent,
+  LayoutGrid,
 } from 'lucide-react'
 
 const designPages = [
@@ -140,6 +141,18 @@ const designPages = [
     description: 'Welcome offer on the home page: logo, discount text, and email box.',
     href: '/store/customize/home-popup',
     icon: Gift,
+  },
+  {
+    title: 'Explore more cards',
+    description: 'Homepage New Arrivals and Special Offers cards: images, links, and titles.',
+    href: '/store/customize/explore-more',
+    icon: LayoutTemplate,
+  },
+  {
+    title: 'Homepage sections',
+    description: 'Open each homepage block and edit its text. Banner images cover mobile, tablet, desktop, English, and Arabic.',
+    href: '/store/customize/homepage-sections',
+    icon: LayoutGrid,
   },
 ]
 

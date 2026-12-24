@@ -47,10 +47,12 @@ export async function GET(request) {
         const { isAdminEmail } = await import("@/lib/adminEmails");
         const { resolveDashboardAccess } = await import("@/lib/storeAccessControl");
         const { canViewStoreActivityHistory } = await import("@/lib/storeActivityLog");
+        const { isStaffViewOnly } = await import("@/lib/storeViewOnly");
         const { default: User } = await import("@/models/User");
         const access = await resolveDashboardAccess(userId, decodedToken);
         const profile = await User.findById(userId).select("name").lean();
-        const accountName = String(profile?.name || decodedToken.name || "").trim();
+        const rawAccountName = String(profile?.name || decodedToken.name || "").trim();
+        const accountName = /^unknown$/i.test(rawAccountName) ? "" : rawAccountName;
 
         if (!access.isSeller) {
             return NextResponse.json(
@@ -70,6 +72,7 @@ export async function GET(request) {
             permissions: access.permissions,
             canManageTeamAccess: Boolean(access.isOwner || access.permissions?.manageUsers === true),
             canViewActivityHistory: canViewStoreActivityHistory(decodedToken.email, access.permissions),
+            viewOnly: isStaffViewOnly(access, decodedToken.email),
         });
     } catch (error) {
         console.error("[is-seller API] Error:", error);

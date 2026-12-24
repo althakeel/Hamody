@@ -15,8 +15,12 @@ import ReviewForm from '@/components/ReviewForm'
 import { GUEST_ORDERS_LINKED_EVENT, linkGuestOrdersForCurrentUser } from '@/lib/linkGuestOrdersClient'
 import { getDisplayOrderNumber, getPublicTrackingDisplayId } from '@/lib/orderDisplay'
 import { getProductThumbnailUrl } from '@/lib/productMedia'
+import { cardImageSrc } from '@/lib/cardImage'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 export default function DashboardOrdersPage() {
+  const { isArabic } = useStorefrontI18n()
+  const tx = (en, ar) => (isArabic ? ar : en)
   const [user, setUser] = useState(undefined)
   const [orders, setOrders] = useState([])
   const [loadingOrders, setLoadingOrders] = useState(true)
@@ -56,14 +60,14 @@ export default function DashboardOrdersPage() {
   const [submittingDeliveryReview, setSubmittingDeliveryReview] = useState(false)
 
   const orderStatuses = [
-    { value: 'ALL', label: 'All Orders', icon: '📦' },
-    { value: 'CONFIRMED', label: 'Processing', icon: '⏳' },
-    { value: 'SHIPPED', label: 'Shipped', icon: '🚚' },
-    { value: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', icon: '📍' },
-    { value: 'DELIVERED', label: 'Delivered', icon: '✅' },
-    { value: 'RETURN_REQUESTED', label: 'Return Requested', icon: '↩️' },
-    { value: 'RETURNED', label: 'Returned', icon: '↩️✓' },
-    { value: 'CANCELLED', label: 'Cancelled', icon: '❌' }
+    { value: 'ALL', label: tx('All Orders', 'كل الطلبات'), icon: '📦' },
+    { value: 'CONFIRMED', label: tx('Processing', 'قيد المعالجة'), icon: '⏳' },
+    { value: 'SHIPPED', label: tx('Shipped', 'تم الشحن'), icon: '🚚' },
+    { value: 'OUT_FOR_DELIVERY', label: tx('Out for Delivery', 'خرج للتوصيل'), icon: '📍' },
+    { value: 'DELIVERED', label: tx('Delivered', 'تم التسليم'), icon: '✅' },
+    { value: 'RETURN_REQUESTED', label: tx('Return Requested', 'طلب إرجاع'), icon: '↩️' },
+    { value: 'RETURNED', label: tx('Returned', 'مرتجع'), icon: '↩️✓' },
+    { value: 'CANCELLED', label: tx('Cancelled', 'ملغى'), icon: '❌' }
   ]
 
   // Helper function to compute correct payment status
@@ -493,14 +497,14 @@ export default function DashboardOrdersPage() {
   if (user === null) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10">
-        <h1 className="text-2xl font-semibold text-slate-800 mb-3">Dashboard / Orders</h1>
-        <p className="text-slate-600 mb-6">Please sign in to view your orders.</p>
+        <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Dashboard / Orders', 'لوحة الحساب / الطلبات')}</h1>
+        <p className="text-slate-600 mb-6">{tx('Please sign in to view your orders.', 'يرجى تسجيل الدخول لعرض طلباتك.')}</p>
         <button
           type="button"
           onClick={() => window.dispatchEvent(new CustomEvent('openSignInModal', { detail: { mode: 'login' } }))}
           className="inline-block px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600"
         >
-          Sign In
+          {tx('Sign In', 'تسجيل الدخول')}
         </button>
       </div>
     )
@@ -511,7 +515,7 @@ export default function DashboardOrdersPage() {
         <DashboardSidebar />
 
         <main className="md:col-span-3">
-          <h1 className="text-2xl font-semibold text-slate-800 mb-6">My Orders</h1>
+          <h1 className="text-2xl font-semibold text-slate-800 mb-6">{tx('My Orders', 'طلباتي')}</h1>
           
           {/* Status Filter Tabs */}
           <div className="mb-6 relative">
@@ -646,22 +650,22 @@ export default function DashboardOrdersPage() {
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-10 flex items-center justify-center min-h-[220px]">
               <div className="flex flex-col items-center gap-3 text-slate-500">
                 <div className="w-8 h-8 border-2 border-[#E2E7E8] border-t-[#05090D] rounded-full animate-spin" />
-                <p className="text-sm">Loading orders...</p>
+                <p className="text-sm">{tx('Loading orders...', 'جارٍ تحميل الطلبات...')}</p>
               </div>
             </div>
           ) : orders.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
-              <p className="text-slate-600">No orders found.</p>
-              <Link href="/shop" className="inline-block mt-3 px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">Shop Now</Link>
+              <p className="text-slate-600">{tx('No orders found.', 'لا توجد طلبات.')}</p>
+              <Link href="/shop" className="inline-block mt-3 px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">{tx('Shop Now', 'تسوق الآن')}</Link>
             </div>
           ) : filteredOrders.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 text-center">
-              <p className="text-slate-600">No orders with status: <strong>{orderStatuses.find(s => s.value === selectedStatus)?.label}</strong></p>
+              <p className="text-slate-600">{tx('No orders with status:', 'لا توجد طلبات بالحالة:')} <strong>{orderStatuses.find(s => s.value === selectedStatus)?.label}</strong></p>
               <button
                 onClick={() => setSelectedStatus('ALL')}
                 className="inline-block mt-3 px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]"
               >
-                View All Orders
+                {tx('View All Orders', 'عرض كل الطلبات')}
               </button>
             </div>
           ) : (
@@ -683,22 +687,22 @@ export default function DashboardOrdersPage() {
                       <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
                         <div className="flex flex-wrap items-center gap-4">
                           <div>
-                            <p className="text-xs text-slate-500">Order No</p>
+                            <p className="text-xs text-slate-500">{tx('Order No', 'رقم الطلب')}</p>
                             <div className="flex items-center gap-2">
-                              <p className="font-semibold text-slate-800">{getDisplayOrderNumber(order) || 'Pending'}</p>
+                              <p className="font-semibold text-slate-800">{getDisplayOrderNumber(order) || tx('Pending', 'قيد الانتظار')}</p>
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation()
                                   const orderNo = getDisplayOrderNumber(order)
                                   if (!orderNo) {
-                                    toast.error('Order number not available yet')
+                                    toast.error(tx('Order number not available yet', 'رقم الطلب غير متاح بعد'))
                                     return
                                   }
                                   navigator.clipboard.writeText(orderNo)
-                                  toast.success('Order number copied!')
+                                  toast.success(tx('Order number copied!', 'تم نسخ رقم الطلب!'))
                                 }}
                                 className="p-1 hover:bg-slate-100 rounded transition"
-                                title="Copy order number"
+                                title={tx('Copy order number', 'نسخ رقم الطلب')}
                               >
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                   <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
@@ -708,19 +712,19 @@ export default function DashboardOrdersPage() {
                             </div>
                           </div>
                           <div>
-                            <p className="text-xs text-slate-500">Date</p>
+                            <p className="text-xs text-slate-500">{tx('Date', 'التاريخ')}</p>
                             <p className="text-sm text-slate-700">{new Date(order.createdAt).toLocaleDateString()}</p>
                           </div>
                           <div>
-                            <p className="text-xs text-slate-500">Items</p>
+                            <p className="text-xs text-slate-500">{tx('Items', 'المنتجات')}</p>
                             <p className="text-sm font-semibold text-slate-800">{totalItems}</p>
                           </div>
                           <div>
-                            <p className="text-xs text-slate-500">Total</p>
+                            <p className="text-xs text-slate-500">{tx('Total', 'الإجمالي')}</p>
                             <p className="text-sm font-semibold text-slate-800">AED{(order.total || 0).toFixed(2)}</p>
                           </div>
                           <div>
-                            <p className="text-xs text-slate-500">Status</p>
+                            <p className="text-xs text-slate-500">{tx('Status', 'الحالة')}</p>
                             <span
                               className={`inline-block px-3 py-1 text-xs font-medium rounded-full ${
                                 order.status === 'DELIVERED' ? 'bg-green-100 text-green-700' :
@@ -742,17 +746,17 @@ export default function DashboardOrdersPage() {
                             </span>
                           </div>
                           <div>
-                            <p className="text-xs text-slate-500">Payment</p>
+                            <p className="text-xs text-slate-500">{tx('Payment', 'الدفع')}</p>
                             <span className={`inline-block px-2 py-1 text-xs font-medium rounded ${getPaymentStatus(order) ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
-                              {getPaymentStatus(order) ? '✓ Paid' : 'Pending'}
+                              {getPaymentStatus(order) ? tx('Paid', 'مدفوع') : tx('Pending', 'قيد الانتظار')}
                             </span>
                           </div>
                           {order.deliveryReviews && order.deliveryReviews.length > 0 && (
                             <div>
-                              <p className="text-xs text-slate-500">Review</p>
+                              <p className="text-xs text-slate-500">{tx('Review', 'التقييم')}</p>
                               <span className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded bg-purple-100 text-purple-700">
                                 <span>⭐</span>
-                                <span>{order.deliveryReviews.length} {order.deliveryReviews.length === 1 ? 'Review' : 'Reviews'}</span>
+                                <span>{order.deliveryReviews.length} {order.deliveryReviews.length === 1 ? tx('Review', 'تقييم') : tx('Reviews', 'تقييمات')}</span>
                               </span>
                             </div>
                           )}
@@ -768,7 +772,7 @@ export default function DashboardOrdersPage() {
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                               </svg>
-                              Track Order
+                              {tx('Track Order', 'تتبع الطلب')}
                             </a>
                           )}
                           <button
@@ -778,7 +782,7 @@ export default function DashboardOrdersPage() {
                             }}
                             className="px-4 py-2 text-sm text-[#05090D] hover:bg-[#F8FAFA] rounded-lg transition"
                           >
-                            {isExpanded ? 'Hide Details' : 'View Details'}
+                            {isExpanded ? tx('Hide Details', 'إخفاء التفاصيل') : tx('View Details', 'عرض التفاصيل')}
                           </button>
                         </div>
                       </div>
@@ -792,10 +796,10 @@ export default function DashboardOrdersPage() {
                               const product = (item.productId && typeof item.productId === 'object') ? item.productId : (item.product || {})
                               const fallbackItem = Array.isArray(order.items) ? (order.items[idx] || {}) : {}
                               const productName = product?.name || item?.name || fallbackItem?.name || 'Product'
-                              const productImage = getProductThumbnailUrl({
+                              const productImage = cardImageSrc(getProductThumbnailUrl({
                                 images: product?.images || item?.images || fallbackItem?.images,
                                 image: product?.image || item?.image || fallbackItem?.image,
-                              }, { fallback: '' })
+                              }, { fallback: '' }), 256)
                               return (
                                 <div key={idx} className="relative">
                                   <div className="w-16 h-16 bg-slate-100 rounded-lg overflow-hidden border border-slate-200">
@@ -952,7 +956,7 @@ export default function DashboardOrdersPage() {
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                 <path d="M3 10h10a8 8 0 0 1 8 8v2M3 10l6 6m-6-6l6-6"/>
                               </svg>
-                              Return/Replace Item
+                              {tx('Return/Replace Item', 'إرجاع/استبدال المنتج')}
                             </button>
                           </div>
                         )}
@@ -1047,7 +1051,7 @@ export default function DashboardOrdersPage() {
                               }}
                               className="px-4 py-2 rounded-lg border border-[#E2E7E8] bg-[#F8FAFA] text-[#05090D] hover:bg-[#F8FEE6] text-sm font-medium"
                             >
-                              Download Invoice
+                              {tx('Download Invoice', 'تنزيل الفاتورة')}
                             </button>
                             <button
                               onClick={(e) => handleCreateSupportTicket(order, null, e)}
@@ -1074,10 +1078,10 @@ export default function DashboardOrdersPage() {
                               const product = (item.productId && typeof item.productId === 'object') ? item.productId : (item.product || {})
                               const fallbackItem = Array.isArray(order.items) ? (order.items[idx] || {}) : {}
                               const productName = product?.name || item?.name || fallbackItem?.name || 'Product'
-                              const productImage = getProductThumbnailUrl({
+                              const productImage = cardImageSrc(getProductThumbnailUrl({
                                 images: product?.images || item?.images || fallbackItem?.images,
                                 image: product?.image || item?.image || fallbackItem?.image,
-                              }, { fallback: '' })
+                              }, { fallback: '' }), 256)
                               const productSku = product?.sku || item?.sku || fallbackItem?.sku || ''
                               return (
                                 <div key={idx} className="flex items-start gap-4 pb-4 border-b border-slate-100 last:border-0">
@@ -1245,7 +1249,7 @@ export default function DashboardOrdersPage() {
             <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onClick={() => setShowReturnModal(false)}>
               <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between items-center mb-4">
-                  <h2 className="text-xl font-bold text-slate-800">Return/Replacement Request</h2>
+                  <h2 className="text-xl font-bold text-slate-800">{tx('Return/Replacement Request', 'طلب إرجاع/استبدال')}</h2>
                   <button onClick={() => setShowReturnModal(false)} className="text-slate-400 hover:text-slate-600">
                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M18 6L6 18M6 6l12 12"/>
@@ -1256,7 +1260,7 @@ export default function DashboardOrdersPage() {
                 <div className="space-y-4">
                   {/* Type Selection */}
                   <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-2">Request Type</label>
+                    <label className="block text-sm font-medium text-slate-700 mb-2">{tx('Request Type', 'نوع الطلب')}</label>
                     <div className="flex gap-4">
                       <label className="flex items-center">
                         <input
@@ -1266,7 +1270,7 @@ export default function DashboardOrdersPage() {
                           onChange={(e) => setReturnType(e.target.value)}
                           className="mr-2"
                         />
-                        <span>Return</span>
+                        <span>{tx('Return', 'إرجاع')}</span>
                       </label>
                       <label className="flex items-center">
                         <input
@@ -1276,7 +1280,7 @@ export default function DashboardOrdersPage() {
                           onChange={(e) => setReturnType(e.target.value)}
                           className="mr-2"
                         />
-                        <span>Replacement</span>
+                        <span>{tx('Replacement', 'استبدال')}</span>
                       </label>
                     </div>
                   </div>
@@ -1391,14 +1395,14 @@ export default function DashboardOrdersPage() {
                       className="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition"
                       disabled={submittingReturn}
                     >
-                      Cancel
+                      {tx('Cancel', 'إلغاء')}
                     </button>
                     <button
                       onClick={handleReturnRequest}
                       disabled={submittingReturn}
                       className="flex-1 px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300] transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      {submittingReturn ? 'Submitting...' : 'Submit Request'}
+                      {submittingReturn ? tx('Submitting...', 'جارٍ الإرسال...') : tx('Submit Request', 'إرسال الطلب')}
                     </button>
                   </div>
                 </div>

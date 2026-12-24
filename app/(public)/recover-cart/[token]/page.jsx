@@ -10,6 +10,7 @@ import { clearCart, setCartEntry } from '@/lib/features/cart/cartSlice';
 import { formatVariantOptionsLabel } from '@/lib/productVariantOptions';
 import { CartPageSkeleton } from '@/components/home/HomeSectionSkeletons';
 import { Gift, ImageIcon, ShoppingCart, Tag } from 'lucide-react';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 function formatMoney(amount, currency = 'AED') {
   const value = Number(amount || 0);
@@ -20,6 +21,8 @@ export default function RecoverCartPage() {
   const { token } = useParams();
   const router = useRouter();
   const dispatch = useDispatch();
+  const { isArabic } = useStorefrontI18n();
+  const tx = (en, ar) => (isArabic ? ar : en);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [offer, setOffer] = useState(null);
@@ -41,7 +44,7 @@ export default function RecoverCartPage() {
           sessionStorage.setItem('abandonedCartRecoveryToken', recoveryToken);
         }
       } catch (err) {
-        setError(err?.response?.data?.error || 'This recovery link is invalid or expired');
+        setError(err?.response?.data?.error || tx('This recovery link is invalid or expired', 'رابط الاستعادة هذا غير صالح أو منتهٍ'));
       } finally {
         setLoading(false);
       }
@@ -103,12 +106,15 @@ export default function RecoverCartPage() {
 
   if (error || !offer?.cart) {
     return (
-      <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 text-center">
+      <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col items-center justify-center px-4 text-center" dir={isArabic ? 'rtl' : 'ltr'}>
         <Tag className="mb-4 text-slate-300" size={48} />
-        <h1 className="text-2xl font-bold text-slate-900">Offer unavailable</h1>
-        <p className="mt-2 text-slate-600">{error || 'This private cart offer could not be loaded.'}</p>
+        <h1 className="text-2xl font-bold text-slate-900">{tx('Offer unavailable', 'العرض غير متاح')}</h1>
+        <p className="mt-2 text-slate-600">{error || tx('This private cart offer could not be loaded.', 'تعذر تحميل عرض السلة الخاص هذا.')}</p>
         <p className="mt-4 text-sm text-slate-500">
-          If you received this link by email, ask the store to send a fresh discount link from Abandoned checkout.
+          {tx(
+            'If you received this link by email, ask the store to send a fresh discount link.',
+            'إذا وصلك هذا الرابط بالبريد، اطلب من المتجر إرسال رابط خصم جديد.',
+          )}
         </p>
       </div>
     );
@@ -117,31 +123,31 @@ export default function RecoverCartPage() {
   const { cart, store } = offer;
   const currency = cart.currency || 'AED';
   const discountLabel = cart.discountType === 'percent' && cart.discountValue
-    ? `${cart.discountValue}% off your cart`
+    ? tx(`${cart.discountValue}% off your cart`, `خصم ${cart.discountValue}% على سلتك`)
     : null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-white px-4 py-10">
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50 to-white px-4 py-10" dir={isArabic ? 'rtl' : 'ltr'}>
       <div className="mx-auto max-w-3xl">
         <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-xl">
           <div className="bg-slate-900 px-6 py-8 text-center text-white">
             <Gift className="mx-auto mb-3 text-emerald-300" size={36} />
-            <h1 className="text-2xl font-bold">Your private cart offer</h1>
+            <h1 className="text-2xl font-bold">{tx('Your private cart offer', 'عرض سلتك الخاص')}</h1>
             <p className="mt-2 text-sm text-slate-300">
-              {store?.name ? `From ${store.name}` : 'Exclusive pricing just for you'}
+              {store?.name ? tx(`From ${store.name}`, `من ${store.name}`) : tx('Exclusive pricing just for you', 'أسعار حصرية لك')}
             </p>
           </div>
 
           <div className="space-y-5 px-4 py-6 sm:px-6">
             <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-4 py-4 text-center">
-              <p className="text-sm font-medium text-emerald-800">Your offer total</p>
+              <p className="text-sm font-medium text-emerald-800">{tx('Your offer total', 'إجمالي عرضك')}</p>
               <p className="mt-1 text-3xl font-bold text-emerald-900">{formatMoney(cart.offerTotal, currency)}</p>
               <p className="mt-2 text-sm text-emerald-700">
                 <span className="line-through text-slate-500">{formatMoney(cart.originalTotal, currency)}</span>
                 {savings > 0 ? (
                   <>
                     {' '}
-                    · You save {formatMoney(savings, currency)}
+                    · {tx('You save', 'توفر')} {formatMoney(savings, currency)}
                   </>
                 ) : null}
               </p>
@@ -166,7 +172,7 @@ export default function RecoverCartPage() {
                       {item.image ? (
                         <Image
                           src={item.image}
-                          alt={item.name || 'Product'}
+                          alt={item.name || tx('Product', 'منتج')}
                           fill
                           className="object-cover"
                         />
@@ -183,15 +189,15 @@ export default function RecoverCartPage() {
                           href={`/product/${item.slug}`}
                           className="line-clamp-2 font-semibold text-slate-900 hover:text-emerald-700"
                         >
-                          {item.name || 'Product'}
+                          {item.name || tx('Product', 'منتج')}
                         </Link>
                       ) : (
-                        <p className="line-clamp-2 font-semibold text-slate-900">{item.name || 'Product'}</p>
+                        <p className="line-clamp-2 font-semibold text-slate-900">{item.name || tx('Product', 'منتج')}</p>
                       )}
                       {formatVariantOptionsLabel(item.variantOptions) ? (
                         <p className="mt-0.5 text-xs text-slate-500">{formatVariantOptionsLabel(item.variantOptions)}</p>
                       ) : null}
-                      <p className="mt-1 text-sm text-slate-500">Qty {quantity}</p>
+                      <p className="mt-1 text-sm text-slate-500">{tx('Qty', 'الكمية')} {quantity}</p>
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         {hasDiscount ? (
                           <span className="text-sm text-slate-400 line-through">
@@ -203,13 +209,13 @@ export default function RecoverCartPage() {
                         </span>
                         {hasDiscount ? (
                           <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
-                            Offer price
+                            {tx('Offer price', 'سعر العرض')}
                           </span>
                         ) : null}
                       </div>
                     </div>
 
-                    <div className="shrink-0 text-right">
+                    <div className={`shrink-0 ${isArabic ? 'text-left' : 'text-right'}`}>
                       {hasDiscount ? (
                         <p className="text-xs text-slate-400 line-through">
                           {formatMoney(item.originalLineTotal ?? originalUnit * quantity, currency)}
@@ -225,7 +231,7 @@ export default function RecoverCartPage() {
             </div>
 
             <p className="text-sm text-slate-500">
-              These discounted prices are only visible through this private link.
+              {tx('These discounted prices are only visible through this private link.', 'تظهر أسعار الخصم هذه فقط عبر هذا الرابط الخاص.')}
             </p>
 
             <div className="flex flex-col gap-3 sm:flex-row">
@@ -236,13 +242,13 @@ export default function RecoverCartPage() {
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
               >
                 <ShoppingCart size={18} />
-                {applying ? 'Loading checkout...' : 'Continue to checkout'}
+                {applying ? tx('Loading checkout...', 'جارٍ تحميل الدفع...') : tx('Continue to checkout', 'المتابعة إلى الدفع')}
               </button>
               <Link
                 href="/shop"
                 className="flex flex-1 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
-                Browse more products
+                {tx('Browse more products', 'تصفح المزيد من المنتجات')}
               </Link>
             </div>
           </div>

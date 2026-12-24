@@ -9,6 +9,7 @@ import { OrderListSkeleton } from '@/components/home/HomeSectionSkeletons';
 import PageTitle from '@/components/PageTitle';
 import { useAuth } from '@/lib/useAuth';
 import { getOrderLineItemDisplayName, getOrderLineProduct } from '@/lib/orderDisplay';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 
 function ReturnRequestForm() {
@@ -18,6 +19,8 @@ function ReturnRequestForm() {
     const { user, loading: authLoading, getToken } = useAuth();
     const isLoaded = !authLoading;
     const isSignedIn = Boolean(user);
+    const { isArabic } = useStorefrontI18n();
+    const tx = (en, ar) => (isArabic ? ar : en);
 
     const [loading, setLoading] = useState(true);
     const [order, setOrder] = useState(null);
@@ -59,12 +62,12 @@ function ReturnRequestForm() {
             return;
         }
         if (!orderId) {
-            toast.error('Order ID is required');
+            toast.error(tx('Order ID is required', 'رقم الطلب مطلوب'));
             router.push('/orders');
             return;
         }
         fetchOrder();
-    }, [isLoaded, isSignedIn, orderId]);
+    }, [isLoaded, isSignedIn, orderId, isArabic]);
 
     const fetchOrder = async () => {
         try {
@@ -78,12 +81,12 @@ function ReturnRequestForm() {
             });
             const foundOrder = data.order;
             if (!foundOrder) {
-                toast.error('Order not found');
+                toast.error(tx('Order not found', 'الطلب غير موجود'));
                 router.push('/orders');
                 return;
             }
             if (foundOrder.status !== 'DELIVERED') {
-                toast.error('Only delivered orders can be returned/replaced');
+                toast.error(tx('Only delivered orders can be returned/replaced', 'يمكن إرجاع أو استبدال الطلبات المسلّمة فقط'));
                 router.push('/orders');
                 return;
             }
@@ -121,7 +124,7 @@ function ReturnRequestForm() {
             const existing = (foundOrder.returnRequests || []).find((row) => row.status === 'INFO_REQUIRED');
             if (existing) setInfoRequest(existing);
         } catch (error) {
-            toast.error(error?.response?.data?.error || 'Failed to fetch order');
+            toast.error(error?.response?.data?.error || tx('Failed to fetch order', 'تعذر تحميل الطلب'));
             router.push('/orders');
         } finally {
             setLoading(false);
@@ -131,7 +134,7 @@ function ReturnRequestForm() {
     const handleImageUpload = async (e) => {
         const files = Array.from(e.target.files);
         if (files.length + formData.images.length > 5) {
-            toast.error('Maximum 5 images allowed');
+            toast.error(tx('Maximum 5 images allowed', 'يُسمح بـ 5 صور كحد أقصى'));
             return;
         }
 
@@ -145,7 +148,7 @@ function ReturnRequestForm() {
                 imageFiles: [...prev.imageFiles, ...files]
             }));
         } catch (error) {
-            toast.error('Failed to upload images');
+            toast.error(tx('Failed to upload images', 'تعذر رفع الصور'));
         } finally {
             setUploading(false);
         }
@@ -156,7 +159,7 @@ function ReturnRequestForm() {
         if (!file) return;
 
         if (file.size > 50 * 1024 * 1024) { // 50MB limit
-            toast.error('Video size must be less than 50MB');
+            toast.error(tx('Video size must be less than 50MB', 'يجب أن يكون حجم الفيديو أقل من 50 ميغابايت'));
             return;
         }
 
@@ -170,7 +173,7 @@ function ReturnRequestForm() {
                 videoFiles: [...prev.videoFiles, file]
             }));
         } catch (error) {
-            toast.error('Failed to upload video');
+            toast.error(tx('Failed to upload video', 'تعذر رفع الفيديو'));
         } finally {
             setUploading(false);
         }
@@ -196,13 +199,13 @@ function ReturnRequestForm() {
         e.preventDefault();
 
         if (!formData.reason) {
-            toast.error('Please select a reason');
+            toast.error(tx('Please select a reason', 'يرجى اختيار سبب'));
             return;
         }
 
         const selectedItems = formData.items.filter((item) => item.selected);
         if (!selectedItems.length) {
-            toast.error('Select at least one product');
+            toast.error(tx('Select at least one product', 'اختر منتجًا واحدًا على الأقل'));
             return;
         }
 
@@ -232,12 +235,15 @@ function ReturnRequestForm() {
 
             setSubmitted(data.request);
             if (data.eligible === false) {
-                toast.error(data.eligibility?.reason || data.message || 'Request is not eligible');
+                toast.error(data.eligibility?.reason || data.message || tx('Request is not eligible', 'الطلب غير مؤهل'));
             } else {
-                toast.success(`Request ${data.request?.returnNumber} submitted`);
+                toast.success(tx(
+                  `Request ${data.request?.returnNumber} submitted`,
+                  `تم إرسال الطلب ${data.request?.returnNumber}`,
+                ));
             }
         } catch (error) {
-            toast.error(error?.response?.data?.error || 'Failed to submit request');
+            toast.error(error?.response?.data?.error || tx('Failed to submit request', 'تعذر إرسال الطلب'));
         }
     };
 
@@ -245,23 +251,23 @@ function ReturnRequestForm() {
 
     if (submitted) {
         return (
-            <div className="bg-gray-50 py-8 px-4">
+            <div className="bg-gray-50 py-8 px-4" dir={isArabic ? 'rtl' : 'ltr'}>
                 <div className="max-w-3xl mx-auto min-h-[60vh]">
-                    <PageTitle heading="Return / Replace" text="Your request has been recorded" path="/orders" linkText="Back to Orders" />
+                    <PageTitle heading={tx('Return / Replace', 'إرجاع / استبدال')} text={tx('Your request has been recorded', 'تم تسجيل طلبك')} path="/orders" linkText={tx('Back to Orders', 'العودة إلى الطلبات')} />
                     <div className="bg-white rounded-xl shadow-lg p-6 mt-6 space-y-3">
                         <p className="text-lg font-semibold text-gray-900">{submitted.returnNumber}</p>
                         <p className="text-gray-700">{submitted.statusLabel}</p>
                         {submitted.eligibilityReason ? (
                             <p className="text-red-700">{submitted.eligibilityReason}</p>
                         ) : (
-                            <p className="text-gray-600">We will notify you as the request is reviewed and pickup is scheduled.</p>
+                            <p className="text-gray-600">{tx('We will notify you as the request is reviewed and pickup is scheduled.', 'سنُعلمك عند مراجعة الطلب وجدولة الاستلام.')}</p>
                         )}
                         <button
                             type="button"
                             onClick={() => router.push('/orders')}
                             className="mt-4 bg-orange-500 text-white py-3 px-6 rounded-lg hover:bg-orange-600"
                         >
-                            Back to My Orders
+                            {tx('Back to My Orders', 'العودة إلى طلباتي')}
                         </button>
                     </div>
                 </div>
@@ -282,17 +288,17 @@ function ReturnRequestForm() {
                 const { data } = await axios.patch('/api/return-request', fd, {
                     headers: { Authorization: `Bearer ${token}` },
                 });
-                toast.success(data.message || 'Additional information sent');
+                toast.success(data.message || tx('Additional information sent', 'تم إرسال المعلومات الإضافية'));
                 setSubmitted(data.request);
                 setInfoRequest(null);
             } catch (error) {
-                toast.error(error?.response?.data?.error || 'Failed to upload');
+                toast.error(error?.response?.data?.error || tx('Failed to upload', 'تعذر الرفع'));
             }
         };
         return (
-            <div className="bg-gray-50 py-8 px-4">
+            <div className="bg-gray-50 py-8 px-4" dir={isArabic ? 'rtl' : 'ltr'}>
                 <div className="max-w-3xl mx-auto min-h-[60vh]">
-                    <PageTitle heading="Return / Replace" text={`${infoRequest.returnNumber} needs more information`} path="/orders" linkText="Back to Orders" />
+                    <PageTitle heading={tx('Return / Replace', 'إرجاع / استبدال')} text={tx(`${infoRequest.returnNumber} needs more information`, `${infoRequest.returnNumber} يحتاج إلى مزيد من المعلومات`)} path="/orders" linkText={tx('Back to Orders', 'العودة إلى الطلبات')} />
                     <div className="bg-white rounded-xl shadow-lg p-6 mt-6 space-y-4">
                         <p className="text-gray-700">{infoRequest.infoRequestedMessage}</p>
                         <textarea
@@ -300,15 +306,15 @@ function ReturnRequestForm() {
                             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                             rows="4"
                             className="w-full px-4 py-3 border rounded-lg"
-                            placeholder="Add more details..."
+                            placeholder={tx('Add more details...', 'أضف مزيدًا من التفاصيل...')}
                         />
                         <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed rounded-lg cursor-pointer">
                             <Upload size={20} />
-                            <span>Upload additional photos</span>
+                            <span>{tx('Upload additional photos', 'رفع صور إضافية')}</span>
                             <input type="file" accept="image/*" multiple onChange={handleImageUpload} className="hidden" />
                         </label>
                         <button type="button" onClick={handleExtra} className="w-full bg-orange-500 text-white py-3 rounded-lg">
-                            Submit additional information
+                            {tx('Submit additional information', 'إرسال المعلومات الإضافية')}
                         </button>
                     </div>
                 </div>
@@ -319,22 +325,25 @@ function ReturnRequestForm() {
     const replacementEligible = order?.orderItems?.filter((item) => getOrderLineProduct(item).allowReplacement !== false) || [];
 
     return (
-        <div className="bg-gray-50 py-8 px-4">
+        <div className="bg-gray-50 py-8 px-4" dir={isArabic ? 'rtl' : 'ltr'}>
             <div className="max-w-3xl mx-auto min-h-[60vh]">
                 <PageTitle 
-                    heading="Return / Replace"
-                    text="Request a return within 7 calendar days after delivery for an eligible item. Wrong, damaged, defective or not-as-described items follow the Return Policy and are not limited by that commercial window."
-                    linkText="Back to Orders"
+                    heading={tx('Return / Replace', 'إرجاع / استبدال')}
+                    text={tx(
+                      'Request a return within 7 calendar days after delivery for an eligible item. Wrong, damaged, defective or not-as-described items follow the Return Policy and are not limited by that commercial window.',
+                      'اطلب الإرجاع خلال 7 أيام تقويمية بعد التسليم لمنتج مؤهل. المنتجات الخاطئة أو التالفة أو المعيبة أو غير المطابقة للوصف تتبع سياسة الإرجاع ولا تتقيد بهذه المدة التجارية.',
+                    )}
+                    linkText={tx('Back to Orders', 'العودة إلى الطلبات')}
                 />
 
                 {/* Product Eligibility Info */}
                 <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 mt-6">
-                    <h3 className="font-semibold text-blue-900 mb-2">Product Eligibility</h3>
+                    <h3 className="font-semibold text-blue-900 mb-2">{tx('Product Eligibility', 'أهلية المنتج')}</h3>
                     <div className="text-sm text-blue-800 space-y-1">
-                        <p>✓ <strong>{returnEligible.length}</strong> product(s) eligible for return</p>
-                        <p>✓ <strong>{replacementEligible.length}</strong> product(s) eligible for replacement</p>
+                        <p>✓ <strong>{returnEligible.length}</strong> {tx('product(s) eligible for return', 'منتج مؤهل للإرجاع')}</p>
+                        <p>✓ <strong>{replacementEligible.length}</strong> {tx('product(s) eligible for replacement', 'منتج مؤهل للاستبدال')}</p>
                         {returnEligible.length === 0 && replacementEligible.length === 0 && (
-                            <p className="text-red-600 font-medium mt-2">⚠ No products in this order are eligible for return or replacement.</p>
+                            <p className="text-red-600 font-medium mt-2">{tx('No products in this order are eligible for return or replacement.', 'لا توجد منتجات في هذا الطلب مؤهلة للإرجاع أو الاستبدال.')}</p>
                         )}
                     </div>
                 </div>
@@ -343,7 +352,7 @@ function ReturnRequestForm() {
                     {/* Request Type */}
                     <div className="mb-6">
                         <label className="block text-sm font-medium text-gray-700 mb-3">
-                            Request Type *
+                            {tx('Request Type *', 'نوع الطلب *')}
                         </label>
                         <div className="flex gap-4">
                             <button
@@ -359,8 +368,8 @@ function ReturnRequestForm() {
                                 }`}
                             >
                                 <Undo2 size={20} />
-                                Return Product
-                                {(returnEligible.length === 0 || (daysSinceDelivery !== null && daysSinceDelivery > 7)) && <span className="text-xs">(Not Available)</span>}
+                                {tx('Return Product', 'إرجاع المنتج')}
+                                {(returnEligible.length === 0 || (daysSinceDelivery !== null && daysSinceDelivery > 7)) && <span className="text-xs">{tx('(Not Available)', '(غير متاح)')}</span>}
                             </button>
                             <button
                                 type="button"
@@ -375,17 +384,17 @@ function ReturnRequestForm() {
                                 }`}
                             >
                                 <RefreshCw size={20} />
-                                Replace Product
-                                {replacementEligible.length === 0 && <span className="text-xs">(Not Available)</span>}
+                                {tx('Replace Product', 'استبدال المنتج')}
+                                {replacementEligible.length === 0 && <span className="text-xs">{tx('(Not Available)', '(غير متاح)')}</span>}
                             </button>
                         </div>
                         {daysSinceDelivery !== null && daysSinceDelivery > 7 && daysSinceDelivery <= 15 && (
-                            <p className="mt-2 text-sm text-blue-600">Return period is over. You can still request a replacement within 15 days of delivery.</p>
+                            <p className="mt-2 text-sm text-blue-600">{tx('Return period is over. You can still request a replacement within 15 days of delivery.', 'انتهت مدة الإرجاع. يمكنك طلب الاستبدال خلال 15 يومًا من التسليم.')}</p>
                         )}
                     </div>
 
                     <div className="mb-6">
-                        <label className="block text-sm font-medium text-gray-700 mb-3">Product *</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-3">{tx('Product *', 'المنتج *')}</label>
                         <div className="space-y-3">
                             {(order?.orderItems || []).map((item, index) => {
                                 const selected = formData.items.find((row) => row.itemIndex === index);
@@ -405,10 +414,10 @@ function ReturnRequestForm() {
                                         />
                                         <div className="flex-1">
                                             <p className="font-medium text-gray-900">{getOrderLineItemDisplayName(item, product)}</p>
-                                            <p className="text-xs text-gray-500">SKU {product.sku || '—'} · Ordered {item.quantity}</p>
+                                            <p className="text-xs text-gray-500">{tx('SKU', 'رمز المنتج')} {product.sku || '—'} · {tx('Ordered', 'الكمية المطلوبة')} {item.quantity}</p>
                                             {selected?.selected && (
                                                 <div className="mt-2 flex items-center gap-2">
-                                                    <span className="text-sm text-gray-600">Quantity</span>
+                                                    <span className="text-sm text-gray-600">{tx('Quantity', 'الكمية')}</span>
                                                     <input
                                                         type="number"
                                                         min="1"
@@ -434,7 +443,7 @@ function ReturnRequestForm() {
                     {/* Reason */}
                     <div className="mb-6">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Reason *
+                            {tx('Reason *', 'السبب *')}
                         </label>
                         <select
                             value={formData.reason}
@@ -442,34 +451,34 @@ function ReturnRequestForm() {
                             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
                             required
                         >
-                            <option value="">Select a reason</option>
-                            <option value="Defective Product">Defective Product</option>
-                            <option value="Wrong Item Received">Wrong Item Received</option>
-                            <option value="Damaged During Shipping">Damaged During Shipping</option>
-                            <option value="Not as Described">Not as Described</option>
-                            <option value="Quality Issue">Quality Issue</option>
-                            <option value="Size/Fit Issue">Size/Fit Issue</option>
-                            <option value="Changed Mind">Changed Mind</option>
-                            <option value="Other">Other</option>
+                            <option value="">{tx('Select a reason', 'اختر سببًا')}</option>
+                            <option value="Defective Product">{tx('Defective Product', 'منتج معيب')}</option>
+                            <option value="Wrong Item Received">{tx('Wrong Item Received', 'تم استلام منتج خاطئ')}</option>
+                            <option value="Damaged During Shipping">{tx('Damaged During Shipping', 'تلف أثناء الشحن')}</option>
+                            <option value="Not as Described">{tx('Not as Described', 'غير مطابق للوصف')}</option>
+                            <option value="Quality Issue">{tx('Quality Issue', 'مشكلة في الجودة')}</option>
+                            <option value="Size/Fit Issue">{tx('Size/Fit Issue', 'مشكلة في المقاس')}</option>
+                            <option value="Changed Mind">{tx('Changed Mind', 'تغيير الرأي')}</option>
+                            <option value="Other">{tx('Other', 'أخرى')}</option>
                         </select>
                     </div>
 
                     {/* Description */}
                     <div className="mb-6">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Additional Details (Optional)
+                            {tx('Additional Details (Optional)', 'تفاصيل إضافية (اختياري)')}
                         </label>
                         <textarea
                             value={formData.description}
                             onChange={(e) => setFormData({...formData, description: e.target.value})}
                             rows="4"
                             className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                            placeholder="Please provide more details about your request..."
+                            placeholder={tx('Please provide more details about your request...', 'يرجى تقديم مزيد من التفاصيل عن طلبك...')}
                         />
                     </div>
 
                     <div className="mb-6">
-                        <label className="block text-sm font-medium text-gray-700 mb-2">Pickup address *</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">{tx('Pickup address *', 'عنوان الاستلام *')}</label>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             {['name', 'phone', 'email', 'street', 'city', 'state', 'zip'].map((field) => (
                                 <input
@@ -479,7 +488,15 @@ function ReturnRequestForm() {
                                         ...prev,
                                         pickupAddress: { ...prev.pickupAddress, [field]: e.target.value },
                                     }))}
-                                    placeholder={field[0].toUpperCase() + field.slice(1)}
+                                    placeholder={({
+                                      name: tx('Name', 'الاسم'),
+                                      phone: tx('Phone', 'الهاتف'),
+                                      email: tx('Email', 'البريد الإلكتروني'),
+                                      street: tx('Street', 'الشارع'),
+                                      city: tx('City', 'المدينة'),
+                                      state: tx('Emirate', 'الإمارة'),
+                                      zip: tx('ZIP', 'الرمز البريدي'),
+                                    })[field]}
                                     className={`px-4 py-3 border border-gray-300 rounded-lg ${field === 'street' ? 'md:col-span-2' : ''}`}
                                 />
                             ))}
@@ -490,7 +507,7 @@ function ReturnRequestForm() {
                                     pickupAddress: { ...prev.pickupAddress, instructions: e.target.value },
                                 }))}
                                 rows="2"
-                                placeholder="Pickup instructions"
+                                placeholder={tx('Pickup instructions', 'تعليمات الاستلام')}
                                 className="md:col-span-2 px-4 py-3 border border-gray-300 rounded-lg"
                             />
                         </div>
@@ -498,14 +515,14 @@ function ReturnRequestForm() {
 
                     {formData.type === 'RETURN' && (
                         <div className="mb-6">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Refund method *</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">{tx('Refund method *', 'طريقة الاسترداد *')}</label>
                             <select
                                 value={formData.refundMethod}
                                 onChange={(e) => setFormData({ ...formData, refundMethod: e.target.value })}
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg"
                             >
-                                <option value="ORIGINAL">Original payment method</option>
-                                <option value="WALLET">Wallet</option>
+                                <option value="ORIGINAL">{tx('Original payment method', 'طريقة الدفع الأصلية')}</option>
+                                <option value="WALLET">{tx('Wallet', 'المحفظة')}</option>
                             </select>
                         </div>
                     )}
@@ -513,7 +530,7 @@ function ReturnRequestForm() {
                     {/* Images Upload */}
                     <div className="mb-6">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Upload Images (Optional, Max 5)
+                            {tx('Upload Images (Optional, Max 5)', 'رفع صور (اختياري، بحد أقصى 5)')}
                         </label>
                         <div className="flex flex-wrap gap-4 mb-4">
                             {formData.images.map((img, index) => (
@@ -532,7 +549,7 @@ function ReturnRequestForm() {
                         {formData.images.length < 5 && (
                             <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-orange-500 transition">
                                 <Upload size={20} />
-                                <span>Upload Images</span>
+                                <span>{tx('Upload Images', 'رفع الصور')}</span>
                                 <input
                                     type="file"
                                     accept="image/*"
@@ -548,7 +565,7 @@ function ReturnRequestForm() {
                     {/* Video Upload */}
                     <div className="mb-6">
                         <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Upload Video (Optional, Max 50MB)
+                            {tx('Upload Video (Optional, Max 50MB)', 'رفع فيديو (اختياري، بحد أقصى 50 ميغابايت)')}
                         </label>
                         {formData.videos.length > 0 && (
                             <div className="mb-4">
@@ -569,7 +586,7 @@ function ReturnRequestForm() {
                         {formData.videos.length === 0 && (
                             <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-orange-500 transition">
                                 <Upload size={20} />
-                                <span>Upload Video</span>
+                                <span>{tx('Upload Video', 'رفع فيديو')}</span>
                                 <input
                                     type="file"
                                     accept="video/*"
@@ -584,7 +601,7 @@ function ReturnRequestForm() {
                     {/* Review and Ratings */}
                     <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Product Rating (optional)</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">{tx('Product Rating (optional)', 'تقييم المنتج (اختياري)')}</label>
                             <div className="flex gap-1">
                                 {[1,2,3,4,5].map(star => (
                                     <button
@@ -592,7 +609,7 @@ function ReturnRequestForm() {
                                         type="button"
                                         onClick={() => setFormData(prev => ({...prev, productRating: star}))}
                                         className="transition hover:scale-110"
-                                        aria-label={`Rate ${star} star`}
+                                        aria-label={tx(`Rate ${star} star`, `قيّم ${star} نجوم`)}
                                     >
                                         <StarIcon
                                             size={28}
@@ -604,7 +621,7 @@ function ReturnRequestForm() {
                             </div>
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Delivery Rating (optional)</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">{tx('Delivery Rating (optional)', 'تقييم التوصيل (اختياري)')}</label>
                             <div className="flex gap-1">
                                 {[1,2,3,4,5].map(star => (
                                     <button
@@ -612,7 +629,7 @@ function ReturnRequestForm() {
                                         type="button"
                                         onClick={() => setFormData(prev => ({...prev, deliveryRating: star}))}
                                         className="transition hover:scale-110"
-                                        aria-label={`Rate delivery ${star} star`}
+                                        aria-label={tx(`Rate delivery ${star} star`, `قيّم التوصيل ${star} نجوم`)}
                                     >
                                         <StarIcon
                                             size={28}
@@ -624,13 +641,13 @@ function ReturnRequestForm() {
                             </div>
                         </div>
                         <div className="md:col-span-2">
-                            <label className="block text-sm font-medium text-gray-700 mb-2">Your feedback (optional)</label>
+                            <label className="block text-sm font-medium text-gray-700 mb-2">{tx('Your feedback (optional)', 'ملاحظاتك (اختياري)')}</label>
                             <textarea
                                 value={formData.reviewText}
                                 onChange={(e) => setFormData(prev => ({...prev, reviewText: e.target.value}))}
                                 rows="4"
                                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent"
-                                placeholder="Share your thoughts about the product or delivery..."
+                                placeholder={tx('Share your thoughts about the product or delivery...', 'شاركنا رأيك عن المنتج أو التوصيل...')}
                             />
                         </div>
                     </div>
@@ -645,7 +662,7 @@ function ReturnRequestForm() {
                                 className="w-5 h-5 text-orange-500 rounded focus:ring-orange-500"
                             />
                             <span className="text-sm font-medium text-gray-700">
-                                Request Fast Processing (Priority handling)
+                                {tx('Request Fast Processing (Priority handling)', 'طلب معالجة سريعة (أولوية)')}
                             </span>
                         </label>
                     </div>
@@ -656,7 +673,7 @@ function ReturnRequestForm() {
                         disabled={uploading || !formData.reason}
                         className="w-full bg-orange-500 text-white py-3 px-6 rounded-lg hover:bg-orange-600 transition disabled:bg-gray-300 disabled:cursor-not-allowed font-medium"
                     >
-                        {uploading ? 'Uploading...' : 'Submit Request'}
+                        {uploading ? tx('Uploading...', 'جارٍ الرفع...') : tx('Submit Request', 'إرسال الطلب')}
                     </button>
                 </div>
             </div>

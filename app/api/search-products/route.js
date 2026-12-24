@@ -93,7 +93,7 @@ export async function GET(request) {
     const total = await countProductsDedupedBySku(Product, searchFilter);
 
     const pageSize = limit || 60;
-    const rankWindow = Math.min(200, Math.max(pageSize, offset + pageSize));
+    const rankWindow = Math.min(200, Math.max(pageSize, offset + pageSize, 80));
     let products = await fetchProductsDedupedBySku(Product, searchFilter, {
       sort: { createdAt: -1 },
       skip: 0,

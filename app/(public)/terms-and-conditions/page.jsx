@@ -2,9 +2,10 @@
 
 import PolicyPageLayout from '@/components/PolicyPageLayout';
 import { useStorefrontI18n } from "@/lib/useStorefrontI18n";
-import { HAMODY_LEGAL_NAME } from '@/lib/businessIdentity';
+import { HAMODY_LEGAL_NAME, HAMODY_LEGAL_NAME_AR } from '@/lib/businessIdentity';
 
 const TRADING_AS = `${HAMODY_LEGAL_NAME}, trading as hamody.com`;
+const TRADING_AS_AR = `${HAMODY_LEGAL_NAME_AR} (${HAMODY_LEGAL_NAME})، ويعمل باسم hamody.com`;
 
 export default function TermsAndConditions() {
   const { isArabic } = useStorefrontI18n();
@@ -14,11 +15,11 @@ export default function TermsAndConditions() {
       <PolicyPageLayout dir="rtl">
         <h1 className="text-3xl font-bold mb-3">الشروط والأحكام</h1>
           <p className="mb-3">
-            يتم تشغيل هذا الموقع بواسطة <strong>{TRADING_AS}</strong>. باستخدامك للموقع أو إتمام أي طلب شراء، فإنك توافق على الشروط
+            يتم تشغيل هذا الموقع بواسطة <strong>{TRADING_AS_AR}</strong>. باستخدامك للموقع أو إتمام أي طلب شراء، فإنك توافق على الشروط
             والأحكام الواردة في هذه الصفحة.
           </p>
           <p className="mb-3">
-            hamody.com متجر تجزئة مباشر. المنتجات المعروضة على هذا الموقع تُباع من قبل {TRADING_AS}. لسنا سوقًا إلكترونيًا ولا نبيع نيابة عن بائعين من أطراف ثالثة.
+            hamody.com متجر تجزئة مباشر. المنتجات المعروضة على هذا الموقع تُباع من قبل {TRADING_AS_AR}. لسنا سوقًا إلكترونيًا ولا نبيع نيابة عن بائعين من أطراف ثالثة.
           </p>
           <p className="mb-3">
             نحرص على دقة المعلومات المعروضة. إذا اكتشفنا خطأً قبل تأكيد الطلب، يجوز لنا تصحيحه. بعد تأكيد الطلب، يسري السعر والمنتجات المتفق عليها، مع حفظ حقوقك النظامية بموجب قوانين دولة الإمارات العربية المتحدة.

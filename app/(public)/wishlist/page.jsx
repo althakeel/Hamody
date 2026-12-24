@@ -18,10 +18,14 @@ import { openAddToCartPopup } from "@/lib/addToCartPopup";
 import { trackProductAddToCart } from '@/lib/ecommerceTracking';
 import { STORE_CURRENCY } from '@/lib/storeCurrency';
 import { getProductPath } from "@/lib/productUrl";
+import { useStorefrontI18n } from "@/lib/useStorefrontI18n";
 import { useStorefrontMarket } from "@/lib/useStorefrontMarket";
 import PageTitle from "@/components/PageTitle";
 import CurrencySymbol, { AedText } from "@/components/CurrencySymbol";
 import NewProductTagBadge from "@/components/NewProductTagBadge";
+import { getProductThumbnailUrl } from "@/lib/productMedia";
+import { cardImageSrc } from "@/lib/cardImage";
+import { getLocalizedProductName } from "@/lib/displayText";
 const PLACEHOLDER_IMAGE = "/placeholder.png";
 
 /* ----------------------------------------------------
@@ -59,7 +63,9 @@ function WishlistItemRow({
   onAddToCart,
   onOpenProduct,
 }) {
-  const img = product.images?.[0] || PLACEHOLDER_IMAGE;
+  const { t, language } = useStorefrontI18n();
+  const img = cardImageSrc(getProductThumbnailUrl(product) || PLACEHOLDER_IMAGE, 384);
+  const displayName = getLocalizedProductName(product, language, product.name);
   const discount = product.AED
     ? Math.round(((product.AED - product.price) / product.AED) * 100)
     : 0;
@@ -77,7 +83,7 @@ function WishlistItemRow({
       <button
         type="button"
         onClick={onToggleSelect}
-        aria-label={isSelected ? 'Deselect item' : 'Select item'}
+        aria-label={isSelected ? t('wishlist.deselectItem') : t('wishlist.selectItem')}
         className="absolute right-4 top-4 z-10 sm:static sm:order-first sm:self-center"
       >
         <div className={`rounded-full p-0.5 ${isSelected ? 'bg-[#C4922E]' : 'bg-white ring-1 ring-[#E7D7B8]'}`}>
@@ -97,7 +103,12 @@ function WishlistItemRow({
         <div className="relative aspect-square w-full">
           <Image
             src={img}
-            alt={product.name}
+            alt={displayName}
+            onError={(event) => {
+              if (event.currentTarget.dataset.fallback === '1') return;
+              event.currentTarget.dataset.fallback = '1';
+              event.currentTarget.src = PLACEHOLDER_IMAGE;
+            }}
             fill
             sizes="(max-width: 640px) 220px, 176px"
             className="object-contain transition-transform duration-300 hover:scale-105"
@@ -114,7 +125,7 @@ function WishlistItemRow({
             className="text-left"
           >
             <h3 className="line-clamp-3 text-base font-semibold leading-snug text-[#1B2430] sm:text-lg">
-              {product.name}
+              {displayName}
             </h3>
           </button>
 
@@ -131,7 +142,7 @@ function WishlistItemRow({
             ) : null}
             {discount > 0 ? (
               <span className="inline-flex rounded-full bg-[#FDE8E2] px-2.5 py-1 text-xs font-bold text-[#D4533A]">
-                {discount}% OFF
+                {t('cart.offPercent', { discount })}
               </span>
             ) : null}
           </div>
@@ -144,13 +155,13 @@ function WishlistItemRow({
             className="inline-flex h-11 min-w-[140px] flex-1 items-center justify-center gap-2 rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-4 text-sm font-semibold text-white transition hover:brightness-105 sm:min-w-[160px] sm:flex-none"
           >
             <ShoppingCartIcon size={16} />
-            Add to Cart
+            {t('wishlist.addToCart')}
           </button>
           <button
             type="button"
             onClick={onRemove}
             className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[#E7D7B8] bg-[#FBF7F0] text-[#8B8175] transition hover:border-[#C4922E] hover:text-[#C4922E]"
-            aria-label="Remove from wishlist"
+            aria-label={t('wishlist.remove')}
           >
             <TrashIcon size={18} />
           </button>
@@ -169,6 +180,7 @@ function PriceSummaryPanel({
   onGoToCheckout,
   className = '',
 }) {
+  const { t } = useStorefrontI18n();
   const hasSelection = selectedCount > 0;
   const formattedTotal = `${market.currency} ${Math.round(convertPrice(total)).toLocaleString()}`;
 
@@ -178,16 +190,16 @@ function PriceSummaryPanel({
         <div className="rounded-full bg-[#F8F1DE] p-2">
           <ShoppingCartIcon size={18} className="text-[#C4922E]" />
         </div>
-        <h3 className="text-xl font-bold text-[#1B2430]">Order Summary</h3>
+        <h3 className="text-xl font-bold text-[#1B2430]">{t('cart.orderSummary')}</h3>
       </div>
 
       <div className="space-y-3 rounded-xl bg-[#F8F1DE] p-4 text-sm">
         <div className="flex items-center justify-between">
-          <span className="text-[#6B5A4E]">Selected items</span>
+          <span className="text-[#6B5A4E]">{t('wishlist.selectedItems')}</span>
           <span className="text-lg font-semibold text-[#1B2430]">{selectedCount}</span>
         </div>
         <div className="flex items-center justify-between border-t border-[#E7D7B8] pt-3">
-          <span className="font-semibold text-[#1B2430]">Total</span>
+          <span className="font-semibold text-[#1B2430]">{t('cart.total')}</span>
           <span className="text-2xl font-bold text-[#C4A046]">
             <AedText currency={market.currency}>{formattedTotal}</AedText>
           </span>
@@ -201,21 +213,21 @@ function PriceSummaryPanel({
             onClick={onGoToCart}
             className="w-full rounded-xl border border-[#E7D7B8] bg-white py-3 text-sm font-bold text-[#1B2430] transition hover:border-[#C4922E]"
           >
-            Go to Cart
+            {t('wishlist.goToCart')}
           </button>
           <button
             type="button"
             onClick={onGoToCheckout}
             className="w-full rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] py-3.5 text-sm font-bold text-white shadow-md transition hover:brightness-105"
           >
-            Go to Checkout
+            {t('wishlist.goToCheckout')}
           </button>
         </div>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-[#E7D7B8] bg-[#FBF7F0] px-4 py-5 text-center">
-          <p className="text-sm font-medium text-[#1B2430]">Select items to continue</p>
+          <p className="text-sm font-medium text-[#1B2430]">{t('wishlist.selectToContinue')}</p>
           <p className="mt-1 text-xs text-[#8B8175]">
-            Tap the circle on each product, or use Select All above.
+            {t('wishlist.selectHint')}
           </p>
         </div>
       )}
@@ -229,6 +241,7 @@ function WishlistAuthed() {
   const router = useRouter();
   const dispatch = useDispatch();
   const { market, convertPrice } = useStorefrontMarket();
+  const { t, isArabic } = useStorefrontI18n();
 
   const [wishlist, setWishlist] = useState([]);
   const [selected, setSelected] = useState([]);
@@ -405,8 +418,8 @@ function WishlistAuthed() {
   if (authLoading || loading) {
     return (
       <>
-        <PageTitle title="My Wishlist" />
-        <div className="mx-auto min-h-[40dvh] max-w-[1400px] bg-[#FBF7F0] px-4 py-6 sm:px-6">
+        <PageTitle title={t('wishlist.title')} />
+        <div className="mx-auto min-h-[40dvh] w-full max-w-[1780px] bg-[#FBF7F0] px-3 py-6 sm:px-4 lg:px-20">
           <CatalogGridSkeleton count={8} />
         </div>
       </>
@@ -415,20 +428,20 @@ function WishlistAuthed() {
 
   return (
     <>
-      <PageTitle title="My Wishlist" />
+      <PageTitle title={t('wishlist.title')} />
 
-      <div className="mx-auto min-h-[40dvh] max-w-[1200px] bg-[#FBF7F0] px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto min-h-[40dvh] w-full max-w-[1780px] bg-[#FBF7F0] px-3 py-6 sm:px-4 sm:py-8 lg:px-20" dir={isArabic ? 'rtl' : 'ltr'}>
         {!isSignedIn && wishlist.length > 0 ? (
           <div className="mb-6 rounded-xl border border-[#E7D7B8] bg-[#F8F1DE] px-4 py-3 text-sm text-[#6B5A4E]">
-            Browsing as a guest.{' '}
+            {t('wishlist.guestHint')}{' '}
             <button
               type="button"
               onClick={() => router.push('/sign-in')}
               className="font-semibold text-[#A67C2D] hover:text-[#8A6230]"
             >
-              Sign in
+              {t('wishlist.signIn')}
             </button>{' '}
-            to save your wishlist across devices.
+            {t('wishlist.guestSave')}
           </div>
         ) : null}
 
@@ -437,16 +450,16 @@ function WishlistAuthed() {
             <div className="mb-6 rounded-full bg-[#F8F1DE] p-8">
               <HeartIcon size={64} className="text-[#C4922E]" strokeWidth={1.5} />
             </div>
-            <h2 className="mb-2 text-3xl font-bold text-[#1B2430]">Your wishlist is empty</h2>
+            <h2 className="mb-2 text-3xl font-bold text-[#1B2430]">{t('wishlist.emptyTitle')}</h2>
             <p className="mb-8 max-w-md text-[#8B8175]">
-              Save items you love by tapping the heart icon on any product page.
+              {t('wishlist.emptyText')}
             </p>
             <button
               type="button"
               onClick={() => router.push('/shop')}
               className="rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-8 py-3.5 font-semibold text-white shadow-lg transition hover:brightness-105"
             >
-              Start Shopping
+              {t('wishlist.startShopping')}
             </button>
           </div>
         ) : (
@@ -454,9 +467,9 @@ function WishlistAuthed() {
             <main className="min-w-0">
               <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#E7D7B8] pb-4">
                 <div>
-                  <h1 className="text-2xl font-bold text-[#1B2430] sm:text-3xl">My Wishlist</h1>
+                  <h1 className="text-2xl font-bold text-[#1B2430] sm:text-3xl">{t('wishlist.title')}</h1>
                   <p className="mt-1 text-sm text-[#8B8175]">
-                    {wishlist.length} {wishlist.length === 1 ? 'item' : 'items'}
+                    {wishlist.length} {wishlist.length === 1 ? t('wishlist.item') : t('wishlist.items')}
                   </p>
                 </div>
                 <button
@@ -465,7 +478,7 @@ function WishlistAuthed() {
                   className="inline-flex items-center gap-2 rounded-full border border-[#E7D7B8] bg-[#F8F1DE] px-4 py-2 text-sm font-semibold text-[#1B2430] transition hover:border-[#C4922E]"
                 >
                   <CheckCircle2 size={18} />
-                  {selected.length === wishlist.length ? 'Deselect All' : 'Select All'}
+                  {selected.length === wishlist.length ? t('wishlist.deselectAll') : t('wishlist.selectAll')}
                 </button>
               </div>
 
@@ -540,10 +553,10 @@ function WishlistAuthed() {
 
       {selected.length > 0 ? (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E7D7B8] bg-[#FFFDF8]/95 p-4 shadow-[0_-8px_24px_rgba(120,90,40,0.08)] backdrop-blur lg:hidden">
-          <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-4">
+          <div className="mx-auto flex w-full max-w-[1780px] items-center justify-between gap-4 px-3 sm:px-4 lg:px-20">
             <div>
               <p className="text-xs font-medium text-[#8B8175]">
-                {selected.length} {selected.length === 1 ? 'item' : 'items'} selected
+                {t('wishlist.selectedCount', { count: selected.length, label: selected.length === 1 ? t('wishlist.item') : t('wishlist.items') })}
               </p>
               <p className="text-xl font-bold text-[#C4A046]">
                 <span className="inline-flex items-baseline gap-1">
@@ -558,7 +571,7 @@ function WishlistAuthed() {
                 onClick={goToCartWithSelected}
                 className="rounded-xl border border-[#E7D7B8] bg-white px-4 py-3 text-sm font-semibold text-[#1B2430]"
               >
-                Cart
+                {t('wishlist.cart')}
               </button>
               <button
                 type="button"
@@ -566,7 +579,7 @@ function WishlistAuthed() {
                 className="inline-flex items-center gap-2 rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-5 py-3 text-sm font-bold text-white"
               >
                 <ShoppingCartIcon size={18} />
-                Checkout
+                {t('cart.checkout')}
               </button>
             </div>
           </div>

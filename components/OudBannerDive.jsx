@@ -6,6 +6,10 @@ import { normalizeStorefrontCategoryHref } from '@/lib/categorySlug';
 import { hasShowcaseBannerImage } from '@/lib/showcaseBannerImages';
 import { useInfiniteBannerCarousel } from '@/lib/useInfiniteBannerCarousel';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { readableUploadUrl } from '@/lib/readableUploadUrl';
+import { pickOudBannerText } from '@/lib/oudBannerCopy';
+import { normalizeOudBannerImages, pickOudBannerImage } from '@/lib/oudBannerImages';
+import { useStorefrontDevice } from '@/lib/storefrontDevice';
 
 const STUDIO_SRC = '/banners/hamody-oud-studio.jpg';
 const COURTYARD_SRC = '/banners/hamody-oud-courtyard.jpg';
@@ -14,6 +18,11 @@ const IMAGE_H = 1784;
 const BRAND = 'HAMODY';
 const WORD = 'BHAKOOR BURNER';
 const COLLECTION_HREF = '/shop?search=Bakhoor%20Burner';
+
+function bannerImage(slide, isArabic, device, fallback) {
+  const chosen = pickOudBannerImage(slide, { isArabic, device }) || fallback;
+  return readableUploadUrl(chosen) || chosen || fallback;
+}
 
 const T = {
   introOut: [0.05, 0.09],
@@ -259,6 +268,7 @@ function hazeArt(width, height, wide, brand, font) {
 
 function OudBannerDiveCinematic({ config = null }) {
   const { isArabic } = useStorefrontI18n();
+  const device = useStorefrontDevice();
   const [desktopTick, setDesktopTick] = useState(0);
   const rootRef = useRef(null);
   const stageRef = useRef(null);
@@ -280,16 +290,18 @@ function OudBannerDiveCinematic({ config = null }) {
       .filter((item) => hasShowcaseBannerImage(item));
     const firstItem = items[0] || null;
     const secondItem = items.length > 1 ? items[items.length - 1] : firstItem;
+    const images = normalizeOudBannerImages(config?.oudBannerImages);
     return {
-      first: STUDIO_SRC,
-      second: COURTYARD_SRC,
+      first: bannerImage(images.slide1, isArabic, device, STUDIO_SRC),
+      second: bannerImage(images.slide2, isArabic, device, COURTYARD_SRC),
       firstLink: bannerHref(firstItem) || COLLECTION_HREF,
       secondLink: bannerHref(secondItem) || bannerHref(firstItem) || COLLECTION_HREF,
     };
-  }, [config]);
+  }, [config, device, isArabic]);
 
-  const wordChars = useMemo(() => WORD.split(''), []);
-  const prefixCount = WORD.startsWith(`${BRAND} `) ? BRAND.length + 1 : 0;
+  const word = pickOudBannerText(config?.oudBannerCopy, 'word', isArabic) || WORD;
+  const wordChars = useMemo(() => word.split(''), [word]);
+  const prefixCount = word.startsWith(`${BRAND} `) ? BRAND.length + 1 : 0;
 
   useEffect(() => {
     const media = window.matchMedia('(min-width: 1024px)');
@@ -694,28 +706,19 @@ function OudBannerDiveCinematic({ config = null }) {
       intersection.disconnect();
       if (fogUrl) URL.revokeObjectURL(fogUrl);
     };
-  }, [desktopTick, prefixCount, slides.first, slides.second]);
+  }, [desktopTick, prefixCount, slides.first, slides.second, word]);
 
-  const introTitle = isArabic ? 'تشكيلة مبخرة البخور' : 'Bhakoor burner collection';
-  const introSub = isArabic
-    ? 'مباخر تراثية تحوّل كل رائحة إلى قطعة محورية في البيت والمجلس.'
-    : 'Heritage burners that turn every scent into a centerpiece for the home and majlis.';
-  const introCta = isArabic ? 'تسوق التشكيلة' : 'Explore the collection';
-  const beats = isArabic
-    ? [
-        { title: 'فن تراثي', sub: 'مباخر مشغولة يدوياً للعود والبخور.' },
-        { title: 'دفء المناسبات', sub: 'دخان يملأ المجلس بهدوء.' },
-        { title: 'طقس الفناء', sub: 'أشعل المبخرة ودع الرائحة تستقر.' },
-        { title: 'كل رائحة تصبح قطعة محورية', sub: 'فن تراثي، ودفء احتفالي.' },
-        { title: 'مبخرة البخور', sub: 'تسوق التشكيلة', cta: true },
-      ]
-    : [
-        { title: 'Heritage art', sub: 'Hand-finished burners for oud and bakhoor.' },
-        { title: 'Festive warmth', sub: 'Smoke that fills the majlis, slowly.' },
-        { title: 'A courtyard ritual', sub: 'Light the burner and let the scent settle.' },
-        { title: 'Turn every scent into a centerpiece', sub: 'Heritage art, festive warmth.' },
-        { title: 'Bhakoor burner', sub: 'Explore the collection', cta: true },
-      ];
+  const copy = config?.oudBannerCopy;
+  const introTitle = pickOudBannerText(copy, 'introTitle', isArabic);
+  const introSub = pickOudBannerText(copy, 'introSub', isArabic);
+  const introCta = pickOudBannerText(copy, 'introCta', isArabic);
+  const beats = [
+    { title: pickOudBannerText(copy, 'beat1Title', isArabic), sub: pickOudBannerText(copy, 'beat1Sub', isArabic) },
+    { title: pickOudBannerText(copy, 'beat2Title', isArabic), sub: pickOudBannerText(copy, 'beat2Sub', isArabic) },
+    { title: pickOudBannerText(copy, 'beat3Title', isArabic), sub: pickOudBannerText(copy, 'beat3Sub', isArabic) },
+    { title: pickOudBannerText(copy, 'beat4Title', isArabic), sub: pickOudBannerText(copy, 'beat4Sub', isArabic) },
+    { title: pickOudBannerText(copy, 'ctaTitle', isArabic), sub: pickOudBannerText(copy, 'ctaSub', isArabic), cta: true },
+  ];
 
   return (
     <section
@@ -815,38 +818,38 @@ function OudBannerDiveCinematic({ config = null }) {
 
 function OudBannerSlider({ config = null }) {
   const { isArabic } = useStorefrontI18n();
+  const device = useStorefrontDevice();
   const slides = useMemo(() => {
     const items = (Array.isArray(config?.brandsBannerItems) ? config.brandsBannerItems : [])
       .filter((item) => hasShowcaseBannerImage(item));
     const firstItem = items[0] || null;
     const secondItem = items.length > 1 ? items[items.length - 1] : firstItem;
+    const images = normalizeOudBannerImages(config?.oudBannerImages);
+    const copy = config?.oudBannerCopy;
+    const cta = pickOudBannerText(copy, 'mobileCta', isArabic);
     return [
       {
         id: 'oud-studio',
-        image: STUDIO_SRC,
+        image: bannerImage(images.slide1, isArabic, device, STUDIO_SRC),
         href: bannerHref(firstItem) || COLLECTION_HREF,
-        alt: isArabic ? 'تشكيلة مبخرة البخور' : 'Bhakoor burner collection',
-        title: isArabic ? 'مباخر تراثية' : 'Heritage burners',
-        sub: isArabic
-          ? 'قطع يدوية للبيت والمجلس.'
-          : 'Hand-finished pieces for home and majlis.',
-        cta: isArabic ? 'تسوق الآن' : 'Shop Now',
+        alt: pickOudBannerText(copy, 'introTitle', isArabic),
+        title: pickOudBannerText(copy, 'mobileSlide1Title', isArabic),
+        sub: pickOudBannerText(copy, 'mobileSlide1Sub', isArabic),
+        cta,
         imagePosition: '72% center',
       },
       {
         id: 'oud-courtyard',
-        image: COURTYARD_SRC,
+        image: bannerImage(images.slide2, isArabic, device, COURTYARD_SRC),
         href: bannerHref(secondItem) || bannerHref(firstItem) || COLLECTION_HREF,
-        alt: isArabic ? 'طقس الفناء' : 'Courtyard ritual',
-        title: isArabic ? 'طقس الفناء' : 'Courtyard ritual',
-        sub: isArabic
-          ? 'أشعل المبخرة ودع الرائحة تستقر.'
-          : 'Light the burner. Let the scent settle.',
-        cta: isArabic ? 'تسوق الآن' : 'Shop Now',
+        alt: pickOudBannerText(copy, 'mobileSlide2Title', isArabic),
+        title: pickOudBannerText(copy, 'mobileSlide2Title', isArabic),
+        sub: pickOudBannerText(copy, 'mobileSlide2Sub', isArabic),
+        cta,
         imagePosition: '82% center',
       },
     ];
-  }, [config, isArabic]);
+  }, [config, device, isArabic]);
 
   const {
     loopSlides,
@@ -869,7 +872,7 @@ function OudBannerSlider({ config = null }) {
   return (
     <section
       className="oud-banner-slider relative w-full overflow-hidden bg-[#e6d6bd] lg:hidden"
-      aria-label={isArabic ? 'تشكيلة مبخرة البخور' : 'Bhakoor burner collection'}
+      aria-label={pickOudBannerText(config?.oudBannerCopy, 'introTitle', isArabic)}
       dir="ltr"
     >
       <div className="oud-banner-slider__viewport relative touch-pan-y overflow-hidden" {...viewportHandlers}>

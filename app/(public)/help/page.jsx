@@ -8,6 +8,8 @@ import {
   HAMODY_SUPPORT_EMAIL,
   formatCustomerSupportPhoneDisplay,
 } from '@/lib/storeContact'
+import { HAMODY_SUPPORT_HOURS_AR, HAMODY_SUPPORT_HOURS_EN } from '@/lib/businessIdentity'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 const HELP_CATEGORIES = [
   { id: 'getting-started', title: 'Getting Started' },
@@ -117,14 +119,114 @@ const HELP_CONTENT = {
   ],
 }
 
+const HELP_CATEGORIES_AR = [
+  { id: 'getting-started', title: 'البدء' },
+  { id: 'shopping', title: 'التسوق' },
+  { id: 'orders', title: 'الطلبات والتوصيل' },
+  { id: 'payments', title: 'المدفوعات' },
+  { id: 'returns', title: 'الإرجاع والاسترداد' },
+  { id: 'account', title: 'الحساب' },
+]
+
+const HELP_CONTENT_AR = {
+  'getting-started': [
+    { question: 'كيف أنشئ حسابًا؟', answer: 'اضغط "إنشاء حساب" أعلى الصفحة، أدخل بريدك وأنشئ كلمة مرور. يمكنك أيضًا التسجيل عبر Google بسرعة.' },
+    { question: 'كيف أعيد تعيين كلمة المرور؟', answer: 'في صفحة الدخول اضغط "نسيت كلمة المرور؟"، أدخل بريدك وسنرسل رابط إعادة التعيين خلال دقائق.' },
+    { question: 'هل يمكنني استخدام hamody.com بدون حساب؟', answer: 'يمكنك تصفح المنتجات بدون حساب، لكنك تحتاجه لتقديم طلب أو تتبع التوصيل.' },
+  ],
+  shopping: [
+    { question: 'كيف أبحث عن المنتجات؟', answer: 'استخدم شريط البحث أعلى الصفحة، أو تصفح الفئات، أو صفِّ حسب السعر والتقييم وخيارات التوصيل.' },
+    { question: 'كيف أضيف منتجات إلى المفضلة؟', answer: 'اضغط أيقونة القلب على المنتج. يمكنك إدارة المنتجات المحفوظة في أي وقت من حسابك.' },
+    { question: 'هل يمكنني حفظ المنتجات لوقت لاحق؟', answer: 'نعم. أضف المنتجات إلى المفضلة أو السلة. تبقى منتجات السلة محفوظة لمدة 30 يومًا إذا لم تُكمل الدفع.' },
+    { question: 'كيف أطبّق رمز كوبون؟', answer: 'أثناء الدفع افتح "تطبيق كوبون"، أدخل الرمز، ويُطبَّق الخصم إذا كان الرمز صالحًا.' },
+  ],
+  orders: [
+    { question: 'كيف أتتبع طلبي؟', answer: 'افتح "طلباتي" في حسابك، أو استخدم رابط التتبع في رسالة تأكيد الطلب لمتابعة التحديثات.' },
+    { question: 'ما مدة التوصيل؟', answer: 'التوصيل العادي عادة خلال 3–5 أيام عمل. قد تتوفر خيارات أسرع عند الدفع حسب منطقتك.' },
+    { question: 'هل يمكنني تغيير عنوان التوصيل؟', answer: 'يمكنك تحديث العنوان خلال ساعة تقريبًا من تقديم الطلب. بعد ذلك تواصل مع الدعم.' },
+    { question: 'هل توصلون في عطلة نهاية الأسبوع؟', answer: 'نعم، نوصل 7 أيام في الأسبوع في معظم المناطق. قد يختلف توقيت نهاية الأسبوع حسب الموقع.' },
+  ],
+  payments: [
+    { question: 'ما طرق الدفع المتاحة؟', answer: 'نقبل البطاقات وApple Pay وتابي وتمارا والدفع عند الاستلام في الإمارات حيثما يتوفر.' },
+    { question: 'هل معلومات الدفع آمنة؟', answer: 'نعم. تتم مدفوعات البطاقة عبر بوابات مستضافة متوافقة مع PCI وباتصالات مشفرة.' },
+    { question: 'لماذا رُفضت عملية الدفع؟', answer: 'قد يحدث ذلك بسبب عدم كفاية الرصيد أو بيانات غير صحيحة أو قيود البنك. جرّب طريقة أخرى أو تواصل مع بنكك.' },
+  ],
+  returns: [
+    { question: 'ما سياسة الإرجاع؟', answer: 'يمكنك طلب إرجاع خلال 7 أيام تقويمية بعد التسليم لمنتج مؤهل. تتحمل hamody.com شحن الإرجاع للمنتج الخاطئ أو التالف أو المعيب أو غير المطابق للوصف. إرجاع تغيير الرأي للمنتجات غير المستخدمة فقط ويدفع العميل رسوم الاستلام المُفصح عنها. راجع سياسة الإرجاع للشروط الكاملة.' },
+    { question: 'كيف أبدأ طلب إرجاع؟', answer: 'اذهب إلى طلباتي، افتح الطلب المسلَّم، وقدّم طلب إرجاع عبر الإنترنت.' },
+    { question: 'متى أحصل على الاسترداد؟', answer: 'تبدأ المبالغ المستردة المعتمدة خلال 5–7 أيام عمل بعد الموافقة. قد يحتاج البنك أو مزود الدفع وقتًا إضافيًا لإظهار المبلغ.' },
+  ],
+  account: [
+    { question: 'كيف أحدّث معلومات ملفي؟', answer: 'افتح ملفي الشخصي، عدّل بياناتك ثم احفظ. تُطبَّق التغييرات فورًا.' },
+    { question: 'هل يمكنني حذف حسابي؟', answer: 'نعم. اطلب حذف الحساب من الإعدادات. تتم إزالة البيانات وفق عملية الخصوصية لدينا.' },
+    { question: 'كيف أعرض دفتر العناوين؟', answer: 'اذهب إلى ملفي الشخصي ← العناوين لإضافة العناوين المحفوظة أو تعديلها أو حذفها.' },
+    { question: 'كيف أصبح بائعًا؟', answer: 'استخدم "أنشئ متجرك" لبدء تسجيل البائع. مستندات العمل والبيانات البنكية مطلوبة.' },
+  ],
+}
+
+const HELP_UI = {
+  en: {
+    title: 'Help Center',
+    intro: 'Answers for shopping, orders, payments, and returns — plus ways to reach our team.',
+    searchLabel: 'Search help',
+    searchPlaceholder: 'Search this category…',
+    search: 'Search',
+    categories: 'Categories',
+    categoriesAria: 'Help categories',
+    noMatch: 'No matching articles in this category. Try another search or category.',
+    contactTitle: 'Contact hamody.com support',
+    contactText: `Support hours: ${HAMODY_SUPPORT_HOURS_EN}. Not 24/7. Guests can send a complaint or return request from Contact Us or Support without an account.`,
+    email: 'Email',
+    emailHint: 'Usually the next business day',
+    liveChat: 'Live chat',
+    liveChatHint: 'Message us from the support page',
+    startChat: 'Start chat',
+    callUs: 'Call us',
+    tollFree: 'Toll-free UAE',
+    stillNeed: 'Still need help?',
+    faq: 'FAQ',
+    returnPolicy: 'Return policy',
+    contactSupport: 'Contact support',
+    helpFallback: 'Help',
+  },
+  ar: {
+    title: 'مركز المساعدة',
+    intro: 'إجابات عن التسوق والطلبات والمدفوعات والإرجاع، وطرق التواصل مع فريقنا.',
+    searchLabel: 'البحث في المساعدة',
+    searchPlaceholder: 'ابحث في هذا القسم…',
+    search: 'بحث',
+    categories: 'الأقسام',
+    categoriesAria: 'أقسام المساعدة',
+    noMatch: 'لا توجد مقالات مطابقة في هذا القسم. جرّب بحثًا أو قسمًا آخر.',
+    contactTitle: 'تواصل مع دعم hamody.com',
+    contactText: `ساعات الدعم: ${HAMODY_SUPPORT_HOURS_AR}. لسنا متاحين على مدار الساعة. يمكن للزوار إرسال شكوى أو طلب إرجاع من اتصل بنا أو الدعم دون حساب.`,
+    email: 'البريد الإلكتروني',
+    emailHint: 'عادة في يوم العمل التالي',
+    liveChat: 'الدردشة المباشرة',
+    liveChatHint: 'راسلنا من صفحة الدعم',
+    startChat: 'ابدأ المحادثة',
+    callUs: 'اتصل بنا',
+    tollFree: 'رقم مجاني في الإمارات',
+    stillNeed: 'ما زلت تحتاج مساعدة؟',
+    faq: 'الأسئلة الشائعة',
+    returnPolicy: 'سياسة الإرجاع',
+    contactSupport: 'تواصل مع الدعم',
+    helpFallback: 'المساعدة',
+  },
+}
+
 export default function HelpPage() {
+  const { isArabic } = useStorefrontI18n()
+  const ui = isArabic ? HELP_UI.ar : HELP_UI.en
+  const categories = isArabic ? HELP_CATEGORIES_AR : HELP_CATEGORIES
+  const content = isArabic ? HELP_CONTENT_AR : HELP_CONTENT
   const [activeCategory, setActiveCategory] = useState('getting-started')
   const [expandedItem, setExpandedItem] = useState(null)
   const [query, setQuery] = useState('')
 
   const phoneDisplay = formatCustomerSupportPhoneDisplay(HAMODY_CUSTOMER_SUPPORT_PHONE)
-  const currentCategory = HELP_CONTENT[activeCategory] || []
-  const categoryTitle = HELP_CATEGORIES.find((c) => c.id === activeCategory)?.title || 'Help'
+  const currentCategory = content[activeCategory] || []
+  const categoryTitle = categories.find((c) => c.id === activeCategory)?.title || ui.helpFallback
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -135,26 +237,26 @@ export default function HelpPage() {
   }, [currentCategory, query])
 
   return (
-    <div className="min-h-[70vh] bg-[#f7f5f2] text-slate-900">
+    <div className="min-h-[70vh] bg-[#f7f5f2] text-slate-900" dir={isArabic ? 'rtl' : 'ltr'}>
       <header className="border-b border-slate-200/80 bg-[#1c1917] text-white">
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-300/90">hamody.com</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Help Center</h1>
+          <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{ui.title}</h1>
           <p className="mt-3 max-w-2xl text-base text-stone-300">
-            Answers for shopping, orders, payments, and returns — plus ways to reach our team.
+            {ui.intro}
           </p>
         </div>
       </header>
 
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
         <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-stretch">
-          <label className="sr-only" htmlFor="help-search">Search help</label>
+          <label className="sr-only" htmlFor="help-search">{ui.searchLabel}</label>
           <input
             id="help-search"
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search this category…"
+            placeholder={ui.searchPlaceholder}
             className="w-full flex-1 rounded-xl border border-stone-300 bg-white px-4 py-3 text-slate-900 outline-none ring-orange-500/30 transition placeholder:text-stone-400 focus:border-orange-500 focus:ring-2"
           />
           <button
@@ -162,15 +264,15 @@ export default function HelpPage() {
             className="rounded-xl bg-[#1c1917] px-6 py-3 text-sm font-semibold text-white transition hover:bg-stone-800"
             onClick={() => setExpandedItem(null)}
           >
-            Search
+            {ui.search}
           </button>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
           <aside className="h-fit rounded-2xl border border-stone-200 bg-white p-4 lg:sticky lg:top-24">
-            <h2 className="px-2 text-xs font-semibold uppercase tracking-wider text-stone-500">Categories</h2>
-            <nav className="mt-3 space-y-1" aria-label="Help categories">
-              {HELP_CATEGORIES.map((cat) => {
+            <h2 className="px-2 text-xs font-semibold uppercase tracking-wider text-stone-500">{ui.categories}</h2>
+            <nav className="mt-3 space-y-1" aria-label={ui.categoriesAria}>
+              {categories.map((cat) => {
                 const active = activeCategory === cat.id
                 return (
                   <button
@@ -198,7 +300,7 @@ export default function HelpPage() {
             <div className="mt-6 space-y-3">
               {filteredItems.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-stone-300 bg-white px-5 py-8 text-stone-600">
-                  No matching articles in this category. Try another search or category.
+                  {ui.noMatch}
                 </p>
               ) : (
                 filteredItems.map((item, idx) => {
@@ -233,13 +335,13 @@ export default function HelpPage() {
         </div>
 
         <section className="mt-14 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
-          <h2 className="text-xl font-semibold text-stone-900">Contact hamody.com support</h2>
-          <p className="mt-2 text-sm text-stone-600">Support hours: Sunday – Thursday, 9:00 AM – 6:00 PM (UAE time). Not 24/7. Guests can send a complaint or return request from Contact Us or Support without an account.</p>
+          <h2 className="text-xl font-semibold text-stone-900">{ui.contactTitle}</h2>
+          <p className="mt-2 text-sm text-stone-600">{ui.contactText}</p>
 
           <div className="mt-8 grid gap-6 md:grid-cols-3">
             <div className="rounded-xl border border-stone-100 bg-[#f7f5f2] p-5">
-              <h3 className="font-semibold text-stone-900">Email</h3>
-              <p className="mt-1 text-sm text-stone-600">Usually the next business day</p>
+              <h3 className="font-semibold text-stone-900">{ui.email}</h3>
+              <p className="mt-1 text-sm text-stone-600">{ui.emailHint}</p>
               <a
                 href={`mailto:${HAMODY_SUPPORT_EMAIL}`}
                 className="mt-3 inline-block text-sm font-semibold text-orange-700 hover:underline"
@@ -249,18 +351,19 @@ export default function HelpPage() {
             </div>
 
             <div className="rounded-xl border border-stone-100 bg-[#f7f5f2] p-5">
-              <h3 className="font-semibold text-stone-900">Live chat</h3>
-              <p className="mt-1 text-sm text-stone-600">Message us from the support page</p>
+              <h3 className="font-semibold text-stone-900">{ui.liveChat}</h3>
+              <p className="mt-1 text-sm text-stone-600">{ui.liveChatHint}</p>
               <Link href="/support" className="mt-3 inline-block text-sm font-semibold text-orange-700 hover:underline">
-                Start chat
+                {ui.startChat}
               </Link>
             </div>
 
             <div className="rounded-xl border border-stone-100 bg-[#f7f5f2] p-5">
-              <h3 className="font-semibold text-stone-900">Call us</h3>
-              <p className="mt-1 text-sm text-stone-600">Toll-free UAE</p>
+              <h3 className="font-semibold text-stone-900">{ui.callUs}</h3>
+              <p className="mt-1 text-sm text-stone-600">{ui.tollFree}</p>
               <a
                 href={HAMODY_CUSTOMER_SUPPORT_TEL}
+                dir="ltr"
                 className="mt-3 inline-block text-sm font-semibold text-orange-700 hover:underline"
               >
                 {phoneDisplay}
@@ -271,25 +374,25 @@ export default function HelpPage() {
         </section>
 
         <div className="mt-10 text-center">
-          <p className="text-stone-600">Still need help?</p>
+          <p className="text-stone-600">{ui.stillNeed}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
             <Link
               href="/faq"
               className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50"
             >
-              FAQ
+              {ui.faq}
             </Link>
             <Link
               href="/return-policy"
               className="rounded-xl border border-stone-300 bg-white px-5 py-2.5 text-sm font-semibold text-stone-800 transition hover:bg-stone-50"
             >
-              Return policy
+              {ui.returnPolicy}
             </Link>
             <Link
               href="/support"
               className="rounded-xl bg-[#1c1917] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-stone-800"
             >
-              Contact support
+              {ui.contactSupport}
             </Link>
           </div>
         </div>

@@ -3,8 +3,11 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 function UnsubscribeForm() {
+  const { isArabic } = useStorefrontI18n();
+  const tx = (en, ar) => (isArabic ? ar : en);
   const searchParams = useSearchParams();
   const emailFromLink = useMemo(
     () => String(searchParams.get('email') || '').trim().toLowerCase(),
@@ -28,17 +31,17 @@ function UnsubscribeForm() {
   }, [emailFromLink]);
 
   const typeLabel = type === 'orders'
-    ? 'order emails'
+    ? tx('order emails', 'رسائل الطلبات')
     : type === 'updates'
-      ? 'update emails'
-      : 'promotional emails';
+      ? tx('update emails', 'رسائل التحديثات')
+      : tx('promotional emails', 'الرسائل الترويجية');
 
   const onConfirm = async (event) => {
     event.preventDefault();
     const target = String(email || '').trim().toLowerCase();
     if (!target.includes('@')) {
       setStatus('error');
-      setMessage('Enter a valid email address.');
+      setMessage(tx('Enter a valid email address.', 'أدخل بريدًا إلكترونيًا صالحًا.'));
       return;
     }
 
@@ -56,13 +59,16 @@ function UnsubscribeForm() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(data.error || 'Could not unsubscribe. Please try again.');
+        throw new Error(data.error || tx('Could not unsubscribe. Please try again.', 'تعذر إلغاء الاشتراك. يرجى المحاولة مرة أخرى.'));
       }
       setStatus('done');
-      setMessage(`You are unsubscribed from ${typeLabel}. You will not receive these emails again.`);
+      setMessage(tx(
+        `You are unsubscribed from ${typeLabel}. You will not receive these emails again.`,
+        `تم إلغاء اشتراكك من ${typeLabel}. لن تصلك هذه الرسائل مرة أخرى.`,
+      ));
     } catch (error) {
       setStatus('error');
-      setMessage(error.message || 'Could not unsubscribe. Please try again.');
+      setMessage(error.message || tx('Could not unsubscribe. Please try again.', 'تعذر إلغاء الاشتراك. يرجى المحاولة مرة أخرى.'));
     }
   };
 
@@ -78,13 +84,16 @@ function UnsubscribeForm() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+    <div className="mx-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8" dir={isArabic ? 'rtl' : 'ltr'}>
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal-700">hamody.com</p>
       <h1 className="mt-2 text-2xl font-bold tracking-tight text-slate-900">
-        Unsubscribe from emails
+        {tx('Unsubscribe from emails', 'إلغاء الاشتراك من الرسائل')}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-slate-600">
-        Confirm below to stop {typeLabel}. Order receipts and account messages are not affected unless you choose those separately.
+        {tx(
+          `Confirm below to stop ${typeLabel}. Order receipts and account messages are not affected unless you choose those separately.`,
+          `أكد أدناه لإيقاف ${typeLabel}. إيصالات الطلب ورسائل الحساب لا تتأثر إلا إذا اخترتها بشكل منفصل.`,
+        )}
       </p>
 
       {status === 'done' ? (
@@ -96,13 +105,13 @@ function UnsubscribeForm() {
             href="/"
             className="inline-flex w-full items-center justify-center rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white hover:bg-teal-800"
           >
-            Back to hamody.com
+            {tx('Back to hamody.com', 'العودة إلى hamody.com')}
           </Link>
         </div>
       ) : (
         <form onSubmit={onConfirm} className="mt-6 space-y-4">
           <label className="block text-sm font-medium text-slate-700">
-            Email
+            {tx('Email', 'البريد الإلكتروني')}
             <input
               type="email"
               required
@@ -125,12 +134,12 @@ function UnsubscribeForm() {
             disabled={status === 'loading'}
             className="inline-flex w-full items-center justify-center rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
           >
-            {status === 'loading' ? 'Unsubscribing…' : `Unsubscribe from ${typeLabel}`}
+            {status === 'loading' ? tx('Unsubscribing…', 'جارٍ إلغاء الاشتراك…') : tx(`Unsubscribe from ${typeLabel}`, `إلغاء الاشتراك من ${typeLabel}`)}
           </button>
           <p className="text-center text-[11px] text-slate-500">
-            Changed your mind?{' '}
+            {tx('Changed your mind?', 'غيّرت رأيك؟')}{' '}
             <Link href="/" className="font-medium text-teal-700 hover:underline">
-              Keep shopping
+              {tx('Keep shopping', 'متابعة التسوق')}
             </Link>
           </p>
         </form>

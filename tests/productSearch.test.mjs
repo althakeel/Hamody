@@ -134,6 +134,23 @@ test('bakhoor burner search matches bakhour and bukhoor titles', () => {
   assert.match(String(bakhoorClause), /bukhoor/);
 });
 
+test('short searches do not match tent inside content', () => {
+  const regex = buildOrderedPhraseRegex('tent');
+  assert.equal(regex.test('green lion content creator gimbal'), false);
+  assert.equal(regex.test('6-Person Outdoor Camping Tent'), true);
+  assert.equal(
+    productTitleMatchesKeyword(
+      { name: 'Green Lion AutoTrack Gimbal', tags: ['green lion content creator gimbal'] },
+      'tent',
+    ),
+    false,
+  );
+  assert.equal(
+    productTitleMatchesKeyword({ name: '6-Person Outdoor Camping Tent' }, 'tent'),
+    true,
+  );
+});
+
 test('short category searches match name, word, tags, and categories', () => {
   assert.equal(isBrowseStyleSearch('car accessories'), true);
   assert.equal(isBrowseStyleSearch('computer accessories'), true);

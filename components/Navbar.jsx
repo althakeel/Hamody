@@ -31,7 +31,8 @@ import {
   getContentDirection,
   readPersistedStorefrontLanguage,
 } from '@/lib/storefrontLanguage';
-import { translateStaticText } from '@/lib/useStorefrontI18n';
+import { translateStaticText, useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { cleanDisplayText } from '@/lib/displayText';
 import { normalizeStorefrontCategoryHref, toBrandCategoryHref } from '@/lib/categorySlug';
 import { recordStorefrontSearch } from '@/lib/recordStorefrontSearch';
 import {
@@ -54,6 +55,7 @@ import {
   resolveStoreNavMenuItems,
 } from '@/lib/categoryNavigation';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import NewProductTagBadge from '@/components/NewProductTagBadge';
 import { getProductPath } from '@/lib/productUrl';
 import { secureSignOut } from '@/lib/authClient';
@@ -69,6 +71,7 @@ import {
   DEFAULT_NAVBAR_HEADER_TABS,
   getNavbarHeaderTabLabel,
   isNavbarHeaderTabActive,
+  normalizeNavbarHeaderTabs,
   resolveNavbarHeaderTabs,
 } from '@/lib/navbarHeaderTabs';
 import { buildNavbarHeaderMegaMenu } from '@/lib/navbarHeaderMegaMenu';
@@ -284,9 +287,8 @@ const Navbar = () => {
   const SEARCH_SUGGESTIONS_PREVIEW = 3;
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
-  // Initialize with safe defaults to avoid hydration mismatch
-  // Will be updated from localStorage in useEffect after mount
-  const [storefrontLanguage, setStorefrontLanguage] = useState('en');
+  const { language: initialStorefrontLanguage } = useStorefrontI18n();
+  const [storefrontLanguage, setStorefrontLanguage] = useState(initialStorefrontLanguage);
   // Skeleton until cache/API provides logo + background (no static logo/bg flash).
   const [navbarAppearance, setNavbarAppearance] = useState(EMPTY_NAVBAR_APPEARANCE);
   const [navbarAppearanceLoading, setNavbarAppearanceLoading] = useState(false);
@@ -373,7 +375,7 @@ const Navbar = () => {
 
     if (variant === 'icon') {
       const iconButtonSizeClass = withCaption ? 'h-6 w-6' : compactIcon ? 'h-9 w-9' : 'h-9 w-9';
-      const iconUserSize = withCaption ? 22 : compactIcon ? 22 : 20;
+      const iconUserSize = 22;
       const button = (
         <button
           type="button"
@@ -387,9 +389,9 @@ const Navbar = () => {
             <Image
               src={firebaseUser.photoURL}
               alt=""
-              width={36}
-              height={36}
-              className={withCaption ? 'h-6 w-6 rounded-full object-cover' : 'h-full w-full object-cover'}
+              width={22}
+              height={22}
+              className="h-[22px] w-[22px] rounded-full object-cover"
             />
           ) : (
             <User size={iconUserSize} strokeWidth={1.75} aria-hidden="true" />
@@ -691,7 +693,7 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    if (!mobileMenuOpen) setMobileLanguageOpen(false);
+    setMobileLanguageOpen(false);
   }, [mobileMenuOpen]);
 
   useEffect(() => {
@@ -797,6 +799,17 @@ const Navbar = () => {
       // Ignore cache parse failures.
     }
 
+    try {
+      const cachedTabs = JSON.parse(window.sessionStorage.getItem('nav:header-tabs:v1') || 'null');
+      if (Array.isArray(cachedTabs) && cachedTabs.length) {
+        setHeaderTabs(normalizeNavbarHeaderTabs(cachedTabs, { useDefaultIfMissing: false }));
+      }
+      const cachedParents = window.sessionStorage.getItem('nav:menu:parents:v1');
+      if (cachedParents != null) setNavMenuUseParentCategories(cachedParents === 'true');
+    } catch {
+      // Ignore cache parse failures.
+    }
+
     const loadVisibility = async () => {
       try {
         const { fetchStoreSettings, invalidateStorefrontPublicCache } = await import('@/lib/storefrontPublicFetch');
@@ -805,13 +818,16 @@ const Navbar = () => {
         if (data?.navActionsVisibility) applyVisibility(data.navActionsVisibility);
         if (data?.navbarPhone) applyNavbarPhone(data.navbarPhone);
         applyNavbarLanguage(data?.navbarLanguage || {});
-        setHeaderTabs(resolveNavbarHeaderTabs(data));
+        const nextHeaderTabs = resolveNavbarHeaderTabs(data);
+        setHeaderTabs(nextHeaderTabs);
         setNavMenuItems(Array.isArray(data?.navMenuItems) ? data.navMenuItems : []);
         setNavMenuEnabled(Boolean(data?.navMenuEnabled));
         setNavMenuUseParentCategories(Boolean(data?.navMenuUseParentCategories));
         try {
+          window.sessionStorage.setItem('nav:header-tabs:v1', JSON.stringify(nextHeaderTabs));
           window.sessionStorage.setItem('nav:menu:v1', JSON.stringify(Array.isArray(data?.navMenuItems) ? data.navMenuItems : []));
           window.sessionStorage.setItem('nav:menu:enabled:v1', JSON.stringify(Boolean(data?.navMenuEnabled)));
+          window.sessionStorage.setItem('nav:menu:parents:v1', String(Boolean(data?.navMenuUseParentCategories)));
         } catch {
           // Ignore cache write failures.
         }
@@ -1158,33 +1174,36 @@ const Navbar = () => {
   // Product names for animated placeholder
   const productNames = storefrontLanguage === 'ar'
     ? [
-        'سماعات لاسلكية',
-        'ساعة ذكية',
-        'حذاء رياضي',
-        'ماكينة قهوة',
-        'فأرة ألعاب',
-        'حصيرة يوغا',
-        'نظارات شمسية',
-        'حقيبة لابتوب',
-        'زجاجة ماء',
-        'غطاء هاتف',
+        'خيمة تخييم',
+        'كيس نوم',
+        'موقد تخييم',
+        'كرسي قابل للطي',
+        'تمثال منزلي',
+        'ديكور رخام',
+        'صندوق تبريد',
+        'فانوس تخييم',
+        'حقيبة مشي',
+        'طقم نزهة',
       ]
     : [
-        'Wireless Headphones',
-        'Smart Watch',
-        'Running Shoes',
-        'Coffee Maker',
-        'Gaming Mouse',
-        'Yoga Mat',
-        'Sunglasses',
-        'Laptop Bag',
-        'Water Bottle',
-        'Phone Case',
+        'Camping Tent',
+        'Sleeping Bag',
+        'Camping Stove',
+        'Folding Chair',
+        'Table Sculpture',
+        'Marble Decor',
+        'Cooler Box',
+        'Camping Lantern',
+        'Hiking Backpack',
+        'Picnic Set',
       ];
 
-  const customSearchPlaceholder = storefrontLanguage === 'ar'
+  const rawCustomSearchPlaceholder = storefrontLanguage === 'ar'
     ? (navbarAppearance.searchPlaceholderAr || navbarAppearance.searchPlaceholder || '')
     : (navbarAppearance.searchPlaceholder || navbarAppearance.searchPlaceholderAr || '');
+  const customSearchPlaceholder = /fragrance|عطور|store\s*1920/i.test(rawCustomSearchPlaceholder)
+    ? ''
+    : rawCustomSearchPlaceholder;
 
   // Typewriter effect for search placeholder
   useEffect(() => {
@@ -1631,9 +1650,11 @@ const Navbar = () => {
     return (
       <div className={wrapperClassName}>
         {previewSuggestions.map((product) => {
-          const title = storefrontLanguage === 'ar' && product.nameAr
-            ? product.nameAr
-            : (product.name || product.nameAr || 'Product');
+          const title = cleanDisplayText(
+            storefrontLanguage === 'ar' && product.nameAr
+              ? product.nameAr
+              : (product.name || product.nameAr || 'Product'),
+          ) || 'Product';
           return (
           <Link
             key={product._id || product.slug}
@@ -1648,7 +1669,7 @@ const Navbar = () => {
             <div className="relative h-9 w-9 overflow-hidden rounded-lg bg-gray-100">
               {getProductThumbnailUrl(product, { fallback: '' }) ? (
                 <SafeNextImage
-                  src={getProductThumbnailUrl(product)}
+                  src={cardImageSrc(getProductThumbnailUrl(product), 256)}
                   alt={title}
                   fill
                   sizes="36px"
@@ -1701,6 +1722,7 @@ const Navbar = () => {
     iconOnly = false,
     stacked = '',
     iconAboveLabel = false,
+    flyTarget = false,
   }) => {
     const isLightTone = tone === 'light';
     const textClass = isLightTone ? 'text-white' : 'text-gray-900';
@@ -1714,12 +1736,12 @@ const Navbar = () => {
       : `relative inline-flex shrink-0 items-center ${
           compact ? 'gap-1 px-0.5' : 'gap-2 px-1'
         } py-1 ${textClass} transition hover:opacity-85`;
-    const iconSize = iconAboveLabel ? 22 : iconOnly ? 24 : compact ? 18 : 22;
+    const iconSize = iconAboveLabel ? 22 : iconOnly ? 22 : compact ? 18 : 22;
 
     const content = (
       <>
         <span className="relative inline-flex shrink-0 items-center justify-center">
-          <Icon size={iconSize} strokeWidth={1.75} aria-hidden="true" />
+          <Icon size={Icon === NavbarCartIcon ? 20 : iconSize} strokeWidth={1.75} aria-hidden="true" />
           {badgeCount > 0 ? (
             <span className="absolute -right-2 -top-1.5 inline-flex min-h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#C8F404] px-1 text-[10px] font-bold leading-none text-[#05090D]">
               {badgeCount > 99 ? '99+' : badgeCount}
@@ -1745,14 +1767,26 @@ const Navbar = () => {
 
     if (onClick && !href) {
       return (
-        <button type="button" onClick={onClick} className={className} aria-label={ariaLabel || label}>
+        <button
+          type="button"
+          onClick={onClick}
+          className={className}
+          aria-label={ariaLabel || label}
+          data-wishlist-fly-target={flyTarget ? 'true' : undefined}
+        >
           {content}
         </button>
       );
     }
 
     return (
-      <Link href={href || '#'} onClick={onClick} className={className} aria-label={ariaLabel || label}>
+      <Link
+        href={href || '#'}
+        onClick={onClick}
+        className={className}
+        aria-label={ariaLabel || label}
+        data-wishlist-fly-target={flyTarget ? 'true' : undefined}
+      >
         {content}
       </Link>
     );
@@ -2042,7 +2076,7 @@ const Navbar = () => {
         <div className="relative min-w-0 w-full">
             <form onSubmit={handleSearch} className="w-full">
               <div className="flex h-10 w-full min-w-0 items-center rounded-md bg-[#F2F5F5] px-3">
-                <button type="submit" aria-label="Search" className="inline-flex shrink-0 text-slate-500">
+                <button type="submit" aria-label={t('navbar.searchSubmit')} className="inline-flex shrink-0 text-slate-500">
                   <Search size={16} strokeWidth={2} />
                 </button>
                 <input
@@ -2086,7 +2120,7 @@ const Navbar = () => {
                   </button>
                 )}
                 <Link href="/dashboard/profile" className="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition text-sm" onClick={() => setUserDropdownOpen(false)}>{t('navbar.profile')}</Link>
-                <Link href="/dashboard/security" className="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition text-sm" onClick={() => setUserDropdownOpen(false)}>Security</Link>
+                <Link href="/dashboard/security" className="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition text-sm" onClick={() => setUserDropdownOpen(false)}>{t('navbar.security')}</Link>
                 <Link href="/dashboard/orders" className="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition text-sm" onClick={() => setUserDropdownOpen(false)}>{t('navbar.orders')}</Link>
                 <Link href="/track-order" className="block px-4 py-2 text-gray-700 hover:bg-gray-100 transition text-sm" onClick={() => setUserDropdownOpen(false)}>{t('navbar.trackOrder')}</Link>
                 {storefrontWalletEnabled ? (
@@ -2146,6 +2180,7 @@ const Navbar = () => {
         ariaLabel: t('navbar.wishlist'),
         tone: 'light',
         iconAboveLabel: true,
+        flyTarget: true,
       });
     }
 
@@ -2267,7 +2302,8 @@ const Navbar = () => {
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${mobileNavbarControlClass}`}
-              aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-label={mobileMenuOpen ? t('navbar.closeMenu') : t('navbar.openMenu')}
+              data-wishlist-fly-fallback="true"
             >
               {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -2306,7 +2342,7 @@ const Navbar = () => {
                   type="button"
                   onClick={() => setSearch('')}
                   className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400"
-                  aria-label="Clear search"
+                  aria-label={t('navbar.clearSearch')}
                 >
                   <X size={14} />
                 </button>
@@ -2321,7 +2357,7 @@ const Navbar = () => {
               </button>
               <button
                 type="submit"
-                aria-label="Search"
+                aria-label={t('navbar.searchSubmit')}
                 className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1A1A1A] text-white sm:h-8 sm:w-8"
               >
                 <Search size={15} strokeWidth={2.5} />
@@ -2474,10 +2510,10 @@ const Navbar = () => {
               type="button"
               onClick={() => setDesktopSearchOpen((open) => !open)}
               className="inline-flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5"
-              aria-label="Search"
+              aria-label={t('navbar.searchSubmit')}
               aria-expanded={desktopSearchOpen}
             >
-              {desktopSearchOpen ? <X size={18} strokeWidth={1.7} /> : <Search size={18} strokeWidth={1.7} />}
+              {desktopSearchOpen ? <X size={22} strokeWidth={1.75} /> : <Search size={22} strokeWidth={1.75} />}
             </button>
             {navActionsVisibility.wishlist ? renderLabeledNavAction({
               href: firebaseUser ? '/dashboard/wishlist' : '/wishlist',
@@ -2487,6 +2523,7 @@ const Navbar = () => {
               ariaLabel: t('navbar.wishlist'),
               tone: 'dark',
               iconOnly: true,
+              flyTarget: true,
             }) : null}
             {firebaseUser ? (
               <div className="relative" ref={userDropdownRef}>
@@ -2507,7 +2544,7 @@ const Navbar = () => {
                       </button>
                     )}
                     <Link href="/dashboard/profile" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.profile')}</Link>
-                    <Link href="/dashboard/security" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>Security</Link>
+                    <Link href="/dashboard/security" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.security')}</Link>
                     <Link href="/dashboard/orders" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.orders')}</Link>
                     <Link href="/track-order" className="block px-4 py-2 text-sm text-gray-700 transition hover:bg-gray-100" onClick={() => setUserDropdownOpen(false)}>{t('navbar.trackOrder')}</Link>
                     {storefrontWalletEnabled ? (
@@ -2588,7 +2625,7 @@ const Navbar = () => {
       {openHeaderTabId ? (
         <button
           type="button"
-          aria-label="Close menu"
+          aria-label={t('navbar.closeMenu')}
           className="fixed inset-0 z-[55] hidden bg-black/25 lg:block"
           onClick={closeHeaderTabMenuNow}
         />
@@ -2627,7 +2664,7 @@ const Navbar = () => {
                       setMobileExpandedCategoryId(null);
                     }}
                     className="rounded-full bg-slate-100 p-2 text-slate-600 transition hover:bg-slate-200"
-                    aria-label="Close menu"
+                    aria-label={t('navbar.closeMenu')}
                   >
                     <X size={18} />
                   </button>
@@ -2688,7 +2725,7 @@ const Navbar = () => {
                       </Link>
                       <Link href="/dashboard/security" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
                         <Shield size={17} className="text-slate-500" />
-                        <span>Security</span>
+                        <span>{t('navbar.security')}</span>
                       </Link>
                       <Link href="/dashboard/orders" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50">
                         <Package size={17} className="text-slate-500" />
@@ -2857,6 +2894,7 @@ const Navbar = () => {
                       href={firebaseUser ? '/dashboard/wishlist' : '/wishlist'}
                       onClick={() => setMobileMenuOpen(false)}
                       className="flex items-center justify-between px-4 py-3 text-sm font-medium text-slate-800 hover:bg-slate-50"
+                      data-wishlist-fly-target="true"
                     >
                       <span className="flex items-center gap-3">
                         <Heart size={17} className="text-[#5E6870]" />

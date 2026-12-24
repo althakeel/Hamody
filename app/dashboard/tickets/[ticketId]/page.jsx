@@ -10,10 +10,13 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import { useParams, useRouter } from 'next/navigation'
 import { ArrowLeft, Send, CheckCircle, MessageSquare } from 'lucide-react'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 export default function TicketDetailPage() {
   const { ticketId } = useParams()
   const router = useRouter()
+  const { isArabic } = useStorefrontI18n()
+  const tx = (en, ar) => (isArabic ? ar : en)
   const [user, setUser] = useState(undefined)
   const [ticket, setTicket] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -96,9 +99,9 @@ export default function TicketDetailPage() {
   if (user === null) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10">
-        <h1 className="text-2xl font-semibold text-slate-800 mb-3">Support Ticket</h1>
-        <p className="text-slate-600 mb-6">Please sign in to view this ticket.</p>
-        <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg">Go to Home</Link>
+        <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Support Ticket', 'تذكرة الدعم')}</h1>
+        <p className="text-slate-600 mb-6">{tx('Please sign in to view this ticket.', 'يرجى تسجيل الدخول لعرض هذه التذكرة.')}</p>
+        <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg">{tx('Go to Home', 'العودة للرئيسية')}</Link>
       </div>
     )
   }
@@ -106,9 +109,9 @@ export default function TicketDetailPage() {
   if (!ticket) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10 text-center">
-        <p className="text-slate-600">Ticket not found</p>
+        <p className="text-slate-600">{tx('Ticket not found', 'التذكرة غير موجودة')}</p>
         <Link href="/dashboard/tickets" className="inline-block mt-4 px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg">
-          Back to Tickets
+          {tx('Back to Tickets', 'العودة إلى التذاكر')}
         </Link>
       </div>
     )

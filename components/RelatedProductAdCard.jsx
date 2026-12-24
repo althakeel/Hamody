@@ -8,6 +8,7 @@ import { useStorefrontMarket } from '@/lib/useStorefrontMarket';
 import { getLocalizedProductName } from '@/lib/displayText';
 import { getContentDirection } from '@/lib/storefrontLanguage';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { getProductPath } from '@/lib/productUrl';
 import { slugifyCategory } from '@/lib/categorySlug';
 import { PLACEHOLDER_IMAGE } from '@/lib/mediaUrls';
@@ -114,7 +115,7 @@ export default function RelatedProductAdCard({
   const shopLabel = theme.name
     ? t('product.adShopOn', { name: theme.name })
     : (brand ? t('product.shopBrand', { brand }) : t('product.viewAllLink'));
-  const imageSrc = getProductThumbnailUrl(product, { fallback: PLACEHOLDER_IMAGE });
+  const imageSrc = cardImageSrc(getProductThumbnailUrl(product, { fallback: PLACEHOLDER_IMAGE }), 384);
   const sale = parseAmount(product.price);
   const regular = parseAmount(product.AED || product.mrp);
   const price = sale > 0 ? sale : regular;

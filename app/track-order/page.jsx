@@ -24,8 +24,8 @@ const TRACK_ORDER_COPY = {
     mobilePlaceholder: 'Enter your mobile number or email',
     or: 'OR',
     trackingLabel: 'Tracking number / Order No',
-    trackingPlaceholder: 'EMX tracking number, order no, or reference',
-    trackingHint: 'Use the EMX tracking number from your label (e.g. 1000045332510), order number, mobile, or email.',
+    trackingPlaceholder: 'EMX or Next Drop tracking number, order no, or reference',
+    trackingHint: 'Use the tracking number from your label (EMX e.g. 1000045332510, or Next Drop), order number, mobile, or email.',
     trackButton: 'Track Order',
     checking: 'Checking shipment',
     notFoundTitle: 'Order Not Found',
@@ -36,7 +36,7 @@ const TRACK_ORDER_COPY = {
     relatedFound: (count) => `We found ${count} order(s) for this contact. Showing the most recent below.`,
     orderButton: (num) => `Order ${num}`,
     pending: 'Pending',
-    shipmentNotReady: "Shipment hasn't been created yet. You'll see live tracking here once the EMX tracking number is generated.",
+    shipmentNotReady: "Shipment hasn't been created yet. You'll see live tracking here once the tracking number is generated.",
     storeOrderStatus: 'Store order status',
     shipmentStatus: 'Shipment status',
     returnTracking: 'Return tracking',
@@ -53,7 +53,9 @@ const TRACK_ORDER_COPY = {
     refresh: 'Refresh',
     refreshing: 'Refreshing...',
     emxStatus: 'EMX courier status:',
+    nextDropStatus: 'Next Drop courier status:',
     liveRefresh: 'Live EMX updates refresh automatically every 30 seconds while this page is open.',
+    nextDropLiveRefresh: 'Next Drop status updates when the courier posts a webhook. Tap Refresh to reload the saved events.',
     packageDelivered: 'Package delivered',
     liveStatusEmpty: 'Live status is available. Event history will appear here after the next EMX update — tap Refresh to check again.',
     route: 'Route',
@@ -84,11 +86,11 @@ const TRACK_ORDER_COPY = {
     detailsIntro:
       'Use any order reference you received at checkout or by email. We will show your order status, courier information, shipment timeline, delivery estimate, items, and shipping address when available.',
     whatYouCanEnter: 'What you can enter',
-    whatYouCanEnterText: 'Mobile number, email, EMX tracking number, order number, or reference.',
+    whatYouCanEnterText: 'Mobile number, email, EMX or Next Drop tracking number, order number, or reference.',
     whatYouWillSee: 'What you will see',
-    whatYouWillSeeText: 'Current status, EMX tracking number, courier name, route updates, and order items.',
+    whatYouWillSeeText: 'Current status, tracking number, courier name, route updates, and order items.',
     whenTracking: 'When tracking appears',
-    whenTrackingText: 'Live courier updates show after the shipment is created and the EMX tracking number is generated.',
+    whenTrackingText: 'Live courier updates show after the shipment is created and the tracking number is generated.',
     statusStages: 'Order status stages',
     statusStagesText: 'Order placed, processing, shipped, out for delivery, delivered, or return updates.',
     loading: 'Loading...',
@@ -136,8 +138,8 @@ const TRACK_ORDER_COPY = {
     mobilePlaceholder: 'أدخل رقم الجوال أو البريد الإلكتروني',
     or: 'أو',
     trackingLabel: 'رقم التتبع / رقم الطلب',
-    trackingPlaceholder: 'رقم تتبع EMX أو رقم الطلب أو المرجع',
-    trackingHint: 'استخدم رقم تتبع EMX من الملصق (مثال 1000045332510) أو رقم الطلب أو الجوال أو البريد.',
+    trackingPlaceholder: 'رقم تتبع EMX أو Next Drop أو رقم الطلب أو المرجع',
+    trackingHint: 'استخدم رقم التتبع من الملصق (EMX مثال 1000045332510 أو Next Drop) أو رقم الطلب أو الجوال أو البريد.',
     trackButton: 'تتبع الطلب',
     checking: 'جارٍ التحقق من الشحنة',
     notFoundTitle: 'الطلب غير موجود',
@@ -148,7 +150,7 @@ const TRACK_ORDER_COPY = {
     relatedFound: (count) => `وجدنا ${count} طلبًا لهذا التواصل. نعرض الأحدث أدناه.`,
     orderButton: (num) => `طلب ${num}`,
     pending: 'قيد الانتظار',
-    shipmentNotReady: 'لم تُنشأ الشحنة بعد. سيظهر التتبع المباشر هنا بعد إصدار رقم تتبع EMX.',
+    shipmentNotReady: 'لم تُنشأ الشحنة بعد. سيظهر التتبع المباشر هنا بعد إصدار رقم التتبع.',
     storeOrderStatus: 'حالة طلب المتجر',
     shipmentStatus: 'حالة الشحنة',
     returnTracking: 'تتبع الإرجاع',
@@ -165,7 +167,9 @@ const TRACK_ORDER_COPY = {
     refresh: 'تحديث',
     refreshing: 'جارٍ التحديث...',
     emxStatus: 'حالة شركة الشحن EMX:',
+    nextDropStatus: 'حالة شركة الشحن Next Drop:',
     liveRefresh: 'تُحدَّث بيانات EMX تلقائيًا كل 30 ثانية أثناء فتح هذه الصفحة.',
+    nextDropLiveRefresh: 'تظهر حالة Next Drop عند وصول تحديث من شركة الشحن. اضغط تحديث لإعادة قراءة الأحداث المحفوظة.',
     packageDelivered: 'تم تسليم الطرد',
     liveStatusEmpty: 'الحالة المباشرة متاحة. سيظهر سجل الأحداث بعد التحديث التالي من EMX — اضغط تحديث للتحقق.',
     route: 'المسار',
@@ -196,11 +200,11 @@ const TRACK_ORDER_COPY = {
     detailsIntro:
       'استخدم أي مرجع طلب وصلك عند الدفع أو عبر البريد. سنعرض حالة الطلب ومعلومات الشحن والجدول الزمني وتقدير التسليم والمنتجات والعنوان عند توفرها.',
     whatYouCanEnter: 'ماذا يمكنك إدخاله',
-    whatYouCanEnterText: 'رقم الجوال أو البريد أو رقم تتبع EMX أو رقم الطلب أو المرجع.',
+    whatYouCanEnterText: 'رقم الجوال أو البريد أو رقم تتبع EMX أو Next Drop أو رقم الطلب أو المرجع.',
     whatYouWillSee: 'ماذا سترى',
-    whatYouWillSeeText: 'الحالة الحالية ورقم تتبع EMX واسم شركة الشحن وتحديثات المسار ومنتجات الطلب.',
+    whatYouWillSeeText: 'الحالة الحالية ورقم التتبع واسم شركة الشحن وتحديثات المسار ومنتجات الطلب.',
     whenTracking: 'متى يظهر التتبع',
-    whenTrackingText: 'تظهر تحديثات شركة الشحن بعد إنشاء الشحنة وإصدار رقم تتبع EMX.',
+    whenTrackingText: 'تظهر تحديثات شركة الشحن بعد إنشاء الشحنة وإصدار رقم التتبع.',
     statusStages: 'مراحل حالة الطلب',
     statusStagesText: 'تم تقديم الطلب، قيد المعالجة، تم الشحن، خرج للتسليم، تم التسليم، أو تحديثات الإرجاع.',
     loading: 'جارٍ التحميل...',
@@ -267,11 +271,25 @@ function buildTrackingParams(phoneNumber, awbNumber) {
   return params;
 }
 
+function isNextDropPublicOrder(order = {}) {
+  const courier = String(order?.courier || '').toLowerCase();
+  return Boolean(order?.nextdrop?.awbNumber)
+    || courier === 'nextdrop'
+    || courier.includes('next drop')
+    || courier.includes('nextdrop');
+}
+
+function isNextDropPublicTerminal(order = {}) {
+  return ['DELIVERED', 'RTO', 'RETURNED', 'CANCELLED', 'REFUNDED']
+    .includes(String(order?.status || '').toUpperCase());
+}
+
 function getTrackingOrderKey(order = {}) {
   return String(
     order?._id
     || order?.waslahReturn?.trackingNumber
     || order?.waslah?.emxTrackingNumber
+    || order?.nextdrop?.awbNumber
     || order?.trackingId
     || order?.waslah?.trackingNumber
     || '',
@@ -300,6 +318,9 @@ function mergePublicLiveTracking(current, incoming) {
     waslah: incoming.waslah
       ? { ...(current.waslah || {}), ...incoming.waslah }
       : current.waslah,
+    nextdrop: incoming.nextdrop
+      ? { ...(current.nextdrop || {}), ...incoming.nextdrop }
+      : current.nextdrop,
     warehousePacking: incoming.warehousePacking || current.warehousePacking,
     c3x: incoming.c3x
       ? { ...(current.c3x || {}), ...incoming.c3x }
@@ -341,6 +362,7 @@ function TrackOrderPageInner() {
       || order.trackingId
       || order.waslah?.emxTrackingNumber
       || order.waslah?.trackingNumber
+      || order.nextdrop?.awbNumber
       || awbNumber
       || '',
     ).trim();
@@ -400,6 +422,7 @@ function TrackOrderPageInner() {
       || order?.waslahReturn?.trackingNumber
       || order?.waslah?.emxTrackingNumber
       || order?.waslah?.trackingNumber
+      || order?.nextdrop?.awbNumber
       || '',
     ).trim();
     const courier = String(order?.courier || '').toLowerCase();
@@ -412,8 +435,9 @@ function TrackOrderPageInner() {
       || courier.includes('emx')
       || courier.includes('waslah'),
     );
-    const isTerminal = isWaslahCourierTerminal(order);
-    if (!trackingReference || !isEmxOrder || isTerminal) return undefined;
+    const isNextDrop = isNextDropPublicOrder(order);
+    const isTerminal = isNextDrop ? isNextDropPublicTerminal(order) : isWaslahCourierTerminal(order);
+    if (!trackingReference || (!isEmxOrder && !isNextDrop) || isTerminal) return undefined;
 
     let stopped = false;
     let timerId = null;
@@ -941,6 +965,58 @@ function TrackOrderPageInner() {
                     />
                   ) : (
                     <p className="rounded-lg border border-dashed border-violet-200 bg-violet-50/60 px-4 py-6 text-center text-sm text-violet-800">
+                      {copy.liveStatusEmpty}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Next Drop Timeline — status is webhook-driven (no pull API) */}
+              {isNextDropPublicOrder(order) && (
+                <div className={`rounded-xl border border-slate-200 bg-white p-6 shadow-sm ${styles["tracking-card-enter"]}`}>
+                  <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wider text-teal-700">Next Drop</p>
+                      <h3 className="mt-1 text-lg font-semibold text-slate-900">{copy.shipmentUpdates}</h3>
+                    </div>
+                    <button
+                      onClick={handleRefresh}
+                      disabled={refreshing}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 bg-teal-50 hover:bg-teal-100 text-teal-800 rounded-lg text-sm font-medium transition disabled:opacity-50"
+                    >
+                      <RefreshCw size={16} className={refreshing ? "animate-spin" : ""} />
+                      {refreshing ? copy.refreshing : copy.refresh}
+                    </button>
+                  </div>
+                  {(order.nextdrop?.currentStatus || order.nextdrop?.appStatus) && (
+                    <p className="mb-2 rounded-lg bg-teal-50 border border-teal-200 px-3 py-2 text-sm text-teal-950">
+                      <span className="font-medium">{copy.nextDropStatus}</span>{' '}
+                      {order.nextdrop.currentStatus || order.nextdrop.appStatus}
+                    </p>
+                  )}
+                  {!isNextDropPublicTerminal(order) && (
+                    <p className="mb-3 text-xs text-teal-800">
+                      {copy.nextDropLiveRefresh}
+                    </p>
+                  )}
+                  {String(order.status || '').toUpperCase() === 'DELIVERED' && (
+                    <div className={`mb-4 flex items-center gap-2 text-sm font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-2 ${styles["status-badge-active"]}`}>
+                      <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                      </svg>
+                      {copy.packageDelivered}
+                    </div>
+                  )}
+                  {Array.isArray(order.nextdrop?.events) && order.nextdrop.events.length > 0 ? (
+                    <TrackingTimeline
+                      events={[...order.nextdrop.events].reverse()}
+                      type="nextdrop"
+                      emptyLabel={copy.emptyEvents}
+                      updateLabel={copy.update}
+                      receivedByLabel={copy.receivedBy}
+                    />
+                  ) : (
+                    <p className="rounded-lg border border-dashed border-teal-200 bg-teal-50/60 px-4 py-6 text-center text-sm text-teal-900">
                       {copy.liveStatusEmpty}
                     </p>
                   )}

@@ -16,6 +16,8 @@ import {
 } from '@/components/store/preferences/bannerEditorShared'
 import BrandsBannerCatalogSettings from '@/components/store/preferences/BrandsBannerCatalogSettings'
 import { BRANDS_BANNER_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
+import { DEFAULT_OUD_BANNER_COPY, normalizeOudBannerCopy } from '@/lib/oudBannerCopy'
+import { DEFAULT_OUD_BANNER_IMAGES, normalizeOudBannerImages } from '@/lib/oudBannerImages'
 
 const sanitizeImageUrl = (value) => {
   const raw = String(value || '').trim()
@@ -77,6 +79,8 @@ const DEFAULT_FORM = {
   productsTitleAr: '',
   productColumns: 6,
   productRows: 3,
+  oudBannerCopy: DEFAULT_OUD_BANNER_COPY,
+  oudBannerImages: DEFAULT_OUD_BANNER_IMAGES,
 }
 
 function idList(value, limit) {
@@ -135,6 +139,8 @@ export default function BrandsBannerEditor({ embedded = false }) {
         productsTitleAr: String(res.data?.shopShowcase?.brandsBannerProductsTitleAr || ''),
         productColumns: Number(res.data?.shopShowcase?.brandsBannerColumns || 6),
         productRows: Number(res.data?.shopShowcase?.brandsBannerRows || 3),
+        oudBannerCopy: normalizeOudBannerCopy(res.data?.shopShowcase?.oudBannerCopy),
+        oudBannerImages: normalizeOudBannerImages(res.data?.shopShowcase?.oudBannerImages),
       })
     } catch (error) {
       toast.error('Failed to load the Top Brands banner')
@@ -207,6 +213,28 @@ export default function BrandsBannerEditor({ embedded = false }) {
         itemIndex === index ? { ...item, [key]: value } : item
       )),
     }))
+  }
+
+  const uploadOudField = async (slideKey, field, file) => {
+    if (!file) return
+    try {
+      const token = await getToken()
+      if (!token) {
+        toast.error('Please sign in again to upload the banner')
+        return
+      }
+      const url = sanitizeImageUrl(await uploadShowcaseBannerOriginal(file, token))
+      setForm((prev) => ({
+        ...prev,
+        oudBannerImages: {
+          ...prev.oudBannerImages,
+          [slideKey]: { ...prev.oudBannerImages?.[slideKey], [field]: url },
+        },
+      }))
+      toast.success('Image uploaded')
+    } catch (error) {
+      toast.error(error?.message || 'Failed to upload image')
+    }
   }
 
   const uploadItemField = async (index, field, file) => {
@@ -286,6 +314,8 @@ export default function BrandsBannerEditor({ embedded = false }) {
         brandsBannerProductIds: idList(form.productIds, BRANDS_BANNER_PRODUCT_MAX),
         brandsBannerProductsTitle: String(form.productsTitle || '').trim().slice(0, 80),
         brandsBannerProductsTitleAr: String(form.productsTitleAr || '').trim().slice(0, 80),
+        oudBannerCopy: normalizeOudBannerCopy(form.oudBannerCopy),
+        oudBannerImages: normalizeOudBannerImages(form.oudBannerImages),
         brandsBannerColumns: clampFeaturedColumns(form.productColumns, 6),
         brandsBannerRows: clampFeaturedRows(form.productRows, 3),
       }, {
@@ -333,9 +363,9 @@ export default function BrandsBannerEditor({ embedded = false }) {
       <div className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Banners before Top Brands</h2>
+            <h2 className="text-base font-semibold text-slate-900">Homepage bakhoor banner</h2>
             <p className="mt-1 text-sm text-slate-600">
-              These slides sit on the homepage immediately before the Top Brands row. Upload the banners, connect categories, and choose the products customers see under the banner.
+              These images and texts are the homepage bakhoor story. Upload desktop, tablet, and mobile images for English and Arabic. Empty tablet or mobile slots use the desktop image.
             </p>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-2">
@@ -402,6 +432,92 @@ export default function BrandsBannerEditor({ embedded = false }) {
           getToken={getToken}
           onChange={(next) => setForm((prev) => ({ ...prev, ...next }))}
         />
+
+        <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Bakhoor banner images</h3>
+            <p className="mt-1 text-sm text-slate-600">Slide 1 is the studio scene. Slide 2 is the courtyard scene.</p>
+          </div>
+          {[['slide1', 'Slide 1'], ['slide2', 'Slide 2']].map(([slideKey, label]) => (
+            <div key={slideKey} className="space-y-2 rounded-lg border border-slate-200 p-3">
+              <p className="text-sm font-semibold text-slate-800">{label}</p>
+              <ShowcaseLocaleImageGroups
+                item={form.oudBannerImages?.[slideKey] || {}}
+                recommendedSizes={IMAGE_SIZES}
+                onUpload={(field, file) => uploadOudField(slideKey, field, file)}
+                onChange={(field, value) => setForm((prev) => ({
+                  ...prev,
+                  oudBannerImages: {
+                    ...prev.oudBannerImages,
+                    [slideKey]: { ...prev.oudBannerImages?.[slideKey], [field]: value },
+                  },
+                }))}
+              />
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Banner text</h3>
+            <p className="mt-1 text-sm text-slate-600">English and Arabic copy for desktop, tablet, and mobile.</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {[
+              ['introTitle', 'Desktop title'],
+              ['introTitleAr', 'Desktop title Arabic'],
+              ['introSub', 'Desktop subtitle'],
+              ['introSubAr', 'Desktop subtitle Arabic'],
+              ['introCta', 'Desktop button'],
+              ['introCtaAr', 'Desktop button Arabic'],
+              ['word', 'Desktop overlay word'],
+              ['wordAr', 'Desktop overlay word Arabic'],
+              ['beat1Title', 'Desktop story 1 title'],
+              ['beat1TitleAr', 'Desktop story 1 title Arabic'],
+              ['beat1Sub', 'Desktop story 1 subtitle'],
+              ['beat1SubAr', 'Desktop story 1 subtitle Arabic'],
+              ['beat2Title', 'Desktop story 2 title'],
+              ['beat2TitleAr', 'Desktop story 2 title Arabic'],
+              ['beat2Sub', 'Desktop story 2 subtitle'],
+              ['beat2SubAr', 'Desktop story 2 subtitle Arabic'],
+              ['beat3Title', 'Desktop story 3 title'],
+              ['beat3TitleAr', 'Desktop story 3 title Arabic'],
+              ['beat3Sub', 'Desktop story 3 subtitle'],
+              ['beat3SubAr', 'Desktop story 3 subtitle Arabic'],
+              ['beat4Title', 'Desktop story 4 title'],
+              ['beat4TitleAr', 'Desktop story 4 title Arabic'],
+              ['beat4Sub', 'Desktop story 4 subtitle'],
+              ['beat4SubAr', 'Desktop story 4 subtitle Arabic'],
+              ['ctaTitle', 'Desktop closing title'],
+              ['ctaTitleAr', 'Desktop closing title Arabic'],
+              ['ctaSub', 'Desktop closing subtitle'],
+              ['ctaSubAr', 'Desktop closing subtitle Arabic'],
+              ['mobileSlide1Title', 'Mobile and tablet slide 1 title'],
+              ['mobileSlide1TitleAr', 'Mobile and tablet slide 1 title Arabic'],
+              ['mobileSlide1Sub', 'Mobile and tablet slide 1 subtitle'],
+              ['mobileSlide1SubAr', 'Mobile and tablet slide 1 subtitle Arabic'],
+              ['mobileSlide2Title', 'Mobile and tablet slide 2 title'],
+              ['mobileSlide2TitleAr', 'Mobile and tablet slide 2 title Arabic'],
+              ['mobileSlide2Sub', 'Mobile and tablet slide 2 subtitle'],
+              ['mobileSlide2SubAr', 'Mobile and tablet slide 2 subtitle Arabic'],
+              ['mobileCta', 'Mobile and tablet button'],
+              ['mobileCtaAr', 'Mobile and tablet button Arabic'],
+            ].map(([key, label]) => (
+              <label key={key} className="block">
+                <span className="mb-1 block text-sm font-medium text-slate-700">{label}</span>
+                <input
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2"
+                  dir={key.endsWith('Ar') ? 'rtl' : 'ltr'}
+                  value={form.oudBannerCopy?.[key] || ''}
+                  onChange={(event) => setForm((prev) => ({
+                    ...prev,
+                    oudBannerCopy: { ...prev.oudBannerCopy, [key]: event.target.value },
+                  }))}
+                />
+              </label>
+            ))}
+          </div>
+        </div>
 
         <div className="space-y-3">
           {form.items.map((item, index) => {

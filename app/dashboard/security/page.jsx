@@ -7,9 +7,12 @@ import toast from 'react-hot-toast';
 import PageTitle from '@/components/PageTitle';
 import { auth } from '@/lib/firebase';
 import { getStoredSessionId, setStoredSessionId, setMfaVerified } from '@/lib/authClient';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 export default function AccountSecurityPage() {
   const router = useRouter();
+  const { isArabic } = useStorefrontI18n();
+  const tx = (en, ar) => (isArabic ? ar : en);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [sessions, setSessions] = useState([]);
@@ -264,7 +267,7 @@ export default function AccountSecurityPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-600">Loading…</p>
+        <p className="text-gray-600">{tx('Loading…', 'جارٍ التحميل…')}</p>
       </div>
     );
   }
@@ -274,18 +277,20 @@ export default function AccountSecurityPage() {
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
       <div className="max-w-2xl mx-auto space-y-6">
-        <PageTitle title="Account security" />
+        <PageTitle title={tx('Account security', 'أمان الحساب')} />
         <p className="text-sm text-gray-600">
-          Passwords are hashed by Firebase Auth. Sessions idle out after about {idleMinutes} minutes.
-          ID tokens expire (~1 hour) and refresh automatically until you revoke devices.
+          {tx(
+            `Passwords are hashed by Firebase Auth. Sessions idle out after about ${idleMinutes} minutes. ID tokens expire (~1 hour) and refresh automatically until you revoke devices.`,
+            `كلمات المرور مشفّرة عبر Firebase Auth. تنتهي الجلسات بعد حوالي ${idleMinutes} دقيقة من عدم النشاط. تنتهي رموز التعريف خلال ساعة تقريبًا وتتجدد تلقائيًا حتى تلغي الأجهزة.`,
+          )}
         </p>
 
         <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
-          <h2 className="font-semibold text-gray-900">Email verification</h2>
+          <h2 className="font-semibold text-gray-900">{tx('Email verification', 'التحقق من البريد')}</h2>
           <p className="text-sm text-gray-600">
-            Status:{' '}
+            {tx('Status:', 'الحالة:')}{' '}
             <span className={user?.emailVerified ? 'text-green-700' : 'text-amber-700'}>
-              {user?.emailVerified ? 'Verified' : 'Not verified'}
+              {user?.emailVerified ? tx('Verified', 'تم التحقق') : tx('Not verified', 'غير متحقق')}
             </span>
           </p>
           {!user?.emailVerified ? (
@@ -296,12 +301,12 @@ export default function AccountSecurityPage() {
                 onClick={sendEmailVerify}
                 className="px-4 py-2 bg-gray-900 text-white text-sm rounded-lg disabled:opacity-50"
               >
-                Send verification code
+                {tx('Send verification code', 'إرسال رمز التحقق')}
               </button>
               <div className="flex gap-2">
                 <input
                   className="border rounded-lg px-3 py-2 text-sm flex-1"
-                  placeholder="Email code"
+                  placeholder={tx('Email code', 'رمز البريد')}
                   value={emailCode}
                   onChange={(e) => setEmailCode(e.target.value)}
                 />
@@ -311,7 +316,7 @@ export default function AccountSecurityPage() {
                   onClick={confirmEmail}
                   className="px-4 py-2 border rounded-lg text-sm"
                 >
-                  Confirm
+                  {tx('Confirm', 'تأكيد')}
                 </button>
               </div>
             </>
@@ -319,7 +324,7 @@ export default function AccountSecurityPage() {
         </section>
 
         <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
-          <h2 className="font-semibold text-gray-900">Phone verification</h2>
+          <h2 className="font-semibold text-gray-900">{tx('Phone verification', 'التحقق من الهاتف')}</h2>
           <input
             className="border rounded-lg px-3 py-2 text-sm w-full"
             placeholder="+9715…"
@@ -332,25 +337,25 @@ export default function AccountSecurityPage() {
             onClick={sendPhone}
             className="px-4 py-2 bg-gray-900 text-white text-sm rounded-lg disabled:opacity-50"
           >
-            Send phone code
+            {tx('Send phone code', 'إرسال رمز الهاتف')}
           </button>
           <div className="flex gap-2">
             <input
               className="border rounded-lg px-3 py-2 text-sm flex-1"
-              placeholder="SMS / email code"
+              placeholder={tx('SMS / email code', 'رمز الرسالة أو البريد')}
               value={phoneCode}
               onChange={(e) => setPhoneCode(e.target.value)}
             />
             <button type="button" disabled={busy === 'phoneConfirm'} onClick={confirmPhone} className="px-4 py-2 border rounded-lg text-sm">
-              Confirm
+              {tx('Confirm', 'تأكيد')}
             </button>
           </div>
         </section>
 
         <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
-          <h2 className="font-semibold text-gray-900">Multi-factor authentication (email OTP)</h2>
+          <h2 className="font-semibold text-gray-900">{tx('Multi-factor authentication (email OTP)', 'المصادقة متعددة العوامل (رمز البريد)')}</h2>
           <p className="text-sm text-gray-600">
-            {mfaEnabled ? 'MFA is enabled for your account.' : 'Add a second step after password login.'}
+            {mfaEnabled ? tx('MFA is enabled for your account.', 'المصادقة متعددة العوامل مفعّلة لحسابك.') : tx('Add a second step after password login.', 'أضف خطوة ثانية بعد تسجيل الدخول بكلمة المرور.')}
           </p>
           {!mfaEnabled ? (
             <>
@@ -360,18 +365,18 @@ export default function AccountSecurityPage() {
                 onClick={startMfaSetup}
                 className="px-4 py-2 bg-gray-900 text-white text-sm rounded-lg disabled:opacity-50"
               >
-                Send MFA setup code
+                {tx('Send MFA setup code', 'إرسال رمز إعداد المصادقة')}
               </button>
               {mfaSetupSent ? (
                 <div className="flex gap-2">
                   <input
                     className="border rounded-lg px-3 py-2 text-sm flex-1"
-                    placeholder="MFA code"
+                    placeholder={tx('MFA code', 'رمز المصادقة')}
                     value={mfaCode}
                     onChange={(e) => setMfaCode(e.target.value)}
                   />
                   <button type="button" disabled={busy === 'mfaConfirm'} onClick={confirmMfaEnable} className="px-4 py-2 border rounded-lg text-sm">
-                    Enable MFA
+                    {tx('Enable MFA', 'تفعيل المصادقة')}
                   </button>
                 </div>
               ) : null}
@@ -380,12 +385,12 @@ export default function AccountSecurityPage() {
             <div className="space-y-2">
               <input
                 className="border rounded-lg px-3 py-2 text-sm w-full"
-                placeholder="Current MFA code to disable"
+                placeholder={tx('Current MFA code to disable', 'رمز المصادقة الحالي للتعطيل')}
                 value={mfaCode}
                 onChange={(e) => setMfaCode(e.target.value)}
               />
               <button type="button" disabled={busy === 'mfaOff'} onClick={disableMfa} className="px-4 py-2 border border-red-300 text-red-700 text-sm rounded-lg">
-                Disable MFA
+                {tx('Disable MFA', 'تعطيل المصادقة')}
               </button>
             </div>
           )}
@@ -393,28 +398,28 @@ export default function AccountSecurityPage() {
 
         <section className="bg-white rounded-xl border border-gray-200 p-5 space-y-3">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="font-semibold text-gray-900">Devices &amp; sessions</h2>
+            <h2 className="font-semibold text-gray-900">{tx('Devices & sessions', 'الأجهزة والجلسات')}</h2>
             <button
               type="button"
               disabled={busy === 'all'}
               onClick={logoutAll}
               className="px-3 py-1.5 text-sm border border-red-300 text-red-700 rounded-lg"
             >
-              Log out all devices
+              {tx('Log out all devices', 'تسجيل الخروج من كل الأجهزة')}
             </button>
           </div>
           {sessions.length === 0 ? (
-            <p className="text-sm text-gray-500">No active tracked sessions yet. Sign in again to register this device.</p>
+            <p className="text-sm text-gray-500">{tx('No active tracked sessions yet. Sign in again to register this device.', 'لا توجد جلسات متتبعة بعد. سجّل الدخول مرة أخرى لتسجيل هذا الجهاز.')}</p>
           ) : (
             <ul className="divide-y divide-gray-100">
               {sessions.map((s) => (
                 <li key={s.sessionId} className="py-3 flex items-start justify-between gap-3 text-sm">
                   <div>
                     <p className="font-medium text-gray-900">
-                      {s.deviceLabel}{s.current || s.sessionId === getStoredSessionId() ? ' · This device' : ''}
+                      {s.deviceLabel}{s.current || s.sessionId === getStoredSessionId() ? tx(' · This device', ' · هذا الجهاز') : ''}
                     </p>
                     <p className="text-gray-500 text-xs">
-                      {s.ip || 'IP unknown'} · Last seen {s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString() : '—'}
+                      {s.ip || tx('IP unknown', 'عنوان IP غير معروف')} · {tx('Last seen', 'آخر ظهور')} {s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString(isArabic ? 'ar-AE' : undefined) : '—'}
                     </p>
                   </div>
                   <button
@@ -423,7 +428,7 @@ export default function AccountSecurityPage() {
                     onClick={() => revokeSession(s.sessionId)}
                     className="text-xs text-red-600 hover:underline"
                   >
-                    Revoke
+                    {tx('Revoke', 'إلغاء')}
                   </button>
                 </li>
               ))}

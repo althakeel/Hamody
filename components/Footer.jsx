@@ -182,10 +182,16 @@ const Footer = () => {
         { year: new Date().getFullYear(), legalName },
     );
     const registeredOfficeLines = footerLines(
-        pickFooterText(footerContent.registeredOffice, footerContent.registeredOfficeAr),
+        pickFooterText(
+            footerContent.registeredOffice,
+            footerContent.registeredOfficeAr || (isArabic ? 'دبي، الإمارات العربية المتحدة' : ''),
+        ),
     );
     const fulfilmentAddressLines = footerLines(
-        pickFooterText(footerContent.fulfilmentAddress, footerContent.fulfilmentAddressAr),
+        pickFooterText(
+            footerContent.fulfilmentAddress,
+            footerContent.fulfilmentAddressAr || (isArabic ? 'المستودع رقم 1، شارع 18 مليحة، المنطقة الصناعية\nالشارقة، الإمارات العربية المتحدة' : ''),
+        ),
     );
     const phoneDisplay = footerPhoneLabel(footerContent.phone);
     const phoneHref = footerPhoneHref(footerContent.phone);
@@ -278,7 +284,7 @@ const Footer = () => {
                             {phoneHref ? (
                             <div className="flex min-w-0 items-center gap-2 text-sm">
                                 <span className="shrink-0"><PhoneIcon /></span>
-                                <a href={phoneHref} className="min-w-0 break-words text-[#1C3A2A] transition hover:opacity-70">
+                                <a href={phoneHref} dir="ltr" className="min-w-0 break-words text-[#1C3A2A] transition hover:opacity-70">
                                     {phoneDisplay}
                                 </a>
                             </div>

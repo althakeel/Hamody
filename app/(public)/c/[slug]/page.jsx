@@ -119,7 +119,7 @@ export default function CampaignLandingPage() {
 
   useEffect(() => {
     setPortalReady(true);
-    const media = window.matchMedia('(max-width: 1279px)');
+    const media = window.matchMedia('(max-width: 1023px)');
     const update = () => setCompactFilters(media.matches);
     update();
     media.addEventListener('change', update);

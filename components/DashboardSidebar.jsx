@@ -2,19 +2,22 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 export default function DashboardSidebar() {
   const pathname = usePathname()
+  const { isArabic } = useStorefrontI18n()
+  const tx = (en, ar) => (isArabic ? ar : en)
 
   const menuItems = [
-    { label: 'Profile', href: '/dashboard/profile' },
-    { label: 'Orders', href: '/dashboard/orders' },
-    { label: 'Wishlist', href: '/dashboard/wishlist' },
-    { label: 'Browse History', href: '/browse-history' },
-    { label: 'Support Tickets', href: '/dashboard/tickets' },
-    { label: 'Addresses', href: '/dashboard/profile#addresses' },
-    { label: 'Account Settings', href: '/settings' },
-    { label: 'Help & Support', href: '/help' },
+    { label: tx('Profile', 'الملف الشخصي'), href: '/dashboard/profile' },
+    { label: tx('Orders', 'الطلبات'), href: '/dashboard/orders' },
+    { label: tx('Wishlist', 'المفضلة'), href: '/dashboard/wishlist' },
+    { label: tx('Browse History', 'سجل التصفح'), href: '/browse-history' },
+    { label: tx('Support Tickets', 'تذاكر الدعم'), href: '/dashboard/tickets' },
+    { label: tx('Addresses', 'العناوين'), href: '/dashboard/profile#addresses' },
+    { label: tx('Account Settings', 'إعدادات الحساب'), href: '/settings' },
+    { label: tx('Help & Support', 'المساعدة والدعم'), href: '/help' },
   ]
 
   const isActive = (href) => {
@@ -29,10 +32,10 @@ export default function DashboardSidebar() {
       {/* Mobile sidebar toggle */}
       <div className="md:hidden -mt-2 mb-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-slate-800">Dashboard</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{tx('Dashboard', 'لوحة الحساب')}</h2>
           <details className="relative">
             <summary className="list-none cursor-pointer px-3 py-2 rounded-lg border border-slate-200 text-slate-700">
-              Menu
+              {tx('Menu', 'القائمة')}
             </summary>
             <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-xl shadow-md p-2 z-10">
               {menuItems.map((item) => (
@@ -55,7 +58,7 @@ export default function DashboardSidebar() {
 
       {/* Desktop sidebar */}
       <aside className="hidden md:block md:col-span-1 bg-white border border-slate-200 rounded-xl shadow-sm p-4 h-fit">
-        <h2 className="text-sm font-semibold text-slate-800 mb-3">Dashboard</h2>
+        <h2 className="text-sm font-semibold text-slate-800 mb-3">{tx('Dashboard', 'لوحة الحساب')}</h2>
         <nav className="flex flex-col gap-1 text-sm">
           {menuItems.map((item) => (
             <Link
@@ -72,7 +75,7 @@ export default function DashboardSidebar() {
           ))}
         </nav>
         <div className="mt-4 text-xs text-slate-500">
-          Manage your account and preferences.
+          {tx('Manage your account and preferences.', 'أدر حسابك وتفضيلاتك.')}
         </div>
       </aside>
     </>

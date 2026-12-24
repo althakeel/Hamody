@@ -168,7 +168,7 @@ export default function SettingsPage() {
   const [inviteSuccess, setInviteSuccess] = useState(false);
   const [inviteSending, setInviteSending] = useState(false);
   const [inviteLink, setInviteLink] = useState("");
-  const [invitePermissions, setInvitePermissions] = useState(getDefaultPermissions());
+  const [invitePermissions, setInvitePermissions] = useState({ ...getDefaultPermissions(), edit: {}, viewOnly: true });
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -504,6 +504,7 @@ export default function SettingsPage() {
         permissions[member.id] = {
           ...getDefaultPermissions(),
           ...(member.permissions || {}),
+          edit: member.permissions?.edit && typeof member.permissions.edit === 'object' ? member.permissions.edit : {},
         };
       });
       setMemberPermissions(permissions);

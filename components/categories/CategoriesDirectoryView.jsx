@@ -7,6 +7,7 @@ import { getLocalizedCategoryName } from '@/lib/categoryLocalization';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { resolveCategoryHref } from '@/lib/categoryTreeUtils';
 import RecentlyViewedSection from '@/components/categories/RecentlyViewedSection';
+import { cardImageSrc } from '@/lib/cardImage';
 
 function getCategoryLabel(category, language) {
   return decodeHtmlEntities(getLocalizedCategoryName(category, language));
@@ -38,7 +39,7 @@ function findCategoryImage(category, childrenByParent) {
 
 function CollectionsHero({ count, t }) {
   return (
-    <div className="relative mb-5 h-[8.75rem] overflow-hidden rounded-2xl bg-[#E8B57A] shadow-[0_10px_28px_rgba(120,70,20,0.08)] sm:mb-6 sm:h-[11rem] sm:rounded-[1.4rem] md:aspect-[1024/320] md:h-auto lg:mb-8 lg:aspect-[1024/304]">
+    <div className="relative mb-5 h-[12.5rem] overflow-hidden rounded-2xl bg-[#E8B57A] shadow-[0_10px_28px_rgba(120,70,20,0.08)] sm:mb-6 sm:h-[13.5rem] sm:rounded-[1.4rem] md:aspect-[1024/320] md:h-auto lg:mb-8 lg:aspect-[1024/304]">
       <picture className="absolute inset-0 block h-full w-full">
         <source media="(min-width: 1024px)" srcSet="/banners/collections-web.webp?v=2" />
         <source media="(min-width: 768px)" srcSet="/banners/collections-tab.webp" />
@@ -48,19 +49,20 @@ function CollectionsHero({ count, t }) {
           className="h-full w-full object-cover object-center rtl:-scale-x-100"
         />
       </picture>
-      <div className="relative z-10 flex h-full w-[52%] min-w-0 flex-col justify-center px-3 py-2 md:w-[44%] md:px-7 md:py-0 lg:w-[46%] lg:translate-y-6 lg:py-0 lg:pe-10 lg:ps-20">
-        <p className="flex items-center gap-1.5 text-[8px] font-semibold uppercase tracking-[0.16em] text-[#6B3A24] sm:gap-2 sm:text-[11px] sm:tracking-[0.22em] lg:text-xs">
+      <div className="absolute inset-y-0 left-0 z-[1] w-[62%] bg-gradient-to-r from-[#F3D7B0]/95 via-[#F3D7B0]/70 to-transparent rtl:left-auto rtl:right-0 rtl:bg-gradient-to-l" />
+      <div className="relative z-10 flex h-full w-[58%] min-w-0 flex-col justify-center gap-1 px-4 py-4 md:w-[48%] md:px-7 md:py-0 lg:w-[46%] lg:py-0 lg:pe-10 lg:ps-16">
+        <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#6B3A24] sm:gap-2 sm:text-[11px] sm:tracking-[0.22em] lg:text-xs">
           <span className="h-px w-3 bg-[#C4A046] sm:w-7" />
           {t('categories.eyebrow')}
           <span className="h-px w-3 bg-[#C4A046] sm:w-7" />
         </p>
         <h1
-          className="mt-0.5 text-lg leading-none text-[#5C241C] sm:mt-1 sm:text-3xl lg:text-4xl xl:text-5xl"
+          className="text-2xl leading-tight text-[#5C241C] sm:text-3xl lg:text-4xl xl:text-5xl"
           style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
         >
           {t('categories.title')}
         </h1>
-        <p className="mt-0.5 line-clamp-1 max-w-md text-[10px] leading-tight text-[#5C3A28] sm:mt-1.5 sm:line-clamp-2 sm:text-sm sm:leading-snug lg:text-base">
+        <p className="line-clamp-2 max-w-md text-xs leading-snug text-[#5C3A28] sm:text-sm lg:text-base">
           {t('categories.subtitle', { count })}
         </p>
         <span className="mt-1 inline-flex w-fit max-w-full items-center gap-1 whitespace-nowrap rounded-full bg-[#6B2424] px-2.5 py-1 text-[10px] font-semibold leading-none text-[#F8E7C8] sm:mt-2.5 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs">
@@ -104,9 +106,11 @@ export default function CategoriesDirectoryView({
           <nav className="relative z-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4" aria-label={t('categories.title')}>
             {parentCategories.map((parent) => {
               const label = getCategoryLabel(parent, language);
-              const image = findCategoryImage(parent, childrenByParent)
+              const image = cardImageSrc(
+                findCategoryImage(parent, childrenByParent)
                 || productImagesById[String(parent._id)]
-                || '';
+                || '',
+              );
               return (
                 <CategoryHref
                   key={parent._id}

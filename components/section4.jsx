@@ -23,22 +23,28 @@ import { getContentDirection } from '@/lib/storefrontLanguage'
 import { getLocalizedCategorySliderSideImage, getLocalizedCategorySliderSubtitle, getLocalizedCategorySliderTitle } from '@/lib/categorySliderCopy'
 import { capCarouselProducts } from '@/lib/categorySliderAutoSlide'
 
-const Section4 = ({ sections: initialSections = null, loading: loadingProp = false }) => {
+const Section4 = ({ sections: initialSections = null, loading: loadingProp = false, collections = [] }) => {
   const shouldSelfFetch = initialSections == null
   const [sections, setSections] = useState(Array.isArray(initialSections) ? initialSections : [])
   const [loading, setLoading] = useState(loadingProp || shouldSelfFetch)
 
   useEffect(() => {
+    if (!shouldSelfFetch) {
+      setSections(Array.isArray(initialSections) ? initialSections : [])
+      setLoading(false)
+      return undefined
+    }
+
     let cancelled = false
 
-    fetch(`/api/public/featured-sections?fresh=${Date.now()}`, { cache: 'no-store' })
+    fetch('/api/public/featured-sections', { cache: 'default' })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (cancelled || !data) return
         setSections(Array.isArray(data.sections) ? data.sections : [])
       })
       .catch(() => {
-        if (!cancelled && !Array.isArray(initialSections)) setSections([])
+        if (!cancelled) setSections([])
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -47,7 +53,7 @@ const Section4 = ({ sections: initialSections = null, loading: loadingProp = fal
     return () => {
       cancelled = true
     }
-  }, [initialSections])
+  }, [initialSections, shouldSelfFetch])
 
   if (loading) {
     return <HeritageCollectionsSkeleton />
@@ -70,7 +76,7 @@ const Section4 = ({ sections: initialSections = null, loading: loadingProp = fal
           </div>
         </div>
       ) : null}
-      <HeritageCollectionsSection />
+      <HeritageCollectionsSection initialCategories={collections} />
     </>
   )
 }

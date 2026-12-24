@@ -9,8 +9,11 @@ import DashboardSidebar from '@/components/DashboardSidebar'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { MessageSquare, Clock, CheckCircle, XCircle, AlertCircle, X } from 'lucide-react'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 export default function TicketsPage() {
+  const { isArabic } = useStorefrontI18n()
+  const tx = (en, ar) => (isArabic ? ar : en)
   const [user, setUser] = useState(undefined)
   const [tickets, setTickets] = useState([])
   const [loading, setLoading] = useState(true)
@@ -95,9 +98,9 @@ export default function TicketsPage() {
   if (user === null) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10">
-        <h1 className="text-2xl font-semibold text-slate-800 mb-3">Support Tickets</h1>
-        <p className="text-slate-600 mb-6">Please sign in to view your support tickets.</p>
-        <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg">Go to Home</Link>
+        <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Support Tickets', 'تذاكر الدعم')}</h1>
+        <p className="text-slate-600 mb-6">{tx('Please sign in to view your support tickets.', 'يرجى تسجيل الدخول لعرض تذاكر الدعم.')}</p>
+        <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg">{tx('Go to Home', 'العودة للرئيسية')}</Link>
       </div>
     )
   }
@@ -157,12 +160,12 @@ export default function TicketsPage() {
       <DashboardSidebar />
       <main className="md:col-span-3">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-semibold text-slate-800">Support Tickets</h1>
+          <h1 className="text-2xl font-semibold text-slate-800">{tx('Support Tickets', 'تذاكر الدعم')}</h1>
           <button
             onClick={() => setShowCreateModal(true)}
             className="px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300] transition text-sm"
           >
-            Create New Ticket
+            {tx('Create New Ticket', 'إنشاء تذكرة جديدة')}
           </button>
         </div>
 
@@ -176,7 +179,7 @@ export default function TicketsPage() {
                 : 'border-transparent text-slate-600 hover:text-slate-800'
             }`}
           >
-            All ({tickets.length})
+            {tx('All', 'الكل')} ({tickets.length})
           </button>
           <button
             onClick={() => setFilter('open')}
@@ -186,7 +189,7 @@ export default function TicketsPage() {
                 : 'border-transparent text-slate-600 hover:text-slate-800'
             }`}
           >
-            Open ({tickets.filter(t => t.status === 'open' || t.status === 'in-progress').length})
+            {tx('Open', 'مفتوحة')} ({tickets.filter(t => t.status === 'open' || t.status === 'in-progress').length})
           </button>
           <button
             onClick={() => setFilter('closed')}
@@ -196,23 +199,23 @@ export default function TicketsPage() {
                 : 'border-transparent text-slate-600 hover:text-slate-800'
             }`}
           >
-            Closed ({tickets.filter(t => t.status === 'closed' || t.status === 'resolved').length})
+            {tx('Closed', 'مغلقة')} ({tickets.filter(t => t.status === 'closed' || t.status === 'resolved').length})
           </button>
         </div>
 
         {loading ? (
           <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-12 text-center">
             <div className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-solid border-[#05090D] border-r-transparent"></div>
-            <p className="mt-4 text-gray-600">Loading tickets...</p>
+            <p className="mt-4 text-gray-600">{tx('Loading tickets...', 'جارٍ تحميل التذاكر...')}</p>
           </div>
         ) : filteredTickets.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-12 text-center">
             <MessageSquare className="mx-auto mb-4 text-gray-400" size={48} />
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">No Tickets Found</h2>
+            <h2 className="text-xl font-semibold text-gray-800 mb-2">{tx('No Tickets Found', 'لا توجد تذاكر')}</h2>
             <p className="text-gray-600 mb-6">
               {filter === 'all' 
-                ? "You haven't created any support tickets yet." 
-                : `No ${filter} tickets found.`}
+                ? tx("You haven't created any support tickets yet.", 'لم تنشئ أي تذاكر دعم بعد.')
+                : tx('No matching tickets found.', 'لا توجد تذاكر مطابقة.')}
             </p>
             <button
               onClick={() => setShowCreateModal(true)}

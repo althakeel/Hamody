@@ -9,18 +9,22 @@ import {
   HAMODY_BRAND_DISPLAY,
   getRegisteredOfficeSingleLine,
   getFulfilmentAddressSingleLine,
-  HAMODY_BUSINESS_HOURS_EN,
-  HAMODY_BUSINESS_HOURS_AR,
+  HAMODY_SUPPORT_HOURS_EN,
+  HAMODY_SUPPORT_HOURS_AR,
 } from '@/lib/businessIdentity';
 
 const HAMODY_WEBSITE = 'https://hamody.com';
 const HAMODY_WEBSITE_LABEL = 'hamody.com';
 
 export default function PolicyContactBlock({ isArabic = false }) {
-  const hours = isArabic ? HAMODY_BUSINESS_HOURS_AR : HAMODY_BUSINESS_HOURS_EN;
+  const hours = isArabic ? HAMODY_SUPPORT_HOURS_AR : HAMODY_SUPPORT_HOURS_EN;
   const phoneDisplay = formatCustomerSupportPhoneDisplay(HAMODY_CUSTOMER_SUPPORT_PHONE);
-  const registeredOffice = getRegisteredOfficeSingleLine();
-  const fulfilmentAddress = getFulfilmentAddressSingleLine();
+  const registeredOffice = isArabic
+    ? 'دبي، الإمارات العربية المتحدة'
+    : getRegisteredOfficeSingleLine();
+  const fulfilmentAddress = isArabic
+    ? 'المستودع رقم 1، شارع 18 مليحة، المنطقة الصناعية، الشارقة، الإمارات العربية المتحدة'
+    : getFulfilmentAddressSingleLine();
 
   if (isArabic) {
     return (
@@ -52,7 +56,7 @@ export default function PolicyContactBlock({ isArabic = false }) {
         </p>
         <p className="text-gray-700 mb-1">
           <strong>دعم العملاء:</strong>{' '}
-          <a href={HAMODY_CUSTOMER_SUPPORT_TEL} className="text-orange-600 underline">
+          <a href={HAMODY_CUSTOMER_SUPPORT_TEL} dir="ltr" className="text-orange-600 underline">
             {phoneDisplay}
           </a>
         </p>
@@ -92,7 +96,7 @@ export default function PolicyContactBlock({ isArabic = false }) {
       </p>
       <p className="text-gray-700 mb-1">
         <strong>Customer Support:</strong>{' '}
-        <a href={HAMODY_CUSTOMER_SUPPORT_TEL} className="text-orange-600 underline">
+        <a href={HAMODY_CUSTOMER_SUPPORT_TEL} dir="ltr" className="text-orange-600 underline">
           {phoneDisplay}
         </a>
       </p>

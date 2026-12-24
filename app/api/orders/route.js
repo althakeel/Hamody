@@ -845,6 +845,14 @@ export async function POST(request) {
                 };
             }
 
+            try {
+                const { fillMissingOrderAttribution } = await import('@/lib/resolveOrderAttribution');
+                const recoveredAttribution = await fillMissingOrderAttribution(orderData);
+                if (recoveredAttribution) orderData.attribution = recoveredAttribution;
+            } catch (attributionError) {
+                console.error('[orders] attribution recovery failed:', attributionError?.message || attributionError);
+            }
+
             if (isGuest) {
                 // Robust upsert for guest user
                 await User.findOneAndUpdate(

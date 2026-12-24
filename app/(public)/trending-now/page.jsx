@@ -1,15 +1,17 @@
 'use client';
 
 import BackendFilteredCatalog from '@/components/BackendFilteredCatalog';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 const PRESET = { badge: 'Hot Deal' };
 
 export default function TrendingNowPage() {
+  const { t } = useStorefrontI18n();
   return (
     <BackendFilteredCatalog
-      title="Trending Now"
-      subtitle="Hot Deal products trending right now"
-      emptyText="No trending products match your filters."
+      title={t('catalog.trending')}
+      subtitle={t('catalog.trendingSubtitle')}
+      emptyText={t('catalog.trendingEmpty')}
       preset={PRESET}
     />
   );

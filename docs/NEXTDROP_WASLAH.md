@@ -1,77 +1,92 @@
-# Next Drop & Waslah — developer guide
+# Hamody courier integration — Next Drop and Waslah
 
-**Audience:** Backend / seller-dashboard developers  
-**Product:** Hamody courier integrations  
-**Last updated:** 23 December 2026  
-**Live app env:** Hamody `.env` (gitignored)
+**Who this is for:** Store owner, staff, operations, warehouse, and anyone who ships Hamody orders  
+**Company:** Hamody  
+**Date:** 24 December 2026  
+**Seller orders:** `https://www.hamody.com/store/orders`  
+**Customer track page:** `https://www.hamody.com/track-order`  
+**Language:** This document is English. The seller dashboard is English only, left to right.
 
-This Hamody tree currently implements Waslah → EMX. Section 4 records the Next Drop path for the second courier. The Next Drop files and seller buttons listed there are not present in this Hamody repo yet.
+This is the full company process for the two courier paths used on live UAE delivery:
 
-This document covers the two UAE courier paths used on `/store/orders`:
+1. **Waslah** — seller gateway that books **EMX**. This is the primary live path, with pickup, labels, tracking pull, webhooks, auto-ship, and return pickup.
+2. **Next Drop** — UAE courier at `app.nextdrop.ae`. Staff book from Orders, print the Next Drop label, and status arrives by webhook.
 
-| Courier | Role | Dashboard | API host |
-|---------|------|-----------|----------|
-| **Waslah → EMX** | Primary last-mile. Create shipment, pickup, EMX label, tracking, cancel | [https://ship.waslah.ae](https://ship.waslah.ae) | `https://gateway.waslah.ae/api/v1` |
-| **Next Drop** | Second courier. Create booking, AWB label, webhook status | [https://app.nextdrop.ae](https://app.nextdrop.ae) | `https://app.nextdrop.ae` |
+Keep API keys, tokens, and webhook secrets on the server only. Do not put them in the app, the website, or this document.
 
-Keep Waslah and Next Drop data on separate order fields. Do not overwrite `order.waslah` when shipping Next Drop, or `order.nextdrop` when shipping Waslah.
-
-Related docs: [ORDER_TRACKING_SHIPPING.md](./ORDER_TRACKING_SHIPPING.md), [WAREHOUSE_BARCODE_SCANNER.md](./WAREHOUSE_BARCODE_SCANNER.md).
+Related: [ORDER_TRACKING_SHIPPING.md](./ORDER_TRACKING_SHIPPING.md), [WAREHOUSE_BARCODE_SCANNER.md](./WAREHOUSE_BARCODE_SCANNER.md), [STORE_DASHBOARD_USER_GUIDE.md](./STORE_DASHBOARD_USER_GUIDE.md).
 
 ---
 
-## 1. Credentials (developer)
+## 1. What each courier company does
 
-Copy the live values from the server `.env`, then restart Next.js. Do not commit `.env` or paste courier tokens into this file, the storefront, or client apps.
+| | Waslah → EMX | Next Drop |
+|---|---|---|
+| Company role | Waslah is the booking platform. EMX is the last-mile courier | Next Drop is the courier |
+| Who Hamody calls | `https://gateway.waslah.ae/api/v1` | `https://app.nextdrop.ae` |
+| Create shipment | Yes | Yes |
+| Pickup request | Yes | No separate pickup API. Status text can still say pickup requested |
+| Label PDF | Yes. Warehouse uses the EMX label | Yes |
+| Live tracking pull | Yes. History API, cron, and webhook | Webhook only. No pull API and no Next Drop cron |
+| Cancel on the courier | Yes | No cancel API. Reship leaves the old AWB on Next Drop |
+| Return / reverse pickup | Yes. Stored on `waslahReturn` | RTO comes from status text only |
+| Auto-ship | Optional. Off unless enabled | Dashboard only |
+| Order `courier` value | `EMX` (or Waslah while linking) | `NextDrop` |
 
-### 1.1 Waslah
+Staff choose the courier on **Orders**. When more than one courier is configured, the dashboard asks **Waslah / Next Drop**.
 
-| Item | Value |
-|------|--------|
-| Seller dashboard | `https://ship.waslah.ae` |
-| API token location | ship.waslah.ae → **Settings → API / Developers** |
-| Token type | JWT, `token_type: api` |
-| API base | `https://gateway.waslah.ae/api/v1` |
-| Staging API base | `https://gateway-stg.waslah.ae/api/v1` |
-| Auth header | `Authorization: Bearer <WASLAH_API_TOKEN>` |
+An order already booked on one path is not sent to the other until that booking is cancelled or unlinked, where the courier allows it.
 
-```env
+---
+
+## 2. Setup
+
+### 2.1 Waslah
+
+1. Open [ship.waslah.ae](https://ship.waslah.ae).
+2. Copy the API token from Settings → API / Developers.
+3. Copy the sender address id and the EMX service id.
+4. Put these names on the server. Values stay in env, never in git:
+
+```text
 WASLAH_API_BASE_URL=https://gateway.waslah.ae/api/v1
 WASLAH_API_TOKEN=
-WASLAH_CREATE_ORDER_PATH=/orders
 WASLAH_SENDER_ID=
-WASLAH_SENDER_CONTACT_NAME=Hamody
-WASLAH_SENDER_COMPANY_NAME=AlThakeel General Trading LLC
-WASLAH_SENDER_COUNTRY=ARE
-WASLAH_SENDER_PHONE=+9718007861920
-WASLAH_SENDER_EMAIL=support@hamody.com
-WASLAH_SENDER_STREET=Warehouse No. 1, 18 Maleha St, Industrial Area, Sharjah, United Arab Emirates
-WASLAH_SENDER_CITY=Dubai
 WASLAH_SERVICE_ID=
 WASLAH_PREFERRED_COURIER=EMX
 WASLAH_AUTO_SHIP_ENABLED=false
-WASLAH_DEFAULT_PICKUP_TIME=09:00-21:00
-WASLAH_DEFAULT_PICKUP_VEHICLE=motorcycle
+WASLAH_WEBHOOK_SECRET=
+WASLAH_SENDER_CONTACT_NAME=
+WASLAH_SENDER_COMPANY_NAME=
+WASLAH_SENDER_PHONE=
+WASLAH_SENDER_EMAIL=
+WASLAH_SENDER_STREET=
+WASLAH_SENDER_CITY=
+WASLAH_SENDER_COUNTRY=ARE
 ```
 
-`WASLAH_WEBHOOK_SECRET` must be set before production webhook `POST /api/webhooks/waslah` will accept traffic. Until that secret is set, production returns 503.
+Staging host, when Waslah gives one: `https://gateway-stg.waslah.ae/api/v1`.
 
-Dashboard login password is not stored in the repo. Use the Waslah seller account.
+Webhook URL to give Waslah:
 
-If Waslah returns `401 Invalid / Expired token`, generate a new token in the dashboard, paste **only the JWT** (no `Bearer ` prefix) into `WASLAH_API_TOKEN`, and restart the server.
+```text
+https://www.hamody.com/api/webhooks/waslah
+```
 
-### 1.2 Next Drop
+Waslah sends `x-waslah-secret` or `Authorization: Bearer` with `WASLAH_WEBHOOK_SECRET`.
 
-| Item | Value |
-|------|--------|
-| Seller dashboard | `https://app.nextdrop.ae` |
-| API base | `https://app.nextdrop.ae` |
-| Auth header | `APIKEY: <NEXTDROP_API_KEY>` |
-| Customer branch | `Dubai` |
-| Package code | `101` (ecommerce). Also `104` standard, `105` same-day |
-| Service code | `CN` (domestic). Also `ME` international, `CB` cross-border |
+Seller check: `GET /api/store/waslah/status` returns whether token, sender, and service are set. It does not return the token.
 
-```env
+Sender and service lists: `GET /api/store/waslah/senders`, `GET /api/store/waslah/services`.
+
+### 2.2 Next Drop
+
+1. Open the Next Drop account at `https://app.nextdrop.ae`.
+2. Copy the API key.
+3. Confirm the warehouse / customer branch on that account. Live booking uses `customer_order`, so the shipper is the warehouse on the Next Drop account.
+4. Put these names on the server:
+
+```text
 NEXTDROP_API_BASE_URL=https://app.nextdrop.ae
 NEXTDROP_API_KEY=
 NEXTDROP_CUSTOMER_BRANCH=Dubai
@@ -80,346 +95,383 @@ NEXTDROP_SERVICE_CODE=CN
 NEXTDROP_WEBHOOK_SECRET=
 ```
 
-When `NEXTDROP_WEBHOOK_SECRET` is empty, `POST /api/webhooks/nextdrop` accepts unsigned events. Set a secret and send it as `API-KEY` or `x-nextdrop-secret` when Next Drop is configured to sign webhooks.
+Package codes: `101` ecommerce (default), `104` standard, `105` same-day.  
+Service codes: `CN` domestic (default), `ME` international, `CB` cross-border.
 
-Dashboard login password is not stored in the repo. Use the Next Drop merchant account at `https://app.nextdrop.ae`.
-
-Shipper name / phone / warehouse for Next Drop fall back to `WASLAH_SENDER_*` unless `NEXTDROP_SENDER_*` is set.
-
-### 1.3 Copy-paste `.env` block
-
-```env
-# Waslah → EMX
-WASLAH_API_BASE_URL=https://gateway.waslah.ae/api/v1
-WASLAH_API_TOKEN=
-WASLAH_CREATE_ORDER_PATH=/orders
-WASLAH_SENDER_ID=
-WASLAH_SENDER_CONTACT_NAME=Hamody
-WASLAH_SENDER_COMPANY_NAME=AlThakeel General Trading LLC
-WASLAH_SENDER_COUNTRY=ARE
-WASLAH_SENDER_PHONE=+9718007861920
-WASLAH_SENDER_EMAIL=support@hamody.com
-WASLAH_SENDER_STREET=Warehouse No. 1, 18 Maleha St, Industrial Area, Sharjah, United Arab Emirates
-WASLAH_SENDER_CITY=Dubai
-WASLAH_SERVICE_ID=
-WASLAH_PREFERRED_COURIER=EMX
-WASLAH_AUTO_SHIP_ENABLED=false
-WASLAH_DEFAULT_PICKUP_TIME=09:00-21:00
-WASLAH_DEFAULT_PICKUP_VEHICLE=motorcycle
-
-# Next Drop
-NEXTDROP_API_BASE_URL=https://app.nextdrop.ae
-NEXTDROP_API_KEY=
-NEXTDROP_CUSTOMER_BRANCH=Dubai
-NEXTDROP_PACKAGE_CODE=101
-NEXTDROP_SERVICE_CODE=CN
-NEXTDROP_WEBHOOK_SECRET=
-```
-
-After changing `.env`, restart `npm run dev`. Seller routes read these values on the server only.
-
----
-
-## 2. Quick API checks
-
-### Waslah — list services
-
-```bash
-curl -sS -X GET 'https://gateway.waslah.ae/api/v1/services' \
-  -H "Authorization: Bearer $WASLAH_API_TOKEN" \
-  -H 'Content-Type: application/json'
-```
-
-### Waslah — tracking history
-
-```bash
-curl -sS -X POST 'https://gateway.waslah.ae/api/v1/orders/history' \
-  -H "Authorization: Bearer $WASLAH_API_TOKEN" \
-  -H 'Content-Type: application/json' \
-  -d '{"tracking_number":"62007200700011"}'
-```
-
-### Next Drop — generate label
-
-```bash
-curl -sS -X POST 'https://app.nextdrop.ae/Order/generate_label' \
-  -H "APIKEY: $NEXTDROP_API_KEY" \
-  -H 'Content-Type: application/json' \
-  -d '{"awb_number":"ND183018"}'
-```
-
-Hamody seller calls need a Firebase seller Bearer token. The courier keys stay on the server.
-
----
-
-## 3. Waslah → EMX
-
-### 3.1 Official Seller API flow
-
-Implemented in `lib/waslah.js`:
-
-1. `POST /orders` — create shipment (`service_id` = EMX)
-2. `POST /cart` — `{ orders: [order._id], pickup, pickup_info }`
-3. `POST /cart/pickup-checkout` — `{ cart_id, payment_method: "credit_limit" }`
-4. `POST /orders/print-receipt` — `{ ids: [order._id], withLabel: true }`
-5. `POST /orders/history` — `{ tracking_number }`
-6. `POST /orders/cancel` — `{ ids: [order._id] }`
-
-Also used: `GET /orders/{id}`, `GET /services`, `GET /addresses`.
-
-### 3.2 Hamody routes
-
-| Method | Route | Purpose |
-|--------|--------|---------|
-| `GET` | `/api/store/waslah/status` | Config health (`configured`, sender, service) |
-| `GET` | `/api/store/waslah/services` | List Waslah services (filtered to EMX) |
-| `GET` | `/api/store/waslah/senders` | List sender addresses |
-| `POST` | `/api/store/waslah/ship` | Create EMX shipment for a store order |
-| `POST` | `/api/store/waslah/pickup` | Request pickup |
-| `POST` | `/api/store/waslah/print-receipts` | Print labels |
-| `GET`/`POST` | `/api/store/waslah/carrier-label` | Carrier label |
-| `POST` | `/api/store/waslah/mark-label-printed` | Mark label printed |
-| `POST` | `/api/store/waslah/sync-status` | Pull live status |
-| `POST` | `/api/store/waslah/cancel` | Cancel shipment |
-| `POST` | `/api/webhooks/waslah` | Status webhook |
-
-Seller UI: `/store/orders` — **Ship with EMX**, pickup, print Waslah/EMX labels.
-
-### 3.3 Code map
-
-```text
-lib/waslah.js
-lib/waslahOrderMapper.js
-lib/waslahShipmentService.js
-lib/waslahAutoShipment.js
-lib/waslahAutoShipPolicy.js
-lib/waslahTracking.js
-lib/waslahOrderStatusSync.js
-lib/waslahScheduledStatusSync.js
-lib/waslahReceipts.js
-lib/waslahEmxLabelPdf.js
-lib/hydrateWaslahOrder.js
-```
-
-### 3.4 Order fields (`order.waslah`)
-
-| Field | Meaning |
-|-------|---------|
-| `orderId` | 24-character Waslah order id |
-| `reference` | Store order number sent to Waslah |
-| `trackingNumber` | Primary Waslah/EMX AWB used in ops |
-| `emxTrackingNumber` | EMX Door-to-Door barcode (`1000…`) — warehouse scan |
-| `waslahTrackingNumber` | Waslah platform number (`62…`) — not the EMX label barcode |
-| `labelUrl` / `labelPrintedAt` / `labelDownloadCount` | Label state |
-| `cartId` / pickup date, time, vehicle | Pickup cart |
-| `currentStatus` / `currentSubtag` / `events` | Live tracking |
-
-Return pickup lives on `order.waslahReturn`, not on outbound `waslah`.
-
-Customer-facing EMX track URL:
-
-```text
-https://www.emx.ae/all-services/track-a-package?trackingnumber={awb}
-```
-
-### 3.5 Create payload notes
-
-`buildWaslahOrderPayload()` in `lib/waslahOrderMapper.js`:
-
-- `reference` = store order number
-- `service_id` = `WASLAH_SERVICE_ID`
-- `payment_type` = `COD` or `PPD`
-- Sender = warehouse (`WASLAH_SENDER_*`)
-- Receiver = customer shipping address
-- Domestic UAE → `DOM`
-
-If Waslah reports a duplicate reference, link the existing 24-character Waslah Order ID from ship.waslah.ae instead of creating a second shipment.
-
-### 3.6 Crons
-
-| Path | Schedule | Role |
-|------|----------|------|
-| `/api/cron/waslah-auto-ship` | every 5 min | Auto-create EMX shipments when `WASLAH_AUTO_SHIP_ENABLED=true` and the order is enrolled |
-| `/api/cron/waslah-sync-status` | every 5 min | Poll Waslah `/orders/history` |
-
-Cron auth: `Authorization: Bearer ${CRON_SECRET}`.
-
-Current live setting: `WASLAH_AUTO_SHIP_ENABLED=false`. New orders are not auto-shipped until this is turned on.
-
-### 3.7 Waslah webhook
-
-`POST https://www.hamody.com/api/webhooks/waslah`
-
-Send `x-waslah-secret` or `Authorization: Bearer <WASLAH_WEBHOOK_SECRET>`.
-
-In production the route refuses traffic until `WASLAH_WEBHOOK_SECRET` is set.
-
----
-
-## 4. Next Drop
-
-### 4.1 External API
-
-Implemented in `lib/nextdrop.js`. All calls are `POST` with header `APIKEY`.
-
-| Path | Purpose |
-|------|---------|
-| `/Order/customer_order` | **Preferred.** Create booking; uses warehouse on the Next Drop account |
-| `/Order/thirdparty_order` | Create booking with explicit `from_*` warehouse fields. Some accounts reject this |
-| `/Order/agent_order` | Create booking with your own AWB |
-| `/Order/generate_awb` | AWB PDF (`awb_number`) |
-| `/Order/generate_label` | Label PDF (`awb_number`) |
-
-Hamody ships with `customer_order` via `buildNextDropCustomerPayload()`.
-
-Success responses include `awb_number` (example `ND183018`). Hamody writes:
-
-- `order.courier = 'NextDrop'`
-- `order.trackingId` = AWB
-- `order.nextdrop.awbNumber` / `reference` / `processed`
-
-### 4.2 Booking payload (customer_order)
-
-From `lib/nextdropOrderMapper.js`:
-
-```json
-{
-  "customer_branch": "Dubai",
-  "to_customer": "Customer name",
-  "to_address": "Street, area, emirate",
-  "to_city": "Dubai",
-  "to_location": "Dubai",
-  "to_country": "United Arab Emirates",
-  "to_cperson": "Customer name",
-  "to_contactno": "+9715XXXXXXXX",
-  "to_mobileno": "+9715XXXXXXXX",
-  "reference_number": "621225",
-  "weight": "0.50",
-  "pieces": "1",
-  "package_code": "101",
-  "service_code": "CN",
-  "currency_code": "AED",
-  "cod_amount": "0",
-  "item_description": "[SKU] Product name · Qty 1 · Sell AED 99.00",
-  "special_instruction": "SKU: SKU",
-  "customs_declared_currency_code": "AED",
-  "customs_declared_value": 0
-}
-```
-
-Rules:
-
-- `reference_number` is the store order number. After a cancel it becomes `{orderNo}-ND{n}`.
-- `pieces` is always `1` (one AWB per store order).
-- COD sends `cod_amount` = order total; prepaid sends `"0"`.
-- SKU is printed on the AWB through `item_description` and `special_instruction`.
-- Cities are normalized to Next Drop names: Dubai, Abu Dhabi, Sharjah, Ajman, Al Ain, Fujairah, Ras Al Khaimah, Umm Al Quwain, Hatta, Western Region.
-
-### 4.3 Hamody routes
-
-| Method | Route | Purpose |
-|--------|--------|---------|
-| `GET` | `/api/store/nextdrop/status` | Config health |
-| `POST` | `/api/store/nextdrop/ship` | Book Next Drop for `{ orderId }` |
-| `POST` | `/api/store/nextdrop/label` | Single label `{ orderId }` / `{ awbNumber }`, or bulk `{ orderIds }` |
-| `GET` | `/api/webhooks/nextdrop` | Health check |
-| `POST` | `/api/webhooks/nextdrop` | Status events (array or single object) |
-
-Seller UI: `/store/orders` — **Ship Next Drop**, download Next Drop labels. Filter chips: **Waslah** / **Next Drop**.
-
-### 4.4 Code map
-
-```text
-lib/nextdrop.js
-lib/nextdropOrderMapper.js
-lib/nextdropShipmentService.js
-lib/nextdropStatusMap.js
-```
-
-### 4.5 Order fields (`order.nextdrop`)
-
-| Field | Meaning |
-|-------|---------|
-| `awbNumber` | Next Drop AWB (`ND…`) |
-| `reference` | Store order number sent to Next Drop |
-| `processed` / `processedAt` | Booked |
-| `currentStatus` / `statusDetails` / `lastLocation` | Latest courier status |
-| `events[]` | Webhook history |
-| `cancelledAt` / `cancelCount` | Used to mint a new reference on reship |
-
-An order is treated as Next Drop when it has `nextdrop.awbNumber`, `nextdrop.processed`, courier `nextdrop`, or tracking `ND…`.
-
-### 4.6 Next Drop webhook
-
-Configure Next Drop to POST:
+Webhook URL to give Next Drop:
 
 ```text
 https://www.hamody.com/api/webhooks/nextdrop
 ```
 
-Health check: `GET /api/webhooks/nextdrop`.
+Health check: `GET /api/webhooks/nextdrop`.  
+If `NEXTDROP_WEBHOOK_SECRET` is set, Next Drop must send the same value in `API-KEY` or `x-nextdrop-secret`.
 
-If `NEXTDROP_WEBHOOK_SECRET` is set, the request must send the same value in `API-KEY` or `x-nextdrop-secret`.
+Seller check: `GET /api/store/nextdrop/status`.
 
-Status mapping lives in `lib/nextdropStatusMap.js`. Rank is used so a webhook cannot move an order backwards (for example `DELIVERED` → out for delivery). `undelivered` is **not** treated as delivered.
-
-There is no Next Drop status cron. Live updates come from the webhook.
+Restart the server after env changes.
 
 ---
 
-## 5. Store Orders behaviour
+## 3. Waslah process, start to finish
+
+Waslah official flow:
+
+1. Create the shipment.
+2. Add it to the pickup cart.
+3. Confirm pickup checkout.
+4. Print the receipt / label.
+5. Track with order history.
+6. Cancel when needed.
+
+Hamody dashboard ship **creates** the shipment first. Pickup is a separate step unless staff ask to include it. Default ship uses `skipPickup: true`.
+
+### Step 1. Order is ready
+
+The order needs a full delivery address and customer phone. COD and prepaid both ship. COD sends the order total as the collect amount. Prepaid sends collect amount `0`.
+
+Customer pickup orders are not sent to Waslah.
+
+### Step 2. Staff ship, or auto-ship runs
+
+**Manual**
+
+Open `/store/orders`. Open the order or select orders. Choose **Waslah**.
+
+- One order: `POST /api/store/waslah/ship` with `{ "orderId" }`
+- Up to 25 orders: `{ "orderIds": [ ... ] }`
+
+Hamody then:
+
+1. Builds the Waslah payload from the order and warehouse sender.
+2. Calls Waslah `POST /orders`.
+3. Saves Waslah order id, reference, and tracking numbers on the Hamody order.
+4. Sets `courier` to EMX when the EMX number is known.
+
+If Waslah already has that reference, staff can link the existing Waslah order instead of creating a second booking.
+
+**Auto-ship**
+
+Auto-ship runs only when `WASLAH_AUTO_SHIP_ENABLED` is on. Only **new** orders created while it is on are enrolled. Old orders are not swept.
+
+A new order is ready when:
+
+- It is enrolled
+- Stock is reserved
+- Status is `ORDER_PLACED` or `PROCESSING`
+- The address is complete
+- There is no AWB yet
+- COD is ready at create; prepaid is ready after payment is verified
+
+Then Inngest / cron calls the same Waslah ship path. Cron: `/api/cron/waslah-auto-ship` every 5 minutes.
+
+### Step 3. Pickup
+
+After the AWB exists, staff request pickup:
+
+`POST /api/store/waslah/pickup`
+
+Waslah calls:
+
+- `POST /cart`
+- `POST /cart/pickup-checkout` with `payment_method: credit_limit`
+
+Staff pick date, time window, and vehicle. Defaults come from Waslah pickup settings.
+
+Today’s pickup list: `/store/todays-pickup`.  
+If pickup was requested and the parcel is still not picked up after 24 hours, the overdue pickup alert can email staff.
+
+### Step 4. Print the EMX label
+
+Warehouse prints the **EMX** label, not the Waslah receipt page.
+
+- One or more orders: `GET` or `POST /api/store/waslah/carrier-label`
+- Bulk print: `POST /api/store/waslah/print-receipts`
+
+Hamody asks Waslah `POST /orders/print-receipt`, then keeps the EMX pages. After a label download, a packed order can move to **Waiting for pickup**.
+
+Two numbers can appear:
+
+| Number | Looks like | Use |
+|---|---|---|
+| EMX AWB | `1000…` | Customer tracking, warehouse scan, printed label |
+| Waslah platform number | `62…` | Internal Waslah id. Not the warehouse barcode |
+
+Warehouse scanner detail: [WAREHOUSE_BARCODE_SCANNER.md](./WAREHOUSE_BARCODE_SCANNER.md).
+
+### Step 5. Tracking and order status
+
+Status reaches Hamody in three ways:
+
+1. Waslah webhook `POST /api/webhooks/waslah`
+2. Staff refresh `POST /api/store/waslah/sync-status`
+3. Cron `/api/cron/waslah-sync-status` every 5 minutes, which calls Waslah `POST /orders/history`
+
+Customer page `/track-order` can look up phone, email, AWB, or order number. Live Waslah/EMX events are loaded when tracking is opened.
+
+Typical mapping:
+
+| Waslah / EMX | Hamody order status |
+|---|---|
+| New shipment / label generated | `PROCESSING` |
+| Pickup requested | `PICKUP_REQUESTED` |
+| Picked up | `PICKED_UP` |
+| In transit / hub | `SHIPPED` |
+| Out for delivery | `OUT_FOR_DELIVERY` |
+| Delivered | `DELIVERED` |
+| Return to shipper | `RTO` |
+| Customer return | `RETURN` |
+
+A courier **Cancelled** event does **not** cancel the Hamody order. The AWB is cancelled. Staff still handle refund or reship on the order.
+
+Status does not move backward from Delivered, except Delivered can move to Return.
+
+### Step 6. Cancel and reship
+
+`POST /api/store/waslah/cancel`
+
+Waslah `POST /orders/cancel` is called. The Hamody order stays. Staff can ship again. A reship uses a new reference so Waslah does not reject a duplicate.
+
+### Step 7. Return pickup
+
+When a return is approved, Hamody can book a Waslah reverse pickup on the **original** order. That booking is stored on `waslahReturn`. The outbound Waslah booking is left as it was.
+
+On a reverse pickup, the customer is the sender and the warehouse is the receiver.
+
+---
+
+## 4. Next Drop process, start to finish
+
+Next Drop live path in Hamody:
+
+1. Create booking with `POST /Order/customer_order`
+2. Print label with `POST /Order/generate_label`
+3. Receive status on `POST /api/webhooks/nextdrop`
+
+There is no Next Drop auto-ship, no Next Drop pickup API, and no Next Drop status-pull cron.
+
+### Step 1. Order is ready
+
+The order needs a delivery address and customer phone. Status must not be cancelled, refunded, trash, or deleted. The order must not already have a Waslah order id or an EMX AWB.
+
+### Step 2. Staff ship
+
+Open `/store/orders`. Choose **Next Drop**.
+
+`POST /api/store/nextdrop/ship` with `{ "orderId" }`
+
+Hamody sends Next Drop:
+
+- Customer branch
+- Customer name, address, city, area, phone
+- Store order number as `reference_number`
+- Weight, **1 piece** (one AWB per order)
+- Package code and service code
+- COD amount = order total, or `0` when prepaid
+- Item description with SKU, name, qty
+- Special instruction with SKU and order notes
+
+Next Drop returns the AWB. Hamody saves:
+
+- `courier`: `NextDrop`
+- `trackingId`: Next Drop AWB
+- `nextdrop.awbNumber`, `nextdrop.reference`, events, status
+- Order status `SHIPPED` if it was `ORDER_PLACED` or `PROCESSING`
+
+Bulk ship sends selected orders one by one, up to 500.
+
+### Step 3. Print the Next Drop label
+
+`POST /api/store/nextdrop/label`
+
+- One order: `{ "orderId" }` or `{ "awbNumber" }`
+- Bulk: `{ "orderIds": [ ... ] }`, up to 40, merged into one PDF
+
+Orders with a Next Drop AWB show in the Next Drop label-ready list.
+
+### Step 4. Manifest
+
+Staff can export a Next Drop manifest Excel for orders sent today, the last 4 hours, or the current selection. File name: `nextdrop-manifest-…xlsx`. Conditions: [ORDER_PAGE_MANIFEST.md](./ORDER_PAGE_MANIFEST.md).
+
+### Step 5. Tracking and order status
+
+Next Drop pushes status events to:
+
+```text
+POST https://www.hamody.com/api/webhooks/nextdrop
+```
+
+The body is one event or an array of events. Hamody matches `awb_number`, booking number, or `reference_number`, stores the event, and may update order status.
+
+There is no Next Drop history pull. Refresh on the track page re-reads what the webhook already saved.
+
+Typical mapping:
+
+| Next Drop text | Hamody order status |
+|---|---|
+| Pickup requested / awaiting pickup | `PICKUP_REQUESTED` |
+| Picked up / in transit / hub / AWB created | `SHIPPED` |
+| Out for delivery / with driver | `OUT_FOR_DELIVERY` |
+| Delivered | `DELIVERED` |
+| Undelivered / refused / no response | `UNDELIVERED` |
+| Return to shipper / RTO | `RTO` |
+| True cancel | `CANCELLED` |
+
+Customer `/track-order` finds the Next Drop AWB and shows the saved event list.
+
+### Step 6. Reship
+
+Next Drop has no cancel call in this integration. **Reship Next Drop** creates a **new** AWB. The old AWB stays on Next Drop. The new reference is `{orderNo}-ND{n}`. The new label includes SKU.
+
+Staff should tell Next Drop if the old AWB must be stopped on their side.
+
+---
+
+## 5. How staff choose and work an order
 
 On `/store/orders`:
 
-1. Open **Order filters**.
-2. Use **Courier → Waslah** or **Courier → Next Drop**.
-3. Ship selected orders with **Ship with EMX** (Waslah) or **Ship Next Drop**.
-4. Print labels after the AWB exists.
+1. Confirm the address and phone.
+2. Pack if the warehouse process requires pack first.
+3. Choose Waslah or Next Drop.
+4. Wait for the AWB.
+5. Print the matching label: EMX label for Waslah, Next Drop label for Next Drop.
+6. For Waslah, request pickup.
+7. Hand the parcel to the courier.
+8. Watch status on the order. Customer tracking uses the same AWB.
 
-Waslah label-ready: `waslah.orderId` exists and the label has not been printed.  
-Next Drop label-ready: `nextdrop.awbNumber` exists.
+Do not print an EMX label for a Next Drop order, or a Next Drop label for an EMX order.
 
-Do not ship the same order on both couriers. Cancel the active shipment first.
+Processed orders show the Waslah or Next Drop logo in the Tracking column. Order filters include **Courier → Waslah** and **Courier → Next Drop**.
 
----
-
-## 6. Local setup checklist
-
-1. Copy the `.env` block in §1.3 into the server `.env`, then fill in the live token and API key from the courier dashboards.
-2. Restart Next.js (`npm run dev` on port 3000 for this repo).
-3. Sign in at `/store/login` as a seller.
-4. Open `/store/orders`.
-5. Confirm `GET /api/store/waslah/status` returns `configured: true`.
-6. Confirm `GET /api/store/nextdrop/status` returns `configured: true`.
-7. Optional: set `WASLAH_WEBHOOK_SECRET` and `NEXTDROP_WEBHOOK_SECRET`, then point the courier dashboards at the production webhook URLs.
-
-If ship fails with “not configured”, the matching API key/token is missing or the server was not restarted.
+App orders still ship the same way. The courier process does not change because the order came from Android or iOS.
 
 ---
 
-## 7. Troubleshooting
+## 6. APIs Hamody uses
 
-| Symptom | What to check |
-|---------|----------------|
-| Waslah `401 Invalid / Expired token` | New JWT from ship.waslah.ae; no `Bearer ` prefix in `.env`; restart |
-| Waslah create fails: sender / service | `WASLAH_SENDER_ID`, `WASLAH_SERVICE_ID`; use `/api/store/waslah/senders` and `/services` |
-| Duplicate Waslah reference | Link the existing Waslah Order ID, or cancel the old AWB in ship.waslah.ae |
-| Next Drop “not configured” | `NEXTDROP_API_KEY` in server `.env` |
-| Next Drop HTML / database error | Upstream 5xx. Hamody does **not** mark the order shipped |
-| Next Drop `thirdparty_order` incomplete | Use `customer_order` (current default) |
-| Next Drop webhook ignored | URL, JSON body, and optional `NEXTDROP_WEBHOOK_SECRET` |
-| Waslah webhook 503 in production | Set `WASLAH_WEBHOOK_SECRET` |
-| Tracking shows Waslah `62…` instead of EMX `1000…` | Warehouse scan must use `waslah.emxTrackingNumber` |
+### 6.1 Waslah company APIs
+
+Auth: `Authorization: Bearer {WASLAH_API_TOKEN}`
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/orders` | Create shipment |
+| `POST` | `/cart` | Add to pickup cart |
+| `POST` | `/cart/pickup-checkout` | Confirm pickup |
+| `POST` | `/orders/print-receipt` | Label / receipt PDF |
+| `POST` | `/orders/history` | Tracking events |
+| `POST` | `/orders/cancel` | Cancel shipment |
+| `GET` | `/orders/{id}` | Fetch Waslah order / recover AWB |
+
+### 6.2 Next Drop company APIs
+
+Auth: header `APIKEY: {NEXTDROP_API_KEY}`
+
+| Method | Path | Purpose | Used live? |
+|---|---|---|---|
+| `POST` | `/Order/customer_order` | Create booking, Next Drop assigns AWB | Yes |
+| `POST` | `/Order/generate_label` | Label PDF | Yes |
+| `POST` | `/Order/thirdparty_order` | Booking with shipper fields | Not used on the live path |
+| `POST` | `/Order/agent_order` | Merchant AWB | Not used on the live path |
+| `POST` | `/Order/generate_awb` | AWB PDF | Not used on the live path |
+
+### 6.3 Hamody seller APIs
+
+Seller calls need the seller Firebase token.
+
+**Waslah**
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/api/store/waslah/status` | Config check |
+| `GET` | `/api/store/waslah/senders` | Sender addresses |
+| `GET` | `/api/store/waslah/services` | Services |
+| `POST` | `/api/store/waslah/ship` | Create / link shipment |
+| `POST` | `/api/store/waslah/pickup` | Request pickup |
+| `POST` | `/api/store/waslah/cancel` | Cancel AWB |
+| `POST` | `/api/store/waslah/sync-status` | Pull live status |
+| `GET`/`POST` | `/api/store/waslah/carrier-label` | EMX label PDF |
+| `POST` | `/api/store/waslah/print-receipts` | Bulk EMX labels |
+| `POST` | `/api/store/waslah/mark-label-printed` | Label download record |
+
+**Next Drop**
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/api/store/nextdrop/status` | Config check |
+| `POST` | `/api/store/nextdrop/ship` | Create Next Drop AWB |
+| `POST` | `/api/store/nextdrop/label` | Next Drop label PDF |
+
+**Shared**
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/api/track-order` | Customer tracking |
+| `POST` | `/api/webhooks/waslah` | Waslah status |
+| `POST` | `/api/webhooks/nextdrop` | Next Drop status |
+| `GET` | `/api/cron/waslah-auto-ship` | Waslah auto-ship recovery |
+| `GET` | `/api/cron/waslah-sync-status` | Waslah status poll |
+
+Cron calls need the cron secret. They are not for the app or the public website.
 
 ---
 
-## 8. What not to put in client apps
+## 7. What is stored on the order
 
-Do not ship these values in the storefront, Flutter app, or warehouse APK:
+**Waslah outbound:** `waslah.orderId`, `waslah.reference`, `waslah.trackingNumber`, `waslah.emxTrackingNumber`, `waslah.waslahTrackingNumber`, `waslah.labelUrl`, pickup fields, status, events, cancel fields, auto-ship fields.
 
-- `WASLAH_API_TOKEN`
-- `NEXTDROP_API_KEY`
-- `WASLAH_WEBHOOK_SECRET`
-- `NEXTDROP_WEBHOOK_SECRET`
+**Waslah return:** `waslahReturn.trackingNumber`, `waslahReturn.orderId`, `waslahReturn.reference`, label and pickup fields.
 
-Clients call Hamody seller APIs with a Firebase ID token. The server adds the courier credentials.
+**Next Drop:** `nextdrop.awbNumber`, `nextdrop.reference`, `nextdrop.currentStatus`, `nextdrop.statusDetails`, `nextdrop.lastLocation`, `nextdrop.events`, `nextdrop.processed`.
+
+**Shared:** `courier`, `trackingId`, `trackingUrl`, `status`.
+
+---
+
+## 8. Customer tracking
+
+Page: `/track-order`  
+API: `GET /api/track-order?phone=&email=&awb=&orderId=`
+
+- Waslah / EMX: customer sees the EMX AWB when it is known. Live history can be pulled from Waslah.
+- Next Drop: customer sees the Next Drop AWB and the events saved from the webhook.
+
+---
+
+## 9. Company checklist
+
+**Waslah**
+
+- Token, sender id, and EMX service id are on the server.
+- Webhook URL and secret are set in Waslah.
+- Staff ship, then print the EMX `1000…` label, then request pickup.
+- Auto-ship stays off unless the company turns it on.
+- Cancel AWB on Waslah when a booking must stop. Then reship if needed.
+- Returns use Waslah reverse pickup on the original order.
+
+**Next Drop**
+
+- API key and customer branch are on the server.
+- Webhook URL is set in Next Drop. Secret is set if the company uses one.
+- Staff ship from Orders, then print the Next Drop label.
+- Status depends on the webhook. If status is stale, check that Next Drop is posting to `/api/webhooks/nextdrop`.
+- Reship creates a new AWB. The old AWB is not cancelled by Hamody.
+
+**Both**
+
+- One order uses one courier booking at a time.
+- Warehouse scans the label that belongs to that courier.
+- Secrets stay on the server.
+
+---
+
+## 10. Related documents
+
+| Document | Use it for |
+|---|---|
+| [ORDER_PAGE_MANIFEST.md](./ORDER_PAGE_MANIFEST.md) | Orders page Excel manifests and export conditions |
+| [ORDER_TRACKING_SHIPPING.md](./ORDER_TRACKING_SHIPPING.md) | All couriers, including EMX direct, C3Xpress, Delhivery |
+| [WAREHOUSE_BARCODE_SCANNER.md](./WAREHOUSE_BARCODE_SCANNER.md) | EMX `1000…` warehouse scan |
+| [STORE_DASHBOARD_USER_GUIDE.md](./STORE_DASHBOARD_USER_GUIDE.md) | Orders page and seller tools |
+| [ORDER_DETAILS.md](./ORDER_DETAILS.md) | Order fields and statuses |

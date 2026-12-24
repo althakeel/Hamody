@@ -31,7 +31,7 @@ export const assets = {
 export const ourSpecsData = [
     { title: "Fast UAE Delivery", description: "Estimated delivery timelines shown at checkout — times vary by location and courier.", icon: SendIcon, accent: '#05DF72' },
     { title: "Eligible returns", description: "7-day returns on eligible unused items. Free return shipping for wrong, damaged, defective or not-as-described items. Terms apply.", icon: ClockFadingIcon, accent: '#FF8904' },
-    { title: "Customer Support", description: "Sunday – Thursday, 9:00 AM – 6:00 PM (UAE time). Email, phone, or the contact form — no account required for a complaint or return request.", icon: HeadsetIcon, accent: '#A684FF' }
+    { title: "Customer Support", description: "Monday – Friday, 9:00 AM – 6:30 PM (UAE time). Email, phone, or the contact form — no account required for a complaint or return request.", icon: HeadsetIcon, accent: '#A684FF' }
 ]
 
 

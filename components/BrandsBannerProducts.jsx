@@ -299,7 +299,7 @@ export default function BrandsBannerProducts({
               key={product._id || product.id || index}
               product={product}
               className={cardClassName}
-              priorityImages={index < columnCount}
+              priorityImages
             />
           ))}
         </div>

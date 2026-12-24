@@ -35,6 +35,7 @@ import { resolveCartLinePricing } from "@/lib/bulkBundleCart";
 import { sumCartPriceBreakdown } from "@/lib/cartPriceDisplay";
 import { getCartProductIdsNeedingVariants, mergeFetchedProducts } from '@/lib/cartProductFetch';
 import { getOrCreateAnonymousId, getOrCreateSessionId } from '@/lib/trackingClient';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,7 @@ function CartContent() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const restoreToken = searchParams.get('restore');
+    const { t, isArabic } = useStorefrontI18n();
     const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || "AED";
     const { user, getToken } = useAuth();
     const isSignedIn = !!user;
@@ -542,7 +544,7 @@ function CartContent() {
     }
 
     return (
-        <div className="min-h-[40dvh] bg-[#FBF7F0] pb-28 lg:pb-0">
+        <div className="min-h-[40dvh] flex-1 bg-[#FBF7F0] pb-28 lg:pb-0">
             <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
                 {restoreError && (
                     <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
@@ -553,9 +555,9 @@ function CartContent() {
                     <CartPageSkeleton />
                 ) : cartArray.length > 0 ? (
                     <>
-                        <HeritageCartBanner title="Your Cart" />
+                        <HeritageCartBanner title={t('cart.yourCart')} dir={isArabic ? 'rtl' : 'ltr'} />
 
-                        <div className="flex gap-6 max-lg:flex-col" dir="ltr">
+                        <div className="flex gap-6 max-lg:flex-col" dir={isArabic ? 'rtl' : 'ltr'}>
                             <div className="flex-1 space-y-4">
                                 {inStockCartArray.map((item, index) => (
                                     <CartLineItem
@@ -572,9 +574,9 @@ function CartContent() {
                                 {outOfStockCartArray.length > 0 && (
                                     <>
                                         <div className="border-t border-slate-200 pt-6 mt-2">
-                                            <h2 className="text-lg font-bold text-red-600 md:text-xl">Unavailable items</h2>
+                                            <h2 className="text-lg font-bold text-red-600 md:text-xl">{t('cart.unavailableItems')}</h2>
                                             <p className="mt-1 text-xs text-slate-500">
-                                                Kept in your cart but excluded from checkout until back in stock.
+                                                {t('cart.unavailableHint')}
                                             </p>
                                         </div>
                                         {outOfStockCartArray.map((item, index) => (
@@ -603,7 +605,7 @@ function CartContent() {
                                         discount={priceBreakdown.discount}
                                         showShipping={false}
                                         checkoutDisabled={checkoutDisabled}
-                                        checkoutNote={outOfStockCartArray.length > 0 ? `${outOfStockCartArray.length} out-of-stock item(s) are excluded from checkout.` : ''}
+                                        checkoutNote={outOfStockCartArray.length > 0 ? t('cart.outOfStockExcluded', { count: outOfStockCartArray.length }) : ''}
                                         hideMobileActions
                                     />
                                 </div>
@@ -619,16 +621,16 @@ function CartContent() {
                     </>
                 ) : (
                     <>
-                    <HeritageCartBanner title="Your Cart" />
+                    <HeritageCartBanner title={t('cart.yourCart')} dir={isArabic ? 'rtl' : 'ltr'} />
                     <div className="flex flex-col items-center justify-center py-12">
                         <div className="max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
                             <div className="w-14 h-14 rounded-full bg-orange-50 text-orange-500 flex items-center justify-center mx-auto mb-4">
                                 <PackageIcon className="w-8 h-8" />
                             </div>
-                            <h2 className="text-2xl font-bold text-gray-900 mb-2">Your cart is empty</h2>
-                            <p className="text-gray-500 mb-6">Add some products to get started</p>
+                            <h2 className="text-2xl font-bold text-gray-900 mb-2">{t('cart.emptyTitle')}</h2>
+                            <p className="text-gray-500 mb-6">{t('cart.emptyText')}</p>
                             <Link href="/" className="inline-block rounded-xl bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-6 py-3 font-semibold text-white transition hover:brightness-105">
-                                Continue Shopping
+                                {t('cart.continueShopping')}
                             </Link>
                         </div>
                     </div>
@@ -647,9 +649,9 @@ function CartContent() {
                     <div className="mt-16 mb-12">
                         <div className="flex items-center gap-3 mb-6">
                             <PackageIcon className="text-slate-700" size={28} />
-                            <h2 className="text-2xl sm:text-3xl font-bold text-slate-800">Recently Ordered</h2>
+                            <h2 className="text-2xl sm:text-3xl font-bold text-slate-800">{t('cart.recentlyOrdered')}</h2>
                         </div>
-                        <p className="text-slate-500 mb-6">Products from your recent orders</p>
+                        <p className="text-slate-500 mb-6">{t('cart.recentlyOrderedHint')}</p>
                         <div className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6">
                             {recentOrders.map((product) => (
                                 <ProductCard key={product._id} product={product} />

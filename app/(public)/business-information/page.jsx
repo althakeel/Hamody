@@ -15,8 +15,8 @@ import {
   HAMODY_TRADE_LICENSE_NO,
   HAMODY_COMMERCIAL_REGISTER_NO,
   HAMODY_DCCI_MEMBERSHIP_NO,
-  HAMODY_BUSINESS_HOURS_EN,
-  HAMODY_BUSINESS_HOURS_AR,
+  HAMODY_SUPPORT_HOURS_EN,
+  HAMODY_SUPPORT_HOURS_AR,
   getRegisteredOfficeSingleLine,
   getFulfilmentAddressSingleLine,
 } from '@/lib/businessIdentity';
@@ -50,7 +50,7 @@ const PAGE_COPY = {
       { label: 'Fulfilment and returns', value: fulfilmentLine },
       { label: 'Customer Support Phone', value: phoneDisplay },
       { label: 'Customer Support Email', value: HAMODY_SUPPORT_EMAIL },
-      { label: 'Business Hours', value: HAMODY_BUSINESS_HOURS_EN },
+      { label: 'Business Hours', value: HAMODY_SUPPORT_HOURS_EN },
     ],
     modelTitle: 'Business model',
     modelText:
@@ -93,7 +93,7 @@ const PAGE_COPY = {
       { label: 'التجهيز والإرجاع', value: fulfilmentLine },
       { label: 'هاتف دعم العملاء', value: phoneDisplay },
       { label: 'البريد الإلكتروني', value: HAMODY_SUPPORT_EMAIL },
-      { label: 'ساعات العمل', value: HAMODY_BUSINESS_HOURS_AR },
+      { label: 'ساعات العمل', value: HAMODY_SUPPORT_HOURS_AR },
     ],
     modelTitle: 'نموذج العمل',
     modelText:
@@ -117,6 +117,10 @@ const PAGE_COPY = {
 export default function BusinessInformationPage() {
   const { isArabic } = useStorefrontI18n();
   const copy = isArabic ? PAGE_COPY.ar : PAGE_COPY.en;
+  const officeLine = isArabic ? 'دبي، الإمارات العربية المتحدة' : registeredOfficeLine;
+  const warehouseLine = isArabic
+    ? 'المستودع رقم 1، شارع 18 مليحة، المنطقة الصناعية، الشارقة، الإمارات العربية المتحدة'
+    : fulfilmentLine;
 
   return (
     <PolicyPageLayout dir={isArabic ? 'rtl' : undefined}>
@@ -132,7 +136,13 @@ export default function BusinessInformationPage() {
         <section>
           <h2 className="font-semibold text-gray-900 mb-3">{copy.licenseTitle}</h2>
           <dl className="divide-y divide-gray-100 rounded-lg border border-gray-100 overflow-hidden">
-            {copy.fields.map((field) => (
+            {copy.fields.map((field) => {
+              const value = isArabic && (field.label === 'المكتب المسجّل' || field.label === 'Registered office')
+                ? officeLine
+                : isArabic && (field.label === 'التجهيز والإرجاع' || field.label === 'Fulfilment and returns')
+                  ? warehouseLine
+                  : field.value;
+              return (
               <div
                 key={field.label}
                 className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,220px)_1fr] sm:gap-4 bg-white even:bg-slate-50/70"
@@ -140,12 +150,13 @@ export default function BusinessInformationPage() {
                 <dt className="text-sm font-medium text-gray-500">{field.label}</dt>
                 <dd
                   className="text-sm font-semibold text-gray-900"
-                  dir={/[\u0600-\u06FF]/.test(field.value) ? 'rtl' : undefined}
+                  dir={/[\u0600-\u06FF]/.test(value) ? 'rtl' : undefined}
                 >
-                  {field.value}
+                  {value}
                 </dd>
               </div>
-            ))}
+              );
+            })}
           </dl>
         </section>
 
@@ -174,7 +185,7 @@ export default function BusinessInformationPage() {
           <ul className="space-y-1 text-gray-700">
             <li>
               <strong>{isArabic ? 'الهاتف:' : 'Phone:'}</strong>{' '}
-              <a href={HAMODY_CUSTOMER_SUPPORT_TEL} className="text-[#E52721] font-medium hover:underline">
+              <a href={HAMODY_CUSTOMER_SUPPORT_TEL} dir="ltr" className="text-[#E52721] font-medium hover:underline">
                 {phoneDisplay}
               </a>
             </li>
@@ -185,10 +196,10 @@ export default function BusinessInformationPage() {
               </a>
             </li>
             <li>
-              <strong>{isArabic ? 'المكتب المسجّل:' : 'Registered office:'}</strong> {registeredOfficeLine}
+              <strong>{isArabic ? 'المكتب المسجّل:' : 'Registered office:'}</strong> {officeLine}
             </li>
             <li>
-              <strong>{isArabic ? 'التجهيز والإرجاع:' : 'Fulfilment and returns:'}</strong> {fulfilmentLine}
+              <strong>{isArabic ? 'التجهيز والإرجاع:' : 'Fulfilment and returns:'}</strong> {warehouseLine}
             </li>
           </ul>
         </section>

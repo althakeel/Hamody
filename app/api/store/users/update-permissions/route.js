@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import connectDB from '@/lib/mongodb';
 import StoreUser from '@/models/StoreUser';
 import { resolveDashboardAccess } from '@/lib/storeAccessControl';
+import { normalizeStaffPermissions } from '@/lib/storeViewOnly';
 import { getAuth } from '@/lib/firebase-admin';
 
 export async function POST(request) {
@@ -31,7 +32,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Member id is required' }, { status: 400 });
     }
 
-    const nextPermissions = permissions && typeof permissions === 'object' ? permissions : {};
+    const nextPermissions = normalizeStaffPermissions(permissions && typeof permissions === 'object' ? permissions : {});
 
     const updated = await StoreUser.findOneAndUpdate(
       { _id: memberId, storeId: String(storeId) },

@@ -16,7 +16,7 @@ import {
   readPersistedStorefrontLanguage,
   STOREFRONT_LANGUAGE_EVENT,
 } from '@/lib/storefrontLanguage';
-import { translateStaticText } from '@/lib/useStorefrontI18n';
+import { translateStaticText, useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { normalizeStorefrontCategoryHref, toBrandCategoryHref } from '@/lib/categorySlug';
 import { getNavbarBottomBorderStyle } from '@/lib/navbarLayoutSettings';
 import { subscribeStorefrontMenuUpdated } from '@/lib/storefrontMenuSync';
@@ -362,7 +362,8 @@ export default function NavbarMenuBar({ barBackgroundColor = '' } = {}) {
   const [categoriesDropdownOpen, setCategoriesDropdownOpen] = useState(false);
   const [loadedOnce, setLoadedOnce] = useState(false);
   const [menuStyle, setMenuStyle] = useState(defaultMenuStyle);
-  const [storefrontLanguage, setStorefrontLanguage] = useState('en');
+  const { language: initialStorefrontLanguage } = useStorefrontI18n();
+  const [storefrontLanguage, setStorefrontLanguage] = useState(initialStorefrontLanguage);
   const [navbarMaxWidth, setNavbarMaxWidth] = useState(1400);
 
   const megaTimer = useRef(null);

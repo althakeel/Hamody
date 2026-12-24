@@ -21,6 +21,8 @@ import {
 } from "@/lib/storeDashboardPermissions";
 import { readSellerCache, writeSellerCache } from "@/lib/storeDashboardCache";
 import StoreActivityLogger from "@/components/store/StoreActivityLogger";
+import StoreViewOnlyGuard from "@/components/store/StoreViewOnlyGuard";
+import { canEditStorePath } from "@/lib/storeViewOnly";
 
 const ACCESS_REFRESH_MS = 5 * 60 * 1000;
 
@@ -42,6 +44,7 @@ const StoreLayout = ({ children }) => {
         canManageTeamAccess: false,
         canViewActivityHistory: false,
         isSuperAdmin: false,
+        viewOnly: false,
     });
     const sellerCacheHydratedRef = useRef(false);
     const lastAccessFetchRef = useRef(0);
@@ -86,6 +89,7 @@ const StoreLayout = ({ children }) => {
                 canManageTeamAccess: Boolean(data.canManageTeamAccess),
                 canViewActivityHistory: Boolean(data.canViewActivityHistory),
                 isSuperAdmin: Boolean(data.isSuperAdmin),
+                viewOnly: Boolean(data.viewOnly),
             };
             setDashboardAccess(nextAccess);
             writeSellerCache({
@@ -229,7 +233,8 @@ const StoreLayout = ({ children }) => {
             isOwner={dashboardAccess.isOwner}
             permissions={dashboardAccess.permissions}
         >
-        <div className="flex h-full max-h-full min-h-0 flex-col overflow-hidden bg-slate-50">
+        <div data-store-dashboard className="flex h-full max-h-full min-h-0 flex-col overflow-hidden bg-slate-50">
+            <StoreViewOnlyGuard enabled={!dashboardAccess.isOwner && !dashboardAccess.isSuperAdmin && !canEditStorePath(pathname, dashboardAccess.permissions)} />
             <SellerNavbar
                 storeInfo={storeInfo}
                 accountName={accountName}

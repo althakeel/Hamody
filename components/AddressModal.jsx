@@ -8,7 +8,8 @@ import { toast } from "react-hot-toast"
 import { useDispatch } from "react-redux"
 
 import { useAuth } from '@/lib/useAuth';
-import { UAE_EMIRATES, getUaeAreaOptionsForEmirate, isUaeCountry } from '@/lib/uaeEmirateAreas';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { UAE_EMIRATES, getUaeAreaLabel, getUaeAreaOptionsForEmirate, isUaeCountry } from '@/lib/uaeEmirateAreas';
 import SearchableSelect from '@/components/SearchableSelect';
 import PhoneNumberField from '@/components/PhoneNumberField';
 import { UAE_PHONE_CODE_OPTIONS } from '@/assets/countryCodes';
@@ -22,6 +23,16 @@ import {
 } from '@/lib/phoneValidation';
 import { composeAddressStreetLine, splitAddressStreetLine } from '@/lib/addressLine';
 
+const EMIRATE_LABELS_AR = {
+    'Abu Dhabi': 'أبوظبي',
+    Dubai: 'دبي',
+    Sharjah: 'الشارقة',
+    Ajman: 'عجمان',
+    'Umm Al Quwain': 'أم القيوين',
+    'Ras Al Khaimah': 'رأس الخيمة',
+    Fujairah: 'الفجيرة',
+};
+
 const indianStates = [
     "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal", "Delhi", "Jammu and Kashmir", "Ladakh"
 ];
@@ -30,14 +41,21 @@ function formatPhoneLine(addr) {
     const code = String(addr?.phoneCode || '+971').trim();
     const phone = String(addr?.phone || '').trim();
     if (!phone) return '';
-    return `${code} ${phone}`;
+    return `\u2066${code} ${phone}\u2069`;
 }
 
-function formatAddressSummary(addr) {
+function localizeAddressPart(value, language) {
+    const part = String(value || '').trim();
+    if (!part || language !== 'ar') return part;
+    if (/^united arab emirates$/i.test(part)) return 'الإمارات العربية المتحدة';
+    return EMIRATE_LABELS_AR[part] || getUaeAreaLabel(part, 'ar');
+}
+
+function formatAddressSummary(addr, language = 'en') {
     const country = String(addr?.country || '').trim();
     const hideCountry = /united arab emirates/i.test(country);
     const parts = [addr?.street, addr?.city, addr?.district, addr?.state, hideCountry ? '' : country]
-        .map((value) => String(value || '').trim())
+        .map((value) => localizeAddressPart(value, language))
         .filter(Boolean);
     const seen = new Set();
     const line = parts
@@ -60,6 +78,52 @@ function resolveAddressCity(addr) {
 const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddress = null, isEdit = false, onAddressUpdated, onAddressDeleted, addressList = [], onSelectAddress, selectedAddressId, allowGuest = false }) => {
     const { user, getToken } = useAuth()
     const dispatch = useDispatch()
+    const { t, language, isArabic } = useStorefrontI18n()
+    const emirateLabel = (value) => (isArabic ? (EMIRATE_LABELS_AR[value] || value) : value)
+    const localizeValidationMessage = (message) => {
+        const text = String(message || '')
+        if (!isArabic) return text
+        if (text === 'Please select your area to continue' || text === 'Please select your district to continue') {
+            return t('checkout.selectAreaRequired')
+        }
+        const required = text.match(/^Please enter (.+)$/i)
+        if (required) {
+            const field = String(required[1] || '').trim().toLowerCase()
+            const fieldLabels = {
+                'full name': t('address.fullName'),
+                'street address': t('address.street'),
+                'state / emirate': t('address.emirate'),
+                country: t('checkout.country'),
+                'phone number': t('address.phone'),
+            }
+            return t('address.requiredField', { field: fieldLabels[field] || required[1] })
+        }
+        return text
+    }
+    const localizeApiMessage = (message, fallbackKey) => {
+        const text = String(message || '').trim()
+        if (!isArabic) return text || t(fallbackKey)
+        const mapped = {
+            'Missing Authorization': t('address.signInAgain'),
+            'Failed to fetch addresses': t('address.saveFailed'),
+            'Invalid address payload': t('address.saveFailed'),
+            'Failed to save address': t('address.saveFailed'),
+            'Missing address id': t('address.updateFailed'),
+            'Not found': t('address.updateFailed'),
+            'Failed to update address': t('address.updateFailed'),
+            'Missing id': t('address.deleteFailed'),
+            'Failed to delete address': t('address.deleteFailed'),
+            'Address saved': t('address.savedToast'),
+            'Address updated': t('address.updatedToast'),
+            'Address deleted': t('address.deleted'),
+            'Address deleted successfully': t('address.deleted'),
+        }
+        if (mapped[text]) return mapped[text]
+        const localized = localizeValidationMessage(text)
+        if (localized !== text) return localized
+        if (!text || /[A-Za-z]{3,}/.test(text)) return t(fallbackKey)
+        return text
+    }
     
     const [mode, setMode] = useState('select') // 'select' or 'form'
     const [editingAddress, setEditingAddress] = useState(null) // Track which address is being edited
@@ -113,7 +177,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
         const addressId = addr?._id || addr?.id;
         if (!addressId) return;
 
-        const confirmed = window.confirm('Delete this address? This cannot be undone.');
+        const confirmed = window.confirm(t('address.deleteConfirm'));
         if (!confirmed) return;
 
         try {
@@ -124,7 +188,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                     const nextId = addressList.find((item) => item._id !== addressId)?._id || null;
                     setPendingAddressId(nextId);
                 }
-                toast.success('Address deleted');
+                toast.success(t('address.deleted'));
                 onAddressDeleted?.(addressId);
                 return;
             }
@@ -140,10 +204,10 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
             }
 
             dispatch(fetchAddress({ getToken }));
-            toast.success('Address deleted');
+            toast.success(t('address.deleted'));
             onAddressDeleted?.(addressId);
         } catch (error) {
-            toast.error(error?.response?.data?.error || 'Failed to delete address');
+            toast.error(localizeApiMessage(error?.response?.data?.error, 'address.deleteFailed'));
         } finally {
             setDeletingAddressId(null);
         }
@@ -292,11 +356,11 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                 }));
                 setPincodeError('');
             } else {
-                setPincodeError('Pincode not found. Please enter a valid pincode.');
+                setPincodeError(t('address.pincodeNotFound'));
             }
         } catch (error) {
             console.error('Pincode fetch error:', error);
-            setPincodeError('Unable to fetch pincode details. Please enter manually.');
+            setPincodeError(t('address.pincodeFetchFailed'));
         } finally {
             setPincodeLoading(false);
         }
@@ -307,12 +371,12 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
         try {
             const isGuestSave = allowGuest && (!user || !user.uid);
             if (!isGuestSave && (!user || !user.uid)) {
-                toast.error('User not authenticated. Please sign in again.');
+                toast.error(t('address.signInAgain'));
                 return;
             }
 
             if (isGuestSave && !String(address.email || '').trim()) {
-                toast.error('Please enter your email address.');
+                toast.error(t('address.emailRequired'));
                 return;
             }
 
@@ -320,19 +384,19 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
             const cleanedPhone = address.phone.replace(/[^0-9]/g, '');
             
             if (!isValidPhoneNumber(cleanedPhone, address.phoneCode)) {
-                toast.error(getPhoneInputError(cleanedPhone, address.phoneCode) || getPhoneValidationMessage(address.phoneCode));
+                toast.error(getPhoneInputError(cleanedPhone, address.phoneCode, language) || getPhoneValidationMessage(address.phoneCode, language));
                 return;
             }
 
             const normalizedZip = String(address.zip || '').replace(/\s/g, '');
             if (normalizedZip && /^0+$/.test(normalizedZip)) {
-                toast.error('Please enter a valid pincode. All-zero values are not allowed.');
+                toast.error(t('address.pincodeZeros'));
                 return;
             }
 
             if ((address.country || 'United Arab Emirates') === 'India') {
                 if (!/^[1-9][0-9]{5}$/.test(normalizedZip)) {
-                    toast.error('Please enter a valid 6-digit Indian pincode.');
+                    toast.error(t('address.indianPincode'));
                     return;
                 }
             }
@@ -346,9 +410,9 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
             const validationError = validateAddressPayload(addressForValidation);
             if (validationError) {
                 if (validationError.field === 'district') {
-                    setAreaError(validationError.message);
+                    setAreaError(localizeValidationMessage(validationError.message));
                 }
-                toast.error(validationError.message);
+                toast.error(localizeValidationMessage(validationError.message));
                 return;
             }
             
@@ -382,10 +446,10 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                 localAddress.id = localAddress._id;
 
                 if ((isEdit || editingAddress) && addressData.id) {
-                    toast.success('Address updated');
+                    toast.success(t('address.updatedToast'));
                     onAddressUpdated?.(localAddress);
                 } else {
-                    toast.success('Address saved');
+                    toast.success(t('address.savedToast'));
                     onAddressAdded?.(localAddress);
                 }
             } else if (isEdit && addressData.id) {
@@ -393,7 +457,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                 delete addressData.streetName;
                 delete addressData.apartmentOrFloor;
                 const { data } = await axios.put('/api/address', { id: addressData.id, address: addressData }, { headers: { Authorization: `Bearer ${token}` } })
-                toast.success(data.message || 'Address updated')
+                toast.success(isArabic ? t('address.updatedToast') : (data.message || t('address.updatedToast')))
                 if (onAddressUpdated) {
                     onAddressUpdated(data.updated)
                 }
@@ -405,7 +469,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                 dispatch(addAddress(data.newAddress))
                 // Immediately refresh address list in Redux after adding
                 dispatch(fetchAddress({ getToken }))
-                toast.success(data.message)
+                toast.success(isArabic ? t('address.savedToast') : (data.message || t('address.savedToast')))
                 if (onAddressAdded) {
                     onAddressAdded(data.newAddress);
                 }
@@ -435,7 +499,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
             console.log(error)
             const message = error?.response?.data?.error || error?.response?.data?.message || error.message
             if (!/too many requests|rate limit|slow down/i.test(String(message || ''))) {
-                toast.error(message)
+                toast.error(localizeApiMessage(message, 'address.saveFailed'))
             }
         }
     }
@@ -444,7 +508,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
 
     const handleConfirmSelection = () => {
         if (!pendingAddressId) {
-            toast.error('Please choose a delivery address');
+            toast.error(t('address.chooseRequired'));
             return;
         }
         if (onSelectAddress) {
@@ -455,6 +519,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
 
     return (
         <div
+            dir={isArabic ? 'rtl' : 'ltr'}
             className="fixed inset-0 z-50 flex items-end justify-center overflow-hidden bg-slate-950/55 p-0 backdrop-blur-md sm:items-center sm:p-4"
             onClick={() => setShowAddressModal(false)}
             role="presentation"
@@ -471,22 +536,22 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                     <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                             <span className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-600">
-                                Delivery
+                                {t('address.delivery')}
                             </span>
                             <h2 id="address-modal-title" className="mt-1 text-lg font-bold tracking-tight text-slate-900 sm:mt-2 sm:text-2xl">
-                                {mode === 'select' ? 'Choose delivery address' : (isEdit || editingAddress ? 'Update address' : 'Add new address')}
+                                {mode === 'select' ? t('address.chooseTitle') : (isEdit || editingAddress ? t('address.updateTitle') : t('address.addTitle'))}
                             </h2>
                             <p className="mt-0.5 text-xs leading-snug text-slate-500 sm:mt-1 sm:text-sm sm:leading-relaxed">
                                 {mode === 'select'
-                                    ? 'Pick where your order should be delivered.'
-                                    : 'Where should we deliver?'}
+                                    ? t('address.chooseHint')
+                                    : t('address.formHint')}
                             </p>
                         </div>
                         <button
                             type="button"
                             onClick={() => setShowAddressModal(false)}
                             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-800 sm:h-10 sm:w-10"
-                            aria-label="Close"
+                            aria-label={t('address.close')}
                         >
                             <XIcon size={18} />
                         </button>
@@ -499,7 +564,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                         <div className="flex min-h-0 flex-1 flex-col">
                             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-6">
                                 <div className="mb-2 flex items-center justify-between gap-3 sm:mb-4">
-                                    <h3 className="text-sm font-semibold text-slate-800">Saved addresses</h3>
+                                    <h3 className="text-sm font-semibold text-slate-800">{t('address.saved')}</h3>
                                     <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
                                         {addressList.length}
                                     </span>
@@ -508,14 +573,14 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                 {addressList.length === 0 ? (
                                     <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-8 text-center">
                                         <MapPin className="mx-auto h-8 w-8 text-slate-300" />
-                                        <p className="mt-3 text-sm font-medium text-slate-700">No saved addresses yet</p>
-                                        <p className="mt-1 text-sm text-slate-500">Add your first delivery address to continue.</p>
+                                        <p className="mt-3 text-sm font-medium text-slate-700">{t('address.noneTitle')}</p>
+                                        <p className="mt-1 text-sm text-slate-500">{t('address.noneHint')}</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-2">
                                         {addressList.map((addr) => {
                                             const isSelected = pendingAddressId === addr._id;
-                                            const summary = formatAddressSummary(addr);
+                                            const summary = formatAddressSummary(addr, language);
 
                                             return (
                                                 <div
@@ -523,7 +588,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                                     role="button"
                                                     tabIndex={0}
                                                     aria-pressed={isSelected}
-                                                    className={`w-full cursor-pointer rounded-xl border px-3 py-2.5 text-left transition-all ${
+                                                    className={`w-full cursor-pointer rounded-xl border px-3 py-2.5 transition-all ${isArabic ? 'text-right' : 'text-left'} ${
                                                         isSelected
                                                             ? 'border-[#c4b8fd] bg-[#f5f3ff]'
                                                             : 'border-slate-200 bg-white hover:border-slate-300'
@@ -553,7 +618,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                                                 setEditingAddress(addr);
                                                                 setMode('form');
                                                             }}
-                                                            aria-label={`Edit address for ${addr.name}`}
+                                                            aria-label={t('address.editFor', { name: addr.name })}
                                                         >
                                                             <Pencil className="h-3.5 w-3.5" />
                                                         </button>
@@ -565,13 +630,13 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                                                 event.stopPropagation();
                                                                 handleDeleteAddress(addr);
                                                             }}
-                                                            aria-label={deletingAddressId === addr._id ? 'Deleting address' : `Delete address for ${addr.name}`}
+                                                            aria-label={deletingAddressId === addr._id ? t('address.deleting') : t('address.deleteFor', { name: addr.name })}
                                                         >
                                                             <Trash2 className="h-3.5 w-3.5" />
                                                         </button>
                                                     </div>
                                                     {summary ? (
-                                                        <p className="mt-1 line-clamp-2 pl-6 text-xs leading-4 text-slate-600">{summary}</p>
+                                                        <p dir="auto" className={`mt-1 line-clamp-2 text-xs leading-4 text-slate-600 ${isArabic ? 'pr-6 text-right' : 'pl-6'}`}>{summary}</p>
                                                     ) : null}
                                                 </div>
                                             );
@@ -588,7 +653,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                     }}
                                 >
                                     <Plus className="h-4 w-4" />
-                                    Add new address
+                                    {t('address.addNew')}
                                 </button>
                             </div>
 
@@ -599,45 +664,45 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                     disabled={!pendingAddressId}
                                     className="w-full rounded-xl bg-[#C8F404] py-3.5 text-sm font-bold text-[#05090D] transition hover:bg-[#ADD300] disabled:cursor-not-allowed disabled:bg-slate-300"
                                 >
-                                    Deliver to this address
+                                    {t('address.deliverHere')}
                                 </button>
                             </div>
                         </div>
                     ) : (
                         /* Address Form */
-                        <form onSubmit={e => toast.promise(handleSubmit(e), { loading: 'Adding Address...' })} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-6">
+                        <form onSubmit={e => toast.promise(handleSubmit(e), { loading: t('address.saving') })} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-6">
                     <div className="grid gap-3">
                     <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-                        <h3 className="text-sm font-bold text-slate-900">Contact</h3>
+                        <h3 className="text-sm font-bold text-slate-900">{t('address.contact')}</h3>
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-slate-600">Full name</label>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">{t('address.fullName')}</label>
                         <input 
                             name="name" 
                             onChange={handleAddressChange} 
                             value={address.name} 
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#f59e0b] focus:bg-white focus:ring-2 focus:ring-[#fde7c2]" 
                             type="text" 
-                            placeholder="Name" 
+                            placeholder={t('address.namePlaceholder')}
                         />
                     </div>
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-slate-600">Email</label>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">{t('address.email')}</label>
                         <input 
                             name="email" 
                             onChange={handleAddressChange} 
                             value={address.email} 
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#f59e0b] focus:bg-white focus:ring-2 focus:ring-[#fde7c2]" 
                             type="email" 
-                            placeholder="Email" 
+                            placeholder={t('address.email')}
                             required={allowGuest} 
                         />
                     </div>
 
                     <PhoneNumberField
                         id="address-phone"
-                        label="Phone"
+                        label={t('address.phone')}
                         labelClassName="mb-1 block text-xs font-semibold text-slate-600"
                         phone={address.phone}
                         phoneCode={address.phoneCode}
@@ -652,12 +717,12 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                     </div>
 
                     <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
-                        <h3 className="text-sm font-bold text-slate-900">Address</h3>
+                        <h3 className="text-sm font-bold text-slate-900">{t('address.section')}</h3>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                         <div>
                             <label className="mb-1 block text-xs font-semibold text-slate-600">
-                                Building or villa <span className="text-red-600" aria-hidden="true">*</span>
+                                {t('address.building')} <span className="text-red-600" aria-hidden="true">*</span>
                             </label>
                             <input
                                 name="buildingOrVilla"
@@ -665,25 +730,25 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                 value={address.buildingOrVilla}
                                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#f59e0b] focus:bg-white focus:ring-2 focus:ring-[#fde7c2]"
                                 type="text"
-                                placeholder="Building or villa"
+                                placeholder={t('address.building')}
                                 required
                             />
                         </div>
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-slate-600">Apartment or floor (optional)</label>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">{t('address.apartment')}</label>
                         <input
                             name="apartmentOrFloor"
                             onChange={handleAddressChange}
                             value={address.apartmentOrFloor}
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#f59e0b] focus:bg-white focus:ring-2 focus:ring-[#fde7c2]"
                             type="text"
-                            placeholder="Apartment or floor"
+                            placeholder={t('address.apartmentPlaceholder')}
                         />
                     </div>
                     <div>
                         <label className="mb-1 block text-xs font-semibold text-slate-600">
-                            Street name <span className="text-red-600" aria-hidden="true">*</span>
+                            {t('address.street')} <span className="text-red-600" aria-hidden="true">*</span>
                         </label>
                         <input
                             name="streetName"
@@ -691,22 +756,23 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                             value={address.streetName}
                             className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#f59e0b] focus:bg-white focus:ring-2 focus:ring-[#fde7c2]"
                             type="text"
-                            placeholder="Street name"
+                            placeholder={t('address.street')}
                             required
                         />
                     </div>
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-slate-600">{isUaeCountry(address.country) ? 'Emirate' : 'State'}</label>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">{isUaeCountry(address.country) ? t('address.emirate') : t('address.state')}</label>
                         {(address.country === 'India' || isUaeCountry(address.country)) ? (
                             <SearchableSelect
                                 value={address.state}
                                 onChange={(value) => setAddress({ ...address, state: value, district: '' })}
                                 options={isUaeCountry(address.country) ? UAE_EMIRATES : indianStates}
-                                placeholder={isUaeCountry(address.country) ? 'Select emirate' : 'Select state'}
-                                triggerClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-sm text-slate-900 outline-none"
-                                searchPlaceholder={isUaeCountry(address.country) ? 'Search emirate...' : 'Search state...'}
-                                emptyMessage="No matches found"
+                                placeholder={isUaeCountry(address.country) ? t('checkout.selectEmirate') : t('checkout.selectState')}
+                                triggerClassName={`w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none ${isArabic ? 'text-right' : 'text-left'}`}
+                                searchPlaceholder={isUaeCountry(address.country) ? t('address.searchEmirate') : t('address.searchState')}
+                                emptyMessage={t('address.noMatches')}
+                                formatLabel={isUaeCountry(address.country) ? emirateLabel : undefined}
                                 required
                             />
                         ) : (
@@ -716,7 +782,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                 value={address.state}
                                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#f59e0b] focus:bg-white focus:ring-2 focus:ring-[#fde7c2]"
                                 type="text"
-                                placeholder="State or region"
+                                placeholder={t('address.statePlaceholder')}
                                 required
                             />
                         )}
@@ -724,7 +790,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
 
                     {isUaeCountry(address.country) && address.state ? (
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-slate-600">Area</label>
+                            <label className="mb-1 block text-xs font-semibold text-slate-600">{t('address.area')}</label>
                             <SearchableSelect
                                 value={address.district}
                                 onChange={(value) => {
@@ -732,12 +798,13 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                                     setAddress({ ...address, district: value });
                                 }}
                                 options={getUaeAreaOptionsForEmirate(address.state, address.district)}
-                                placeholder="Select area"
-                                triggerClassName="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left text-sm text-slate-900 outline-none"
-                                searchPlaceholder="Search area..."
-                                emptyMessage="No areas found"
+                                placeholder={t('checkout.selectArea')}
+                                triggerClassName={`w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none ${isArabic ? 'text-right' : 'text-left'}`}
+                                searchPlaceholder={t('address.searchArea')}
+                                emptyMessage={t('checkout.noAreasFound')}
                                 allowCustomValue
-                                formatCustomOption={(area) => `Use "${area}"`}
+                                formatLabel={(area) => getUaeAreaLabel(area, language)}
+                                formatCustomOption={(area) => t('checkout.useCustomArea', { area: getUaeAreaLabel(area, language) })}
                                 hasError={Boolean(areaError)}
                                 required
                             />
@@ -747,24 +814,24 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                         </div>
                     ) : !isUaeCountry(address.country) ? (
                         <div>
-                            <label className="mb-1 block text-xs font-semibold text-slate-600">Area</label>
-                            <input 
+                            <label className="mb-1 block text-xs font-semibold text-slate-600">{t('address.area')}</label>
+                            <input
                                 name="district" 
                                 onChange={handleAddressChange} 
                                 value={address.district} 
                                 className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#f59e0b] focus:bg-white focus:ring-2 focus:ring-[#fde7c2]" 
                                 type="text" 
-                                placeholder="Area or district" 
+                                placeholder={t('address.areaPlaceholder')} 
                                 required 
                             />
                         </div>
                     ) : null}
 
                     <div>
-                        <label className="mb-1 block text-xs font-semibold text-slate-600">Country</label>
+                        <label className="mb-1 block text-xs font-semibold text-slate-600">{t('checkout.country')}</label>
                         <input
                             type="text"
-                            value="United Arab Emirates"
+                            value={t('address.uae')}
                             readOnly
                             aria-readonly="true"
                             className="w-full cursor-default rounded-xl border border-slate-200 bg-slate-100 px-3 py-2.5 text-sm text-slate-700 outline-none"
@@ -778,7 +845,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                             type="submit"
                             className="w-full rounded-xl bg-[#E52721] py-3 text-sm font-semibold text-white transition hover:bg-[#C41F1A]"
                         >
-                            {isEdit || editingAddress ? 'Save changes' : 'Save address'}
+                            {isEdit || editingAddress ? t('address.saveChanges') : t('address.save')}
                         </button>
                         <button 
                             type="button"
@@ -792,7 +859,7 @@ const AddressModal = ({ open, setShowAddressModal, onAddressAdded, initialAddres
                             }}
                             className="w-full rounded-xl border border-slate-200 bg-white py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                         >
-                            {mode === 'form' && addressList.length > 0 && !isEdit ? 'Back' : 'Cancel'}
+                            {mode === 'form' && addressList.length > 0 && !isEdit ? t('address.back') : t('address.cancel')}
                         </button>
                     </div>
                     </div>

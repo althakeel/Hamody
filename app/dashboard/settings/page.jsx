@@ -5,8 +5,11 @@ import { useRouter } from 'next/navigation';
 import { getAuth } from 'firebase/auth';
 import toast from 'react-hot-toast';
 import PageTitle from '@/components/PageTitle';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 export default function SettingsPage() {
+  const { isArabic } = useStorefrontI18n();
+  const tx = (en, ar) => (isArabic ? ar : en);
   const [settings, setSettings] = useState({
     emailNotifications: true,
     smsNotifications: false,
@@ -98,7 +101,7 @@ export default function SettingsPage() {
     return (
       <div className="min-h-screen bg-gray-50 py-8 px-4 flex items-center justify-center">
         <div className="text-center">
-          <p className="text-gray-600">Loading settings...</p>
+          <p className="text-gray-600">{tx('Loading settings...', 'جارٍ تحميل الإعدادات...')}</p>
         </div>
       </div>
     );
@@ -106,20 +109,20 @@ export default function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
-      <PageTitle title="Account Settings" />
+      <PageTitle title={tx('Account Settings', 'إعدادات الحساب')} />
       
       <div className="max-w-2xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Account Settings</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-8">{tx('Account Settings', 'إعدادات الحساب')}</h1>
 
         {/* Notification Preferences */}
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Notification Preferences</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-4">{tx('Notification Preferences', 'تفضيلات الإشعارات')}</h2>
           
           <div className="space-y-4">
             <div className="flex items-center justify-between py-3 border-b border-gray-200">
               <div>
-                <p className="font-medium text-gray-900">Email Notifications</p>
-                <p className="text-sm text-gray-600">Receive updates via email</p>
+                <p className="font-medium text-gray-900">{tx('Email Notifications', 'إشعارات البريد')}</p>
+                <p className="text-sm text-gray-600">{tx('Receive updates via email', 'استلم التحديثات عبر البريد')}</p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -139,8 +142,8 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between py-3 border-b border-gray-200">
               <div>
-                <p className="font-medium text-gray-900">SMS Notifications</p>
-                <p className="text-sm text-gray-600">Receive updates via SMS</p>
+                <p className="font-medium text-gray-900">{tx('SMS Notifications', 'إشعارات الرسائل')}</p>
+                <p className="text-sm text-gray-600">{tx('Receive updates via SMS', 'استلم التحديثات عبر الرسائل')}</p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -160,8 +163,8 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between py-3 border-b border-gray-200">
               <div>
-                <p className="font-medium text-gray-900">Order Updates</p>
-                <p className="text-sm text-gray-600">Get notified about your order status</p>
+                <p className="font-medium text-gray-900">{tx('Order Updates', 'تحديثات الطلبات')}</p>
+                <p className="text-sm text-gray-600">{tx('Get notified about your order status', 'احصل على إشعارات بحالة طلبك')}</p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -181,8 +184,8 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between py-3 border-b border-gray-200">
               <div>
-                <p className="font-medium text-gray-900">Promotional Emails</p>
-                <p className="text-sm text-gray-600">Receive special offers and deals</p>
+                <p className="font-medium text-gray-900">{tx('Promotional Emails', 'الرسائل الترويجية')}</p>
+                <p className="text-sm text-gray-600">{tx('Receive special offers and deals', 'استلم العروض الخاصة')}</p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -202,8 +205,8 @@ export default function SettingsPage() {
 
             <div className="flex items-center justify-between py-3">
               <div>
-                <p className="font-medium text-gray-900">Newsletter</p>
-                <p className="text-sm text-gray-600">Subscribe to our weekly newsletter</p>
+                <p className="font-medium text-gray-900">{tx('Newsletter', 'النشرة البريدية')}</p>
+                <p className="text-sm text-gray-600">{tx('Subscribe to our weekly newsletter', 'اشترك في نشرتنا الأسبوعية')}</p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
                 <input
@@ -225,28 +228,29 @@ export default function SettingsPage() {
 
         {/* Preferences */}
         <div className="bg-white rounded-lg shadow-md p-6 mb-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-4">Preferences</h2>
+          <h2 className="text-xl font-bold text-gray-900 mb-4">{tx('Preferences', 'التفضيلات')}</h2>
           
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-900 mb-2">
-                Language
+                {tx('Language', 'اللغة')}
               </label>
               <select
                 value={settings.language}
                 onChange={(e) => handleSelectChange('language', e.target.value)}
                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:border-[#C8F404]"
               >
-                <option value="en">English</option>
-                <option value="hi">Hindi</option>
-                <option value="es">Spanish</option>
-                <option value="fr">French</option>
+                <option value="en">{tx('English', 'الإنجليزية')}</option>
+                <option value="ar">{tx('Arabic', 'العربية')}</option>
+                <option value="hi">{tx('Hindi', 'الهندية')}</option>
+                <option value="es">{tx('Spanish', 'الإسبانية')}</option>
+                <option value="fr">{tx('French', 'الفرنسية')}</option>
               </select>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-900 mb-2">
-                Currency
+                {tx('Currency', 'العملة')}
               </label>
               <select
                 value={settings.currency}
@@ -269,13 +273,13 @@ export default function SettingsPage() {
             disabled={saving}
             className="flex-1 bg-[#C8F404] text-[#05090D] px-6 py-3 rounded-lg hover:bg-[#ADD300] transition font-medium disabled:opacity-50"
           >
-            {saving ? 'Saving...' : 'Save Settings'}
+            {saving ? tx('Saving...', 'جارٍ الحفظ...') : tx('Save Settings', 'حفظ الإعدادات')}
           </button>
           <button
             onClick={() => router.back()}
             className="flex-1 bg-[#F8FAFA] text-[#05090D] px-6 py-3 rounded-lg hover:bg-[#F8FEE6] transition font-medium"
           >
-            Cancel
+            {tx('Cancel', 'إلغاء')}
           </button>
         </div>
       </div>

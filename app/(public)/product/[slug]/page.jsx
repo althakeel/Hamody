@@ -8,6 +8,7 @@ import ProductPageClient from "@/components/ProductPageClient";
 import ProductJsonLd from "@/components/ProductJsonLd";
 import { getProductCanonicalUrl } from "@/lib/productSeo";
 import { getProductThumbnailUrl } from "@/lib/productMedia";
+import { cleanDisplayText } from "@/lib/displayText";
 import { PLACEHOLDER_IMAGE } from "@/lib/mediaUrls";
 
 export const revalidate = 120;
@@ -39,11 +40,11 @@ export async function generateMetadata({ params }) {
       : (Array.isArray(product.tags) ? product.tags : []);
 
     const canonical = getProductCanonicalUrl(product);
-    const title = String(product.seoTitle || product.name || "Product").trim();
-    const description = String(product.seoDescription || product.shortDescription || "").trim();
+    const title = cleanDisplayText(product.seoTitle || product.name || "Product") || "Product";
+    const description = cleanDisplayText(product.seoDescription || product.shortDescription || "");
     const shareImage = getProductThumbnailUrl(product);
     const shareImages = shareImage && shareImage !== PLACEHOLDER_IMAGE
-      ? [{ url: shareImage, alt: String(product.name || title).trim() }]
+      ? [{ url: shareImage, alt: cleanDisplayText(product.name || title) || title }]
       : undefined;
 
     return {

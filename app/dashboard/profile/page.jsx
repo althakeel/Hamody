@@ -11,8 +11,11 @@ import toast from 'react-hot-toast'
 import { buildCustomerSitePath } from '@/lib/appUrl'
 import AddressModal from '@/components/AddressModal'
 import DashboardSidebar from '@/components/DashboardSidebar'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 export default function DashboardProfilePage() {
+  const { isArabic } = useStorefrontI18n()
+  const tx = (en, ar) => (isArabic ? ar : en)
   const [user, setUser] = useState(undefined)
   const [dbPhone, setDbPhone] = useState('')
   const [referralCode, setReferralCode] = useState('')
@@ -102,9 +105,9 @@ export default function DashboardProfilePage() {
   if (user === null) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10">
-        <h1 className="text-2xl font-semibold text-slate-800 mb-3">Dashboard / Profile</h1>
-        <p className="text-slate-600 mb-6">You need to sign in to view your profile.</p>
-        <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">Go to Home</Link>
+        <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Dashboard / Profile', 'لوحة الحساب / الملف الشخصي')}</h1>
+        <p className="text-slate-600 mb-6">{tx('You need to sign in to view your profile.', 'يلزم تسجيل الدخول لعرض ملفك الشخصي.')}</p>
+        <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">{tx('Go to Home', 'العودة للرئيسية')}</Link>
       </div>
     )
   }
@@ -116,7 +119,7 @@ export default function DashboardProfilePage() {
         <main className="md:col-span-3">
           {activeTab === 'profile' && (
             <>
-              <h1 className="text-2xl font-semibold text-slate-800 mb-6">Your Profile</h1>
+              <h1 className="text-2xl font-semibold text-slate-800 mb-6">{tx('Your Profile', 'ملفك الشخصي')}</h1>
               <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6 flex items-center gap-6">
                 {user.photoURL ? (
                   <Image src={user.photoURL} alt="Profile photo" width={80} height={80} className="rounded-full object-cover" />
@@ -127,9 +130,9 @@ export default function DashboardProfilePage() {
                 )}
                 <div className="flex-1">
                   <div className="flex items-center justify-between gap-3">
-                    <p className="text-slate-900 text-lg font-medium">{user.displayName || 'No name set'}</p>
+                    <p className="text-slate-900 text-lg font-medium">{user.displayName || tx('No name set', 'لا يوجد اسم')}</p>
                     <button onClick={() => setIsEditing((v) => !v)} className="px-3 py-1.5 text-sm bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">
-                      {isEditing ? 'Cancel' : 'Edit'}
+                      {isEditing ? tx('Cancel', 'إلغاء') : tx('Edit', 'تعديل')}
                     </button>
                   </div>
                   <div className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">

@@ -16,8 +16,10 @@ import { DEFAULT_RELATED_PRODUCT_AD, normalizeRelatedProductAd } from '@/lib/rel
 import { DEFAULT_HOME_WELCOME_POPUP, normalizeHomeWelcomePopup } from '@/lib/homeWelcomePopup'
 import { DEFAULT_FOOTER, normalizeFooter } from '@/lib/footerSettings'
 import { DEFAULT_TIME_BADGES, normalizeTimeBadges } from '@/lib/timeBadgeSettings'
+import { DEFAULT_HOME_PROMO_CARDS, normalizeHomePromoCards } from '@/lib/homePromoCardsSettings'
+import { DEFAULT_HOME_SECTION_COPY, normalizeHomeSectionCopy } from '@/lib/homeSectionCopy'
 
-const APPEARANCE_CACHE_KEY = 'public:appearance-sections:v16'
+const APPEARANCE_CACHE_KEY = 'public:appearance-sections:v18'
 
 const DEFAULT_APPEARANCE = {
   categorySliders: { enabled: true, title: 'Featured Collections', description: 'Browse our curated collections' },
@@ -36,6 +38,8 @@ const DEFAULT_APPEARANCE = {
   homeWelcomePopup: DEFAULT_HOME_WELCOME_POPUP,
   footer: DEFAULT_FOOTER,
   timeBadges: DEFAULT_TIME_BADGES,
+  homePromoCards: DEFAULT_HOME_PROMO_CARDS,
+  homeSectionCopy: DEFAULT_HOME_SECTION_COPY,
   productPageInfo: {
     returnsText: 'Easy Returns',
     vatText: 'All prices include VAT.',
@@ -228,6 +232,8 @@ function normalizePublic(data = {}) {
     pageSeo,
     footer: normalizeFooter(data.footer || DEFAULT_APPEARANCE.footer),
     timeBadges: normalizeTimeBadges(data.timeBadges || DEFAULT_APPEARANCE.timeBadges),
+    homePromoCards: normalizeHomePromoCards(data.homePromoCards || DEFAULT_APPEARANCE.homePromoCards),
+    homeSectionCopy: normalizeHomeSectionCopy(data.homeSectionCopy || DEFAULT_APPEARANCE.homeSectionCopy),
   }
 }
 

@@ -30,16 +30,26 @@ export async function GET(request) {
       page,
       limit,
       allCategories,
+      sortBy: searchParams.get('sort') || 'newest',
+      minPrice: searchParams.get('minPrice'),
+      maxPrice: searchParams.get('maxPrice'),
+      inStock: searchParams.get('inStock'),
+      rating: searchParams.get('rating'),
+      categories: searchParams.get('categories'),
     });
 
-    const loaded = (Number(result.page) || page) * (Number(result.limit) || limit);
+    const resultPage = Number(result.page) || page;
+    const resultLimit = Number(result.limit) || limit;
+    const total = Number(result.total) || 0;
+    const totalPages = Math.max(1, Math.ceil(total / resultLimit) || 1);
 
     return NextResponse.json({
       products: result.products || [],
-      total: Number(result.total) || 0,
-      page: Number(result.page) || page,
-      limit: Number(result.limit) || limit,
-      hasMore: loaded < (Number(result.total) || 0),
+      total,
+      page: resultPage,
+      limit: resultLimit,
+      totalPages,
+      hasMore: resultPage < totalPages,
     }, {
       headers: {
         'Cache-Control': process.env.NODE_ENV === 'production'

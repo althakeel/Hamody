@@ -6,8 +6,11 @@ import { Trash2 } from 'lucide-react';
 import Counter from '@/components/Counter';
 import { resolveCartLinePriceDisplay } from '@/lib/cartPriceDisplay';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { AedText, StruckPrice } from '@/components/CurrencySymbol';
 import NewProductTagBadge from '@/components/NewProductTagBadge';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { getLocalizedProductName } from '@/lib/displayText';
 const LINE_TOTAL_CLASS =
   'text-end tabular-nums text-[clamp(15px,4vw,18px)] font-bold text-[#C4A046]';
 
@@ -29,9 +32,11 @@ export default function CartLineItem({
   isOutOfStock = false,
   productHref,
 }) {
+  const { t, language } = useStorefrontI18n();
   const cartKey = item._cartKey || item._id;
   const pricing = resolveCartLinePriceDisplay(item);
-  const imageSrc = getProductThumbnailUrl(item) || item.images?.[0] || '/placeholder.png';
+  const displayName = getLocalizedProductName(item, language, item.name);
+  const imageSrc = cardImageSrc(getProductThumbnailUrl(item) || item.images?.[0] || '/placeholder.png', 256);
 
   return (
     <article
@@ -46,7 +51,7 @@ export default function CartLineItem({
         >
           <Image
             src={imageSrc}
-            alt={item.name}
+            alt={displayName}
             fill
             sizes="112px"
             className="object-contain p-2"
@@ -61,12 +66,12 @@ export default function CartLineItem({
                 href={productHref || `/product/${item.slug || item._productId || item._id}`}
                 className="line-clamp-2 text-sm font-semibold leading-snug text-[#1B2430] transition-colors hover:text-[#A67C2D] sm:text-base"
               >
-                {item.name}
+                {displayName}
               </Link>
 
               {isOutOfStock ? (
                 <span className="mt-2 inline-flex rounded-full bg-red-100 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-red-700">
-                  Out of stock
+                  {t('cart.outOfStock')}
                 </span>
               ) : null}
 
@@ -74,7 +79,7 @@ export default function CartLineItem({
                 <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
                   <p className="text-sm font-bold text-[#C4A046] sm:text-base">
                     {formatMoney(currency, pricing.saleUnit)}
-                    <span className="ml-1 text-xs font-medium text-[#8B8175]">each</span>
+                    <span className="ms-1 text-xs font-medium text-[#8B8175]">{t('cart.each')}</span>
                   </p>
                   {pricing.hasDiscount ? (
                     <>
@@ -82,13 +87,13 @@ export default function CartLineItem({
                         {formatMoney(currency, pricing.regularUnit)}
                       </StruckPrice>
                       <span className="rounded-md bg-[#FDE8E4] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-[#D4533A]">
-                        {pricing.discountPercent}% OFF
+                        {t('cart.offPercent', { discount: pricing.discountPercent })}
                       </span>
                     </>
                   ) : null}
                 </div>
               ) : (
-                <p className="mt-2 text-sm font-semibold text-emerald-600">FREE</p>
+                <p className="mt-2 text-sm font-semibold text-emerald-600">{t('cart.free')}</p>
               )}
             </div>
 
@@ -98,13 +103,13 @@ export default function CartLineItem({
                 onClick={() => onRemove?.(cartKey)}
                 disabled={isRemoving}
                 className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#C4B5A0] transition-colors hover:bg-[#FBF3E6] hover:text-[#D4533A] disabled:opacity-50"
-                aria-label="Remove item"
+                aria-label={t('cart.removeItem')}
               >
                 <Trash2 size={18} />
               </button>
             ) : (
               <span className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
-                Auto-added
+                {t('cart.autoAdded')}
               </span>
             )}
           </div>
@@ -113,7 +118,7 @@ export default function CartLineItem({
             <div className="min-w-0">
               {item._isFreeGift ? (
                 <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">
-                  Qty 1 gift
+                  {t('cart.qtyGift')}
                 </span>
               ) : (
                 <Counter
@@ -128,10 +133,10 @@ export default function CartLineItem({
 
             <div className="text-right">
               <p className="text-[11px] font-medium text-[#8B8175] sm:text-xs">
-                Subtotal
+                {t('cart.subtotal')}
               </p>
               {item._isFreeGift ? (
-                <p className={LINE_TOTAL_CLASS}>FREE</p>
+                <p className={LINE_TOTAL_CLASS}>{t('cart.free')}</p>
               ) : (
                 <>
                   <p className={LINE_TOTAL_CLASS}>

@@ -8,6 +8,7 @@ import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { useProductWishlist } from '@/lib/useProductWishlist';
 import { getLocalizedProductName } from '@/lib/displayText';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { PLACEHOLDER_IMAGE } from '@/lib/mediaUrls';
 
 export default function AddToCartPopup() {
@@ -42,11 +43,11 @@ export default function AddToCartPopup() {
   if (!product) return null;
 
   const name = getLocalizedProductName(product, language, product.name || product.title || '');
-  const image = getProductThumbnailUrl(product, { fallback: '' });
+  const image = cardImageSrc(getProductThumbnailUrl(product, { fallback: '' }), 384);
 
-  const onWishlist = async () => {
+  const onWishlist = async (event) => {
     if (isInWishlist || loading) return;
-    await toggleWishlist();
+    await toggleWishlist(event.currentTarget);
   };
 
   return (
@@ -77,6 +78,7 @@ export default function AddToCartPopup() {
             <img
               src={image}
               alt=""
+              data-wishlist-fly-source="true"
               className="h-16 w-16 shrink-0 rounded-lg border border-[#E2E7E8] object-cover"
             />
           ) : null}

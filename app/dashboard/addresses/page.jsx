@@ -10,6 +10,7 @@ import {
   loadDashboardAddresses,
   saveDashboardAddress,
 } from '@/lib/dashboardAddresses';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 const emptyAddress = (email = '') => ({
   name: '',
@@ -32,6 +33,8 @@ export default function AddressesPage() {
   const [formData, setFormData] = useState(() => emptyAddress());
   const router = useRouter();
   const { user, loading: authLoading, getToken } = useAuth();
+  const { isArabic } = useStorefrontI18n();
+  const tx = (en, ar) => (isArabic ? ar : en);
 
   const fetchAddresses = useCallback(async () => {
     try {
@@ -127,11 +130,11 @@ export default function AddressesPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 py-8 px-4">
-      <PageTitle title="My Addresses" />
+      <PageTitle title={tx('My Addresses', 'عناويني')} />
       
       <div className="max-w-4xl mx-auto">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold text-gray-900">My Addresses</h1>
+          <h1 className="text-3xl font-bold text-gray-900">{tx('My Addresses', 'عناويني')}</h1>
           {!showForm && (
             <button
               onClick={() => {
@@ -141,7 +144,7 @@ export default function AddressesPage() {
               }}
               className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
             >
-              Add Address
+              {tx('Add Address', 'إضافة عنوان')}
             </button>
           )}
         </div>

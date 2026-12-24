@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
 import { ensureMetaClickId, whenFbqReady } from "@/lib/metaBrowserAttribution";
 import { META_PIXEL_ID } from "@/lib/metaPixelConfig";
+import { captureAndPersistAttribution } from "@/lib/orderAttributionCapture";
 
 export default function UtmTracker() {
   const searchParams = useSearchParams();
@@ -11,32 +12,23 @@ export default function UtmTracker() {
     const search = searchParams?.toString() ? `?${searchParams.toString()}` : window.location.search;
     ensureMetaClickId(search);
 
-    const utm_source = searchParams.get('utm_source');
-    const utm_medium = searchParams.get('utm_medium');
-    const utm_campaign = searchParams.get('utm_campaign');
-    const utm_content = searchParams.get('utm_content');
-    const utm_id = searchParams.get('utm_id');
-    const utm_term = searchParams.get('utm_term');
-    const fbclid = searchParams.get('fbclid');
+    const utmData = captureAndPersistAttribution();
+    if (!utmData?.source) return;
 
-    const hasUtm = Boolean(utm_source || utm_medium || utm_campaign);
-    const hasFbclid = Boolean(fbclid);
+    const hasCampaignSignal = Boolean(
+      searchParams.get('utm_source')
+      || searchParams.get('utm_medium')
+      || searchParams.get('utm_campaign')
+      || searchParams.get('fbclid')
+      || searchParams.get('ttclid')
+      || searchParams.get('gclid')
+      || utmData.fbclid
+      || utmData.ttclid
+      || utmData.gclid
+    );
+    if (!hasCampaignSignal) return;
 
-    if (!hasUtm && !hasFbclid) return;
-
-    const utmData = {
-      source: utm_source || (hasFbclid ? 'facebook' : 'direct'),
-      medium: utm_medium || (hasFbclid ? 'paid' : 'none'),
-      campaign: utm_campaign || (hasFbclid ? 'fbclid' : 'none'),
-      content: utm_content || null,
-      id: utm_id || null,
-      term: utm_term || null,
-      fbclid: fbclid || null,
-      timestamp: new Date().toISOString(),
-      referrer: document.referrer || 'direct',
-    };
-
-    localStorage.setItem('utm_data', JSON.stringify(utmData));
+    const fbclid = searchParams.get('fbclid') || utmData.fbclid || null;
 
     window.attributionData = {
       utm_source: utmData.source,

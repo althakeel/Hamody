@@ -266,7 +266,10 @@ const StoreNavbar = ({
                         ) : null}
                     </div>
                 ) : null}
-                <p className="hidden sm:block">Hi, {String(accountName || user?.displayName || user?.name || '').trim() || 'there'}</p>
+                <p className="hidden sm:block">Hi, {(() => {
+                    const raw = String(accountName || user?.displayName || user?.name || '').trim();
+                    return raw && !/^unknown$/i.test(raw) ? raw : 'there';
+                })()}</p>
                 <button
                     onClick={() => setShowConfirm(true)}
                     className="px-3 py-1.5 text-sm bg-red-500 text-white rounded-md hover:bg-red-600 transition shadow-sm"

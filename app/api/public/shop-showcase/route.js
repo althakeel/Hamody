@@ -9,12 +9,14 @@ import { applyLargeBannerSliderDefaults } from '@/lib/shopShowcaseLargeBanners'
 import { hasShowcaseBannerImage, serializeShowcaseImageFields } from '@/lib/showcaseBannerImages'
 import { normalizeShowcaseLinkType } from '@/lib/showcaseBannerLinks'
 import { DEFAULT_FRONT_PROMO_CARDS, normalizeFrontPromoCards } from '@/lib/frontPromoCards'
+import { normalizeOudBannerCopy } from '@/lib/oudBannerCopy'
+import { normalizeOudBannerImages } from '@/lib/oudBannerImages'
 import { resolvePublicStorePreference } from '@/lib/storePreferencePublic'
 import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER } from '@/lib/productVisibility'
 import { BRANDS_BANNER_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
 import { normalizeSecondaryBannerBackground, SECONDARY_BANNER_BACKGROUND_DEFAULTS } from '@/lib/secondaryBannerBackground'
 
-const SHOWCASE_CACHE_KEY = 'public:shop-showcase:v42-brands-banner-resolve'
+const SHOWCASE_CACHE_KEY = 'public:shop-showcase:v44-oud-images'
 const SHOWCASE_CACHE_TTL = 180
 let showcaseInflight = null
 
@@ -141,6 +143,8 @@ const DEFAULT_SHOWCASE = {
   brandsBannerProductIds: [],
   brandsBannerProductsTitle: '',
   brandsBannerProductsTitleAr: '',
+  oudBannerCopy: {},
+  oudBannerImages: {},
   brandsBannerColumns: 6,
   brandsBannerRows: 3,
 }
@@ -334,6 +338,8 @@ function normalize(data = {}) {
     brandsBannerProductIds: normalizeIdList(data.brandsBannerProductIds, BRANDS_BANNER_PRODUCT_MAX),
     brandsBannerProductsTitle: String(data.brandsBannerProductsTitle || '').trim().slice(0, 80),
     brandsBannerProductsTitleAr: String(data.brandsBannerProductsTitleAr || '').trim().slice(0, 80),
+    oudBannerCopy: normalizeOudBannerCopy(data.oudBannerCopy),
+    oudBannerImages: normalizeOudBannerImages(data.oudBannerImages),
     brandsBannerColumns: clampFeaturedColumns(data.brandsBannerColumns, 6),
     brandsBannerRows: clampFeaturedRows(data.brandsBannerRows, 3),
   }

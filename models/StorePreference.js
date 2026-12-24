@@ -244,6 +244,8 @@ const StorePreferenceSchema = new mongoose.Schema(
       brandsBannerProductIds: { type: [String], default: [] },
       brandsBannerProductsTitle: { type: String, trim: true, default: '' },
       brandsBannerProductsTitleAr: { type: String, trim: true, default: '' },
+      oudBannerCopy: { type: mongoose.Schema.Types.Mixed, default: {} },
+      oudBannerImages: { type: mongoose.Schema.Types.Mixed, default: {} },
       brandsBannerColumns: { type: Number, default: 6 },
       brandsBannerRows: { type: Number, default: 3 },
       referralRewardCoins: { type: Number, default: 25 }
@@ -455,6 +457,14 @@ if (!StorePreferenceModel.schema.path('shopShowcase.brandsBannerProductsTitle'))
 
 if (!StorePreferenceModel.schema.path('shopShowcase.brandsBannerProductsTitleAr')) {
   missingShopShowcasePaths.brandsBannerProductsTitleAr = { type: String, trim: true, default: '' }
+}
+
+if (!StorePreferenceModel.schema.path('shopShowcase.oudBannerCopy')) {
+  missingShopShowcasePaths.oudBannerCopy = { type: mongoose.Schema.Types.Mixed, default: {} }
+}
+
+if (!StorePreferenceModel.schema.path('shopShowcase.oudBannerImages')) {
+  missingShopShowcasePaths.oudBannerImages = { type: mongoose.Schema.Types.Mixed, default: {} }
 }
 
 if (!StorePreferenceModel.schema.path('shopShowcase.brandsBannerColumns')) {

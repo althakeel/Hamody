@@ -36,8 +36,10 @@ export default function SearchableSelect({
   emptyMessage = 'No matches found',
   allowCustomValue = false,
   formatCustomOption,
+  formatLabel,
   listHint,
 }) {
+  const labelFor = (option) => (typeof formatLabel === 'function' ? formatLabel(option) : option);
   const listId = useId();
   const rootRef = useRef(null);
   const menuRef = useRef(null);
@@ -49,7 +51,7 @@ export default function SearchableSelect({
   const filteredOptions = useMemo(() => {
     const needle = query.trim();
     if (!needle) return options;
-    return options.filter((option) => matchesSearchOption(option, needle));
+    return options.filter((option) => matchesSearchOption(option, needle) || matchesSearchOption(labelFor(option), needle));
   }, [options, query]);
 
   const displayOptions = useMemo(() => {
@@ -175,7 +177,7 @@ export default function SearchableSelect({
         className={`${triggerClassName || fieldClassName} flex items-center justify-between gap-3 disabled:cursor-not-allowed disabled:opacity-60 ${errorClass} ${openStateClass}`}
       >
         <span className={value ? 'truncate' : 'truncate text-slate-400'}>
-          {value || placeholder}
+          {value ? labelFor(value) : placeholder}
         </span>
         <ChevronDown
           size={18}
@@ -253,7 +255,7 @@ export default function SearchableSelect({
                         : 'text-slate-700 hover:bg-slate-50'
                     }`}
                   >
-                    <span className="truncate">{option}</span>
+                    <span className="truncate">{labelFor(option)}</span>
                     {isCustomSaved ? (
                       <span className="ms-2 shrink-0 text-[11px] font-medium text-slate-400">Custom</span>
                     ) : null}

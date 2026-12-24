@@ -163,6 +163,31 @@ const OrderSchema = new mongoose.Schema({
     originalWaslahOrderId: { type: String, default: null },
     returnRequestNumber: { type: String, default: null },
   },
+  // Next Drop booking. Kept separate from Waslah / EMX fields.
+  nextdrop: {
+    awbNumber: { type: String, default: null, index: true },
+    reference: { type: String, default: null, index: true },
+    processed: { type: Boolean, default: false },
+    processedAt: { type: Date, default: null },
+    currentStatus: { type: String, default: null },
+    appStatus: { type: String, default: null },
+    statusDetails: { type: String, default: null },
+    lastLocation: { type: String, default: null },
+    lastEventAt: { type: Date, default: null },
+    lastStatusSyncAt: { type: Date, default: null },
+    cancelledAt: { type: Date, default: null },
+    cancelCount: { type: Number, default: 0 },
+    events: [{
+      _id: false,
+      time: { type: String, default: '' },
+      status: { type: String, default: '' },
+      location: { type: String, default: '' },
+      remarks: { type: String, default: '' },
+      employeeName: { type: String, default: '' },
+      doneBy: { type: String, default: '' },
+    }],
+    lastCreateResponse: { type: Object, default: null },
+  },
   zohoCrm: {
     contactId: { type: String, default: null },
     dealId: { type: String, default: null },
@@ -405,6 +430,34 @@ if (!Order.schema.path('linkedReplacementOrders')) {
         createdAt: { type: Date, default: Date.now },
       }],
       default: [],
+    },
+  });
+}
+if (!Order.schema.path('nextdrop')) {
+  Order.schema.add({
+    nextdrop: {
+      awbNumber: { type: String, default: null, index: true },
+      reference: { type: String, default: null, index: true },
+      processed: { type: Boolean, default: false },
+      processedAt: { type: Date, default: null },
+      currentStatus: { type: String, default: null },
+      appStatus: { type: String, default: null },
+      statusDetails: { type: String, default: null },
+      lastLocation: { type: String, default: null },
+      lastEventAt: { type: Date, default: null },
+      lastStatusSyncAt: { type: Date, default: null },
+      cancelledAt: { type: Date, default: null },
+      cancelCount: { type: Number, default: 0 },
+      events: [{
+        _id: false,
+        time: { type: String, default: '' },
+        status: { type: String, default: '' },
+        location: { type: String, default: '' },
+        remarks: { type: String, default: '' },
+        employeeName: { type: String, default: '' },
+        doneBy: { type: String, default: '' },
+      }],
+      lastCreateResponse: { type: Object, default: null },
     },
   });
 }

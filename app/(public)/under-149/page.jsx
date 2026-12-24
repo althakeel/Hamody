@@ -1,6 +1,7 @@
 'use client';
 
 import BackendFilteredCatalog from '@/components/BackendFilteredCatalog';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 const PRESET = { maxPrice: 149 };
 const INITIAL_FILTERS = {
@@ -12,11 +13,12 @@ const INITIAL_FILTERS = {
 };
 
 export default function Under149Page() {
+  const { t } = useStorefrontI18n();
   return (
     <BackendFilteredCatalog
-      title="Under AED149"
-      subtitle="Affordable finds priced at AED149 or less"
-      emptyText="No products under 149 match your filters."
+      title={t('catalog.under149')}
+      subtitle={t('catalog.under149Subtitle')}
+      emptyText={t('catalog.under149Empty')}
       preset={PRESET}
       initialFilters={INITIAL_FILTERS}
     />

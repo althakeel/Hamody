@@ -5,6 +5,7 @@ import StoreUser from '@/models/StoreUser'
 import User from '@/models/User'
 import { getAuth } from '@/lib/firebase-admin'
 import { getFirebaseAdminUserMessage } from '@/lib/firebaseAdminErrors'
+import { normalizeStaffPermissions } from '@/lib/storeViewOnly'
 
 function normalizeEmail(value = '') {
   return String(value || '').trim().toLowerCase()
@@ -71,7 +72,7 @@ export async function POST(request) {
     const email = normalizeEmail(body.email)
     const password = String(body.password || '')
     const role = String(body.role || 'member').trim().toLowerCase() === 'admin' ? 'admin' : 'member'
-    const permissions = body.permissions && typeof body.permissions === 'object' ? body.permissions : {}
+    const permissions = normalizeStaffPermissions(body.permissions && typeof body.permissions === 'object' ? body.permissions : {})
 
     if (!name) {
       return NextResponse.json({ error: 'Name is required.' }, { status: 400 })

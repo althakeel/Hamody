@@ -19,6 +19,9 @@ import {
 } from '@/lib/storefrontCarousel';
 import { useMemo } from 'react';
 import { filterStorefrontInStockProducts } from '@/lib/productVisibility';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { pickHomeSectionCopy } from '@/lib/homeSectionCopy';
+import { useHomeSectionCopy } from '@/lib/useHomeSectionCopy';
 
 const RECOMMENDED_COLUMNS = 6;
 const RECOMMENDED_ROWS = 3;
@@ -35,6 +38,8 @@ function recommendedCardClass(index) {
 export default function RecommendedProducts({ initialProducts = [] }) {
   const products = useSelector(state => state.product.list);
   const { user, getToken } = useAuth();
+  const { t, isArabic } = useStorefrontI18n();
+  const sectionCopy = useHomeSectionCopy();
   const [viewedProducts, setViewedProducts] = useState([]);
   const [recommendedProducts, setRecommendedProducts] = useState([]);
   const [isNewCustomer, setIsNewCustomer] = useState(true);
@@ -251,16 +256,16 @@ export default function RecommendedProducts({ initialProducts = [] }) {
       <div className={HOME_SECTION_CAROUSEL_INNER_CLASS}>
         <div className={`${HOME_SECTION_HEADER_CLASS} max-lg:mb-3`}>
           <div>
-            <span className={`${HOME_SECTION_EYEBROW_CLASS} text-blue-600`}>Personalized</span>
-            <h2 className={HOME_SECTION_HEADING_CLASS}>Recommended for You</h2>
-            <p className={`${HOME_SECTION_SUBTITLE_CLASS} max-lg:hidden`}>Chosen in Explore Your Interests</p>
+            <span className={`${HOME_SECTION_EYEBROW_CLASS} text-blue-600`}>{pickHomeSectionCopy(sectionCopy, 'recommendedEyebrow', isArabic)}</span>
+            <h2 className={HOME_SECTION_HEADING_CLASS}>{pickHomeSectionCopy(sectionCopy, 'recommendedTitle', isArabic)}</h2>
+            <p className={`${HOME_SECTION_SUBTITLE_CLASS} max-lg:hidden`}>{pickHomeSectionCopy(sectionCopy, 'recommendedSubtitle', isArabic)}</p>
           </div>
           <Link
             href="/recommended"
             className="flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-700 transition hover:text-blue-600"
           >
-            View All
-            <ChevronRight size={18} />
+            {t('navbar.viewAll')}
+            {isArabic ? <ChevronRight size={18} className="rotate-180" /> : <ChevronRight size={18} />}
           </Link>
         </div>
 

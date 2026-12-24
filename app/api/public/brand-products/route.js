@@ -19,13 +19,28 @@ export async function GET(request) {
       ? Math.min(parsedLimit, BRAND_PRODUCTS_PAGE_SIZE)
       : BRAND_PRODUCTS_PAGE_SIZE;
 
-    const result = await getBrandProducts(brand.name, { page, limit });
+    const result = await getBrandProducts(brand.name, {
+      page,
+      limit,
+      sortBy: searchParams.get('sort') || 'newest',
+      minPrice: searchParams.get('minPrice'),
+      maxPrice: searchParams.get('maxPrice'),
+      inStock: searchParams.get('inStock'),
+      rating: searchParams.get('rating'),
+      categories: searchParams.get('categories'),
+    });
+    const resultPage = Number(result.page) || page;
+    const resultLimit = Number(result.limit) || limit;
+    const total = Number(result.total) || 0;
+    const totalPages = Math.max(1, Math.ceil(total / resultLimit) || 1);
     return NextResponse.json({
       brand: serializePublicBrand(brand),
       products: result.products || [],
-      total: Number(result.total) || 0,
-      page: Number(result.page) || page,
-      limit: Number(result.limit) || limit,
+      total,
+      page: resultPage,
+      limit: resultLimit,
+      totalPages,
+      hasMore: resultPage < totalPages,
     });
   } catch (error) {
     return NextResponse.json({ error: error?.message || 'Failed to load products' }, { status: 500 });

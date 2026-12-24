@@ -7,31 +7,54 @@ import { sanitizeCategoryFields, sanitizeCategoryTree } from '@/lib/displayText'
 import { getPublishedCategoryAssignments, getPublishedCategoryProductCounts } from '@/lib/categoryPageData';
 import { attachRelatedMenuChildren, categoryProductCount, omitUnstockedCategories, selectRelatedMenuChildren } from '@/lib/categoryProductStats';
 
-const CACHE_KEY = 'public:categories:tree:v16-related-menu';
+const CACHE_KEY = 'public:categories:tree:v17-lite-slim';
 const HIDDEN_STOREFRONT_SLUGS = new Set();
+
+function slimLiteCategoryNode(category) {
+    const children = Array.isArray(category?.children)
+        ? category.children.map(slimLiteCategoryNode)
+        : [];
+    return {
+        _id: category?._id,
+        name: category?.name || '',
+        nameAr: category?.nameAr || '',
+        slug: category?.slug || '',
+        image: category?.image || '',
+        parentId: category?.parentId || null,
+        level: category?.level,
+        sortOrder: category?.sortOrder || 0,
+        url: category?.url || '',
+        legacySourceId: category?.legacySourceId || '',
+        children,
+    };
+}
 
 // GET - Fetch all categories (public endpoint)
 export async function GET(req) {
     try {
         const language = resolveStorefrontLanguage(req);
-        const includeHidden = new URL(req.url).searchParams.get('includeHidden') === '1';
-        const cacheKey = `${CACHE_KEY}:${language}${includeHidden ? ':all' : ''}`;
+        const searchParams = new URL(req.url).searchParams;
+        const includeHidden = searchParams.get('includeHidden') === '1';
+        const lite = searchParams.get('lite') === '1';
+        const cacheKey = `${CACHE_KEY}:${language}${includeHidden ? ':all' : ''}${lite ? ':lite' : ''}`;
         const cached = getCachedData(cacheKey);
         if (cached) {
             return NextResponse.json(cached, {
                 status: 200,
                 headers: {
-                    'Cache-Control': 'no-store',
+                    'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
                     'X-Cache': 'HIT',
                 },
             });
         }
 
         await connectDB();
-        const [productCounts, categoryAssignments] = await Promise.all([
-            getPublishedCategoryProductCounts(),
-            getPublishedCategoryAssignments(),
-        ]);
+        const [productCounts, categoryAssignments] = lite
+            ? [{}, []]
+            : await Promise.all([
+                getPublishedCategoryProductCounts(),
+                getPublishedCategoryAssignments(),
+            ]);
 
         const allCategories = await Category.find({ isActive: { $ne: false } })
             .select('name nameAr slug image parentId description descriptionAr legacySourceId level url sortOrder metaTitle metaDescription')
@@ -92,28 +115,33 @@ export async function GET(req) {
                     || String(first.name || '').localeCompare(String(second.name || '')))
                 .map((child) => localizeCategoryNode({
                     ...child,
-                    productCount: categoryProductCount(productCounts, child._id),
+                    ...(lite ? {} : { productCount: categoryProductCount(productCounts, child._id) }),
                 }));
 
             return localizeCategoryNode({
                 ...category,
-                productCount: categoryProductCount(productCounts, category._id),
+                ...(lite ? {} : { productCount: categoryProductCount(productCounts, category._id) }),
                 parentId: resolveCategoryParentId(category.parentId) || null,
                 children,
             });
         });
 
-        const stockedCategories = omitUnstockedCategories(categoriesWithChildren, productCounts);
-        const relatedChildren = selectRelatedMenuChildren(stockedCategories, categoryAssignments);
+        const stockedCategories = lite
+            ? categoriesWithChildren
+            : omitUnstockedCategories(categoriesWithChildren, productCounts);
+        const relatedChildren = lite
+            ? new Map()
+            : selectRelatedMenuChildren(stockedCategories, categoryAssignments);
+        const tree = sanitizeCategoryTree(attachRelatedMenuChildren(stockedCategories, relatedChildren));
         const payload = {
-            categories: sanitizeCategoryTree(attachRelatedMenuChildren(stockedCategories, relatedChildren)),
+            categories: lite ? tree.map(slimLiteCategoryNode) : tree,
         };
         setCachedData(cacheKey, payload, 300);
 
         return NextResponse.json(payload, {
             status: 200,
             headers: {
-                'Cache-Control': 'no-store',
+                'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
                 'X-Cache': 'MISS',
             },
         });

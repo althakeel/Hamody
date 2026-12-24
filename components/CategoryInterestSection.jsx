@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { fetchStorefrontJson } from '@/lib/storefrontPublicFetch';
 
 const LOGO_SIZE = 96;
 const LOGO_GAP = 24;
@@ -40,22 +41,23 @@ function BrandLogo({ src, onEmpty }) {
   );
 }
 
-export default function CategoryInterestSection() {
+export default function CategoryInterestSection({ initialBrands = [] }) {
   const { t, language, isArabic } = useStorefrontI18n();
   const viewportRef = useRef(null);
   const trackRef = useRef(null);
   const offsetRef = useRef(0);
-  const [brands, setBrands] = useState([]);
-  const [ready, setReady] = useState(false);
+  const seededBrands = Array.isArray(initialBrands) ? initialBrands : [];
+  const [brands, setBrands] = useState(seededBrands);
+  const [ready, setReady] = useState(seededBrands.length > 0);
   const [viewportWidth, setViewportWidth] = useState(0);
   const [phoneLogos, setPhoneLogos] = useState(false);
   const [emptyIds, setEmptyIds] = useState([]);
   const { size: logoSize, gap: logoGap } = brandMetrics(phoneLogos);
 
   useEffect(() => {
+    if (seededBrands.length) return undefined;
     let active = true;
-    fetch(`/api/public/brands?fresh=${Date.now()}`, { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : { brands: [] }))
+    fetchStorefrontJson('/api/public/brands', { cache: 'default', ttlMs: 180_000 })
       .then((data) => {
         if (!active) return;
         setBrands(Array.isArray(data?.brands) ? data.brands : []);
@@ -69,7 +71,7 @@ export default function CategoryInterestSection() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [seededBrands.length]);
 
   const cards = useMemo(() => {
     return brands.flatMap((brand) => {

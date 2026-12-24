@@ -7,8 +7,11 @@ import { useSearchParams } from 'next/navigation'
 import Loading from '@/components/Loading'
 import Link from 'next/link'
 import DashboardSidebar from '@/components/DashboardSidebar'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 export default function SettingsClient() {
+  const { isArabic } = useStorefrontI18n()
+  const tx = (en, ar) => (isArabic ? ar : en)
   const [user, setUser] = useState(undefined)
   const [emailPreferences, setEmailPreferences] = useState({
     promotional: true,
@@ -183,9 +186,9 @@ export default function SettingsClient() {
     return (
       <>
         <div className="max-w-4xl mx-auto px-4 py-10">
-          <h1 className="text-2xl font-semibold text-slate-800 mb-3">Account Settings</h1>
-          <p className="text-slate-600 mb-6">Please sign in to access your account settings.</p>
-          <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">Go to Home</Link>
+          <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Account Settings', 'إعدادات الحساب')}</h1>
+          <p className="text-slate-600 mb-6">{tx('Please sign in to access your account settings.', 'يرجى تسجيل الدخول للوصول إلى إعدادات حسابك.')}</p>
+          <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">{tx('Go to Home', 'العودة للرئيسية')}</Link>
         </div>
       </>
     )
@@ -196,7 +199,7 @@ export default function SettingsClient() {
       <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-4 gap-6">
         <DashboardSidebar />
         <main className="md:col-span-3">
-          <h1 className="text-2xl font-semibold text-slate-800 mb-6">Account Settings</h1>
+          <h1 className="text-2xl font-semibold text-slate-800 mb-6">{tx('Account Settings', 'إعدادات الحساب')}</h1>
 
           {message && (
             <div className={`mb-6 p-4 rounded-lg ${
@@ -210,8 +213,8 @@ export default function SettingsClient() {
 
           <div className="space-y-6">
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-slate-800 mb-4">📧 Email Preferences</h2>
-              <p className="text-slate-600 text-sm mb-4">Manage which types of emails you want to receive</p>
+              <h2 className="text-lg font-semibold text-slate-800 mb-4">{tx('Email Preferences', 'تفضيلات البريد')}</h2>
+              <p className="text-slate-600 text-sm mb-4">{tx('Manage which types of emails you want to receive', 'اختر أنواع الرسائل التي تريد استلامها')}</p>
               <div className="space-y-4">
                 <label className="flex items-center gap-3 p-3 rounded-lg hover:bg-[#F8FAFA] cursor-pointer">
                   <input
@@ -222,8 +225,8 @@ export default function SettingsClient() {
                     disabled={loading}
                   />
                   <div className="flex-1">
-                    <span className="text-slate-700 font-medium">Promotional Emails</span>
-                    <p className="text-sm text-slate-500">Receive special offers, deals, and discounts</p>
+                    <span className="text-slate-700 font-medium">{tx('Promotional Emails', 'الرسائل الترويجية')}</span>
+                    <p className="text-sm text-slate-500">{tx('Receive special offers, deals, and discounts', 'استلم العروض الخاصة والتخفيضات')}</p>
                   </div>
                 </label>
 
@@ -236,8 +239,8 @@ export default function SettingsClient() {
                     disabled={loading}
                   />
                   <div className="flex-1">
-                    <span className="text-slate-700 font-medium">Order Updates</span>
-                    <p className="text-sm text-slate-500">Status updates for your orders and shipments</p>
+                    <span className="text-slate-700 font-medium">{tx('Order Updates', 'تحديثات الطلبات')}</span>
+                    <p className="text-sm text-slate-500">{tx('Status updates for your orders and shipments', 'تحديثات حالة طلباتك وشحناتك')}</p>
                   </div>
                 </label>
 
@@ -250,29 +253,29 @@ export default function SettingsClient() {
                     disabled={loading}
                   />
                   <div className="flex-1">
-                    <span className="text-slate-700 font-medium">Product Updates</span>
-                    <p className="text-sm text-slate-500">New products and important service announcements</p>
+                    <span className="text-slate-700 font-medium">{tx('Product Updates', 'تحديثات المنتجات')}</span>
+                    <p className="text-sm text-slate-500">{tx('New products and important service announcements', 'منتجات جديدة وإعلانات الخدمة المهمة')}</p>
                   </div>
                 </label>
               </div>
             </div>
 
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-slate-800 mb-4">🔒 Privacy</h2>
-              <p className="text-slate-600 text-sm mb-4">Control how your data is used and shared.</p>
+              <h2 className="text-lg font-semibold text-slate-800 mb-4">{tx('Privacy', 'الخصوصية')}</h2>
+              <p className="text-slate-600 text-sm mb-4">{tx('Control how your data is used and shared.', 'تحكم في كيفية استخدام بياناتك ومشاركتها.')}</p>
               <button className="px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg hover:bg-[#ADD300]">
-                Manage Privacy Settings
+                {tx('Manage Privacy Settings', 'إدارة إعدادات الخصوصية')}
               </button>
             </div>
 
             <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-slate-800 mb-4">⚠️ Danger Zone</h2>
-              <p className="text-slate-600 text-sm mb-4">Permanently delete your account and all associated data.</p>
+              <h2 className="text-lg font-semibold text-slate-800 mb-4">{tx('Danger Zone', 'منطقة الحذف')}</h2>
+              <p className="text-slate-600 text-sm mb-4">{tx('Permanently delete your account and all associated data.', 'احذف حسابك وكل البيانات المرتبطة به نهائيًا.')}</p>
               <button
                 onClick={() => setShowDeleteModal(true)}
                 className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
               >
-                Delete Account
+                {tx('Delete Account', 'حذف الحساب')}
               </button>
             </div>
           </div>
@@ -283,15 +286,15 @@ export default function SettingsClient() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full">
             <div className="border-b border-slate-200 p-6">
-              <h3 className="text-xl font-semibold text-slate-800">Confirm Account Deletion</h3>
+              <h3 className="text-xl font-semibold text-slate-800">{tx('Confirm Account Deletion', 'تأكيد حذف الحساب')}</h3>
               <p className="text-sm text-slate-600 mt-2">
-                This will permanently delete your account and data. This action cannot be undone.
+                {tx('This will permanently delete your account and data. This action cannot be undone.', 'سيؤدي هذا إلى حذف حسابك وبياناتك نهائيًا. لا يمكن التراجع عن هذا الإجراء.')}
               </p>
             </div>
             <div className="p-6 space-y-4">
               <div>
                 <label className="block text-sm font-medium text-slate-700 mb-2">
-                  Type DELETE to confirm
+                  {tx('Type DELETE to confirm', 'اكتب DELETE للتأكيد')}
                 </label>
                 <input
                   type="text"
@@ -310,7 +313,7 @@ export default function SettingsClient() {
                   className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50"
                   disabled={deletingAccount}
                 >
-                  Cancel
+                  {tx('Cancel', 'إلغاء')}
                 </button>
                 <button
                   onClick={handleDeleteAccount}
@@ -321,7 +324,7 @@ export default function SettingsClient() {
                   }`}
                   disabled={deleteConfirmText !== 'DELETE' || deletingAccount}
                 >
-                  {deletingAccount ? 'Deleting...' : 'Delete Account'}
+                  {deletingAccount ? tx('Deleting...', 'جارٍ الحذف...') : tx('Delete Account', 'حذف الحساب')}
                 </button>
               </div>
             </div>

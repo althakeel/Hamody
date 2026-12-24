@@ -231,12 +231,12 @@ export default function OrdersClient() {
                     className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
                     onClick={() => router.push('/admin/profile')}
                 >
-                    Edit Profile
+                    {isArabic ? 'تعديل الملف' : 'Edit Profile'}
                 </button>
             </div>
             {orders.length > 0 ? (
                 <div className="my-20 max-w-7xl mx-auto">
-                    <PageTitle heading="My Orders" text={`Showing total ${orders.length} orders`} linkText={'Go to home'} />
+                    <PageTitle heading={isArabic ? 'طلباتي' : 'My Orders'} text={isArabic ? `عرض ${orders.length} طلب` : `Showing total ${orders.length} orders`} linkText={isArabic ? 'الرئيسية' : 'Go to home'} />
 
                     {/* Card-based layout instead of table */}
                     <div className="mt-8 space-y-6">
@@ -247,7 +247,7 @@ export default function OrdersClient() {
                 </div>
             ) : (
                 <div className="min-h-[80vh] mx-6 flex items-center justify-center text-slate-400">
-                    <h1 className="text-2xl sm:text-4xl font-semibold">You have no orders</h1>
+                    <h1 className="text-2xl sm:text-4xl font-semibold">{isArabic ? 'ليس لديك طلبات' : 'You have no orders'}</h1>
                 </div>
             )}
         </div>

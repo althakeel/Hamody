@@ -9,6 +9,7 @@ import axios from 'axios'
 import { ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { getProductPath } from '@/lib/productUrl'
 import { getProductThumbnailUrl } from '@/lib/productMedia'
+import { cardImageSrc } from '@/lib/cardImage'
 import { PLACEHOLDER_IMAGE } from '@/lib/mediaUrls'
 import { decodeHtmlEntities } from '@/lib/displayText'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
@@ -112,7 +113,7 @@ function ShopContent() {
 
     useEffect(() => {
         let isActive = true;
-        fetch('/api/categories', { credentials: 'same-origin', cache: 'no-store' })
+        fetch('/api/categories?lite=1', { credentials: 'same-origin', cache: 'no-store' })
             .then((res) => res.json())
             .then((data) => {
                 if (!isActive) return;
@@ -318,7 +319,11 @@ function ShopContent() {
 
     const rootCategories = useMemo(() => {
         return categories
-            .filter((category) => !category?.parentId && Number(category?.productCount) > 0)
+            .filter((category) => {
+                if (category?.parentId) return false;
+                if (category?.productCount == null || category?.productCount === '') return true;
+                return Number(category.productCount) > 0;
+            })
             .sort((a, b) => localizeCategoryName(a).localeCompare(localizeCategoryName(b), locale));
     }, [categories, localizeCategoryName, locale]);
 
@@ -372,7 +377,7 @@ function ShopContent() {
 
     const fastSellingProduct = fastSellingProducts[fastSellingIndex];
     const fastSellingImage = fastSellingProduct
-        ? getProductThumbnailUrl(fastSellingProduct, { fallback: PLACEHOLDER_IMAGE })
+        ? cardImageSrc(getProductThumbnailUrl(fastSellingProduct, { fallback: PLACEHOLDER_IMAGE }), 512)
         : PLACEHOLDER_IMAGE;
 
     const showingFrom = products.length > 0 ? 1 : 0;

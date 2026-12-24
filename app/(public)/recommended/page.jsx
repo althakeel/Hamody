@@ -9,6 +9,7 @@ import { decodeHtmlEntities } from '@/lib/displayText';
 import { getLocalizedCategoryName } from '@/lib/categoryLocalization';
 import { getProductPath } from '@/lib/productUrl';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { PLACEHOLDER_IMAGE } from '@/lib/mediaUrls';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import {
@@ -82,7 +83,7 @@ function RecommendedContent() {
 
   useEffect(() => {
     let isActive = true;
-    fetch('/api/categories', { credentials: 'same-origin', cache: 'no-store' })
+    fetch('/api/categories?lite=1', { credentials: 'same-origin', cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (!isActive) return;
@@ -106,7 +107,11 @@ function RecommendedContent() {
 
   const rootCategories = useMemo(() => {
     return categories
-            .filter((category) => !category?.parentId && Number(category?.productCount) > 0)
+            .filter((category) => {
+                if (category?.parentId) return false;
+                if (category?.productCount == null || category?.productCount === '') return true;
+                return Number(category.productCount) > 0;
+            })
       .sort((a, b) => localizeCategoryName(a).localeCompare(localizeCategoryName(b), locale));
   }, [categories, localizeCategoryName, locale]);
 
@@ -221,7 +226,7 @@ function RecommendedContent() {
 
   const fastSellingProduct = fastSellingProducts[fastSellingIndex];
   const fastSellingImage = fastSellingProduct
-    ? getProductThumbnailUrl(fastSellingProduct, { fallback: PLACEHOLDER_IMAGE })
+    ? cardImageSrc(getProductThumbnailUrl(fastSellingProduct, { fallback: PLACEHOLDER_IMAGE }), 512)
     : PLACEHOLDER_IMAGE;
 
   const showingFrom = totalProducts > 0 ? ((currentPage - 1) * RECOMMENDED_PAGE_SIZE) + 1 : 0;

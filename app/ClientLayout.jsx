@@ -112,7 +112,7 @@ function shouldHideStorefrontChrome(pathname) {
   return STOREFRONT_HIDDEN_PREFIXES.some((prefix) => pathname?.startsWith(prefix));
 }
 
-export default function ClientLayout({ children, initialStorefrontLanguage = 'en' }) {
+export default function ClientLayout({ children, initialStorefrontLanguage = 'ar' }) {
   const pathname = usePathname();
   const hideStorefrontChrome = shouldHideStorefrontChrome(pathname);
 

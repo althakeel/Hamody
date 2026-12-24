@@ -1,4 +1,5 @@
 import { getAllActiveCategories, getPublishedCategoryProductCounts } from '@/lib/categoryPageData';
+import { getCachedData, setCachedData } from '@/lib/cache';
 import { omitUnstockedCategories } from '@/lib/categoryProductStats';
 import CategoriesDirectoryView from '@/components/categories/CategoriesDirectoryView';
 import connectDB from '@/lib/mongodb';
@@ -10,7 +11,7 @@ export const revalidate = 300;
 
 export const metadata = {
   title: 'Shop by Category | hamody.com',
-  description: 'Browse all product categories at hamody.com — electronics, fashion, home, beauty, and more.',
+  description: 'Browse Hamody collections for traditional sculptures, outdoor camping, kitchen, and home living.',
 };
 
 function categoryHasImage(category, childrenByParent) {
@@ -42,40 +43,65 @@ function categoryImageRelevance(productName, categoryName) {
   return score;
 }
 
+function firstProductImage(images) {
+  if (!Array.isArray(images)) return '';
+  for (const entry of images) {
+    if (!entry) continue;
+    if (typeof entry === 'string' && entry.trim()) return entry.trim();
+    if (typeof entry === 'object') {
+      const url = String(entry.url || entry.src || entry.path || '').trim();
+      if (url) return url;
+    }
+  }
+  return '';
+}
+
 async function productImagesForCategories(categories) {
-  const ids = categories.map((category) => category?._id).filter(Boolean);
+  const ids = categories.map((category) => String(category?._id || '')).filter(Boolean);
   if (!ids.length) return {};
 
+  const cacheKey = `public:category-fallback-images:v1:${ids.slice().sort().join(',')}`;
+  const cached = getCachedData(cacheKey);
+  if (cached) return cached;
+
   await connectDB();
-  const products = await Product.find({
-    $and: [
-      STOREFRONT_PUBLISHED_FILTER,
-      { $or: [{ category: { $in: ids } }, { categories: { $in: ids } }] },
-      { 'images.0': { $exists: true, $nin: ['', null] } },
-    ],
-  })
-    .select('name category categories images')
-    .sort({ createdAt: -1 })
-    .limit(240)
-    .lean();
+  const rows = await Product.aggregate([
+    {
+      $match: {
+        ...STOREFRONT_PUBLISHED_FILTER,
+        'images.0': { $exists: true, $nin: ['', null] },
+        $or: [{ category: { $in: ids } }, { categories: { $in: ids } }],
+      },
+    },
+    {
+      $project: {
+        name: 1,
+        category: 1,
+        categories: 1,
+        image: { $arrayElemAt: ['$images', 0] },
+      },
+    },
+  ]);
 
   const namesById = new Map(categories.map((category) => [String(category._id), category.name || '']));
   const bestById = {};
-  for (const product of products) {
-    const image = String((Array.isArray(product.images) ? product.images.find(Boolean) : '') || '').trim();
+  for (const product of rows) {
+    const image = firstProductImage([product.image, ...(Array.isArray(product.images) ? product.images : [])])
+      || (typeof product.image === 'string' ? product.image.trim() : firstProductImage([product.image]));
     if (!image) continue;
     const keys = [product.category, ...(Array.isArray(product.categories) ? product.categories : [])];
     for (const key of keys) {
       const id = String(key || '');
       if (!namesById.has(id)) continue;
       const score = categoryImageRelevance(product.name, namesById.get(id));
-      if (score <= 0) continue;
       const current = bestById[id];
       if (!current || score > current.score) bestById[id] = { image, score };
     }
   }
 
-  return Object.fromEntries(Object.entries(bestById).map(([id, pick]) => [id, pick.image]));
+  const images = Object.fromEntries(Object.entries(bestById).map(([id, pick]) => [id, pick.image]));
+  setCachedData(cacheKey, images, 600);
+  return images;
 }
 
 function buildChildrenByParent(allCategories) {

@@ -270,9 +270,9 @@ export default function CareersPage() {
             <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#E52721]" />
             <span>
               {fill(copy.locationText, {
-                street: HAMODY_BUSINESS_STREET,
-                city: HAMODY_BUSINESS_CITY,
-                country: HAMODY_BUSINESS_COUNTRY,
+                street: isArabic ? 'المستودع رقم 1، شارع 18 مليحة، المنطقة الصناعية' : HAMODY_BUSINESS_STREET,
+                city: isArabic ? 'الشارقة' : HAMODY_BUSINESS_CITY,
+                country: isArabic ? 'الإمارات العربية المتحدة' : HAMODY_BUSINESS_COUNTRY,
                 hours,
               })}
             </span>
@@ -295,7 +295,7 @@ export default function CareersPage() {
                 {HAMODY_SUPPORT_EMAIL}
               </a>
               {' · '}
-              <a href={`tel:${HAMODY_CUSTOMER_SUPPORT_TEL}`} className="font-semibold text-slate-800 hover:underline">
+              <a href={HAMODY_CUSTOMER_SUPPORT_TEL} dir="ltr" className="font-semibold text-slate-800 hover:underline">
                 {phone}
               </a>
             </p>

@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/useAuth'
 import { addToCart, uploadCart, removeFromCart } from '@/lib/features/cart/cartSlice'
 import { useStorefrontMarket } from '@/lib/useStorefrontMarket'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
+import { playWishlistFlyAnimation } from '@/lib/wishlistFlyAnimation'
 
 import { getLocalizedProductName, limitProductCardName } from '@/lib/displayText'
 import { getContentDirection } from '@/lib/storefrontLanguage'
@@ -360,6 +361,8 @@ const ProductCard = ({
     event.preventDefault()
     event.stopPropagation()
     if (wishlistBusy || !productId) return
+    const flyFrom = event.currentTarget
+    const adding = !inWishlist
     setWishlistBusy(true)
     try {
       if (user) {
@@ -402,6 +405,7 @@ const ProductCard = ({
       setInWishlist(!inWishlist)
       wishlistIdCache = null
       window.dispatchEvent(new Event('wishlistUpdated'))
+      if (adding) playWishlistFlyAnimation(flyFrom)
     } catch (error) {
       console.error('Error updating wishlist:', error)
     } finally {
@@ -442,7 +446,10 @@ const ProductCard = ({
       onMouseLeave={hasSecondary ? () => setHovered(false) : undefined}
       className={`group ${PRODUCT_CARD_SHELL_CLASS} ${hasCarouselWidth ? '' : hasCustomGridWidth ? 'min-w-0' : PRODUCT_CARD_CELL_CLASS} ${compactAll ? 'h-full' : ''} ${className}`.trim()}
     >
-      <div className={`relative w-full overflow-hidden bg-white ${isPdpCard ? '' : 'border border-[#ECE6DE] transition-colors duration-300 group-hover:border-[#DCCBAF]'} ${imageAspectClass}`}>
+      <div
+        data-wishlist-fly-source="true"
+        className={`relative w-full overflow-hidden bg-white ${isPdpCard ? '' : 'border border-[#ECE6DE] transition-colors duration-300 group-hover:border-[#DCCBAF]'} ${imageAspectClass}`}
+      >
         {showCardMedia && cardPreview.type === 'delayed-video' && !showCardVideo ? (
           <>
             <Image

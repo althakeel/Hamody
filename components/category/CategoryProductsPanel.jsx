@@ -10,12 +10,23 @@ import { decodeHtmlEntities } from '@/lib/displayText';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
 import { PRODUCT_CARD_GRID_CLASS_5 } from '@/lib/storefrontCarousel';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
-import { sortOutOfStockLast } from '@/lib/productVisibility';
+
+function listingNeedsClientSort(sortBy = 'newest') {
+  return sortBy === 'rating' || sortBy === 'discount' || sortBy === 'popularity';
+}
 
 const CATEGORY_PRODUCTS_PAGE_SIZE = 40;
 const EAGER_CARD_COUNT = 15;
 
 const warmedCardImages = new Set();
+
+const DEFAULT_FILTERS = {
+  categories: [],
+  priceRange: { min: 0, max: 100000 },
+  rating: 0,
+  inStock: false,
+  sortBy: 'newest',
+};
 
 function warmCardImages(products = [], limit = 24) {
   if (typeof window === 'undefined') return;
@@ -44,77 +55,51 @@ function warmCardImages(products = [], limit = 24) {
   };
   pump();
 }
-function applyProductFilters(products, activeFilters) {
-  return products.filter((product) => {
-    if (activeFilters.categories.length > 0) {
-      const productCategories = [
-        product.category,
-        ...(Array.isArray(product.categories) ? product.categories : []),
-      ].filter(Boolean);
 
-      const hasMatchingCategory = productCategories.some((cat) =>
-        activeFilters.categories.includes(cat)
-      );
-      if (!hasMatchingCategory) return false;
-    }
-
-    const price = Number(product.price || 0);
-    if (price < activeFilters.priceRange.min || price > activeFilters.priceRange.max) {
-      return false;
-    }
-
-    if (activeFilters.rating > 0) {
-      const avgRating = product.averageRating || 0;
-      if (avgRating < activeFilters.rating) return false;
-    }
-
-    if (activeFilters.inStock && product.inStock === false) {
-      return false;
-    }
-
-    return true;
+function listingQueryKey(filters) {
+  const maxPrice = Number(filters?.priceRange?.max);
+  return JSON.stringify({
+    categories: [...(filters?.categories || [])].map(String).sort(),
+    minPrice: Number(filters?.priceRange?.min) || 0,
+    maxPrice: Number.isFinite(maxPrice) ? maxPrice : 100000,
+    rating: Number(filters?.rating) || 0,
+    inStock: Boolean(filters?.inStock),
+    sortBy: filters?.sortBy || 'newest',
   });
+}
+
+function needsServerListing(filters) {
+  const maxPrice = Number(filters?.priceRange?.max);
+  return Boolean(
+    (filters?.categories || []).length
+    || filters?.inStock
+    || (Number(filters?.priceRange?.min) || 0) > 0
+    || (Number.isFinite(maxPrice) && maxPrice > 0 && maxPrice < 100000)
+    || (filters?.sortBy && filters.sortBy !== 'newest'),
+  );
+}
+
+function applyRatingFilter(products, rating) {
+  if (!(Number(rating) > 0)) return products;
+  return products.filter((product) => (product.averageRating || 0) >= rating);
 }
 
 function sortProducts(products, sortBy) {
   const sorted = [...products];
-  let ordered = sorted;
-
-  switch (sortBy) {
-    case 'price-low-high':
-      ordered = sorted.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
-      break;
-    case 'price-high-low':
-      ordered = sorted.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
-      break;
-    case 'rating':
-      ordered = sorted.sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0));
-      break;
-    case 'discount':
-      ordered = sorted.sort((a, b) => {
-        const discountA = a.AED > a.price ? ((a.AED - a.price) / a.AED) * 100 : 0;
-        const discountB = b.AED > b.price ? ((b.AED - b.price) / b.AED) * 100 : 0;
-        return discountB - discountA;
-      });
-      break;
-    case 'popularity':
-      ordered = sorted.sort((a, b) => (b.ratingCount || 0) - (a.ratingCount || 0));
-      break;
-    case 'newest':
-    default: {
-      const pinned = sorted
-        .filter((product) => Number.isFinite(Number(product.merchandiseRank)))
-        .sort((a, b) => Number(a.merchandiseRank) - Number(b.merchandiseRank));
-      const rest = sortOutOfStockLast(
-        sorted
-          .filter((product) => !Number.isFinite(Number(product.merchandiseRank)))
-          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)),
-      );
-      return [...pinned, ...rest];
-    }
+  if (sortBy === 'rating') {
+    return sorted.sort((a, b) => (b.averageRating || 0) - (a.averageRating || 0));
   }
-
-  return sortOutOfStockLast(ordered);
+  if (sortBy === 'discount') {
+    return sorted.sort((a, b) => {
+      const discountA = a.AED > a.price ? ((a.AED - a.price) / a.AED) * 100 : 0;
+      const discountB = b.AED > b.price ? ((b.AED - b.price) / b.AED) * 100 : 0;
+      return discountB - discountA;
+    });
+  }
+  if (sortBy === 'popularity') {
+    return sorted.sort((a, b) => (b.ratingCount || 0) - (a.ratingCount || 0));
+  }
+  return sorted;
 }
 
 export default function CategoryProductsPanel({
@@ -132,53 +117,55 @@ export default function CategoryProductsPanel({
   const [total, setTotal] = useState(Number(totalCount) || products.length);
   const [loadingPage, setLoadingPage] = useState(false);
   const [loadError, setLoadError] = useState('');
-  const sentinelRef = useRef(null);
-  const loadingMoreLockRef = useRef(false);
   const requestIdRef = useRef(0);
   const incomingKeyRef = useRef('');
   const pageCacheRef = useRef(new Map());
   const pageInflightRef = useRef(new Map());
-  const [activeFilters, setActiveFilters] = useState({
-    categories: [],
-    priceRange: { min: 0, max: 100000 },
-    rating: 0,
-    inStock: false,
-    sortBy: 'newest',
-  });
+  const gridRef = useRef(null);
+  const [activeFilters, setActiveFilters] = useState(DEFAULT_FILTERS);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const clearSheetFiltersRef = useRef(() => {});
 
   const incomingKey = `${categoryId}|${moreProductsHref}|${products.map((product) => String(product?._id || product?.slug || '')).join(',')}|${totalCount}`;
+  const filterKey = listingQueryKey(activeFilters);
+  const serverListing = needsServerListing(activeFilters);
 
-  const buildPageUrl = useCallback((pageNumber) => {
+  const buildPageUrl = useCallback((pageNumber, filters) => {
     const params = new URLSearchParams({
       page: String(pageNumber),
       limit: String(CATEGORY_PRODUCTS_PAGE_SIZE),
     });
     if (categoryId) params.set('categoryId', categoryId);
+    if (filters?.sortBy) params.set('sort', filters.sortBy);
+    if ((Number(filters?.priceRange?.min) || 0) > 0) params.set('minPrice', String(filters.priceRange.min));
+    const maxPrice = Number(filters?.priceRange?.max);
+    if (Number.isFinite(maxPrice) && maxPrice > 0 && maxPrice < 100000) params.set('maxPrice', String(maxPrice));
+    if (filters?.inStock) params.set('inStock', '1');
+    if ((filters?.categories || []).length) params.set('categories', filters.categories.join(','));
     return moreProductsHref
       ? `${moreProductsHref}${moreProductsHref.includes('?') ? '&' : '?'}${params.toString()}`
       : `/api/public/category-products?${params.toString()}`;
   }, [categoryId, moreProductsHref]);
 
-  const requestPage = useCallback((pageNumber) => {
+  const requestPage = useCallback((pageNumber, filters) => {
+    const cacheKey = `${listingQueryKey(filters)}:${pageNumber}`;
     const cache = pageCacheRef.current;
     const inflight = pageInflightRef.current;
-    const cached = cache.get(pageNumber);
+    const cached = cache.get(cacheKey);
     if (cached) return Promise.resolve(cached);
-    const pending = inflight.get(pageNumber);
+    const pending = inflight.get(cacheKey);
     if (pending) return pending;
-    const job = fetch(buildPageUrl(pageNumber))
+    const job = fetch(buildPageUrl(pageNumber, filters))
       .then(async (res) => {
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || 'Failed to load products');
-        cache.set(pageNumber, data);
+        cache.set(cacheKey, data);
         return data;
       })
       .finally(() => {
-        inflight.delete(pageNumber);
+        inflight.delete(cacheKey);
       });
-    inflight.set(pageNumber, job);
+    inflight.set(cacheKey, job);
     return job;
   }, [buildPageUrl]);
 
@@ -186,7 +173,6 @@ export default function CategoryProductsPanel({
     if (incomingKeyRef.current === incomingKey) return undefined;
     incomingKeyRef.current = incomingKey;
     requestIdRef.current += 1;
-    loadingMoreLockRef.current = false;
     pageCacheRef.current = new Map();
     pageInflightRef.current = new Map();
     setPageProducts(products);
@@ -194,61 +180,43 @@ export default function CategoryProductsPanel({
     setTotal(Number(totalCount) || products.length);
     setLoadError('');
     setLoadingPage(false);
+    setActiveFilters(DEFAULT_FILTERS);
   }, [incomingKey, products, totalCount]);
 
-  const totalPages = Math.max(1, Math.ceil((total || pageProducts.length) / CATEGORY_PRODUCTS_PAGE_SIZE));
-
-  const loadNextPage = useCallback(async () => {
-    if ((!categoryId && !moreProductsHref) || loadingMoreLockRef.current) return;
-    if (page >= totalPages) return;
-
-    const nextPage = page + 1;
+  const loadPage = useCallback(async (pageNumber, filters) => {
+    if (!categoryId && !moreProductsHref) return;
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
-    loadingMoreLockRef.current = true;
-    const alreadyCached = pageCacheRef.current.has(nextPage);
-    if (!alreadyCached) setLoadingPage(true);
+    setLoadingPage(true);
     setLoadError('');
     try {
-      const data = await requestPage(nextPage);
+      const data = await requestPage(pageNumber, filters);
       if (requestIdRef.current !== requestId) return;
-      const incoming = Array.isArray(data.products) ? data.products : [];
-      setPageProducts((current) => {
-        const seen = new Set(current.map((product) => String(product?._id || product?.slug || '')));
-        const next = incoming.filter((product) => {
-          const key = String(product?._id || product?.slug || '');
-          if (!key || seen.has(key)) return false;
-          seen.add(key);
-          return true;
-        });
-        return next.length ? [...current, ...next] : current;
-      });
-      setPage(Number(data.page) || nextPage);
-      if (Number.isFinite(Number(data.total))) {
-        setTotal(Number(data.total));
-      }
+      setPageProducts(Array.isArray(data.products) ? data.products : []);
+      setPage(Number(data.page) || pageNumber);
+      if (Number.isFinite(Number(data.total))) setTotal(Number(data.total));
     } catch (error) {
+      if (requestIdRef.current !== requestId) return;
       setLoadError(error?.message || 'Failed to load products');
     } finally {
-      setLoadingPage(false);
-      loadingMoreLockRef.current = false;
+      if (requestIdRef.current === requestId) setLoadingPage(false);
     }
-  }, [categoryId, moreProductsHref, page, requestPage, totalPages]);
-
-  const hasMoreProducts = page < totalPages;
+  }, [categoryId, moreProductsHref, requestPage]);
 
   useEffect(() => {
-    if ((!categoryId && !moreProductsHref) || !hasMoreProducts) return undefined;
-    const nextPage = page + 1;
-    const timer = window.setTimeout(() => {
-      requestPage(nextPage)
-        .then((data) => {
-          warmCardImages(Array.isArray(data?.products) ? data.products : [], 24);
-        })
-        .catch(() => {});
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, [categoryId, hasMoreProducts, moreProductsHref, page, requestPage]);
+    if (incomingKeyRef.current !== incomingKey) return undefined;
+    if (page === 1 && !serverListing) {
+      setPageProducts(products);
+      setTotal(Number(totalCount) || products.length);
+      setLoadError('');
+      setLoadingPage(false);
+      return undefined;
+    }
+    void loadPage(page, activeFilters);
+    return undefined;
+  }, [activeFilters, incomingKey, loadPage, page, products, serverListing, totalCount]);
+
+  const totalPages = Math.max(1, Math.ceil((Number(total) || 0) / CATEGORY_PRODUCTS_PAGE_SIZE) || 1);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -257,32 +225,18 @@ export default function CategoryProductsPanel({
     return () => window.clearTimeout(timer);
   }, [pageProducts]);
 
-  useEffect(() => {
-    const node = sentinelRef.current;
-    if (!node || loadingPage || !hasMoreProducts) return undefined;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        if (loadingMoreLockRef.current) return;
-        void loadNextPage();
-      },
-      { root: null, rootMargin: '600px 0px', threshold: 0 },
-    );
-
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasMoreProducts, loadingPage, loadNextPage, pageProducts.length]);
+  const filtersRef = useRef(activeFilters);
+  filtersRef.current = activeFilters;
 
   const handleFilterChange = useCallback((filters) => {
-    setActiveFilters((current) => (
-      JSON.stringify(current) === JSON.stringify(filters) ? current : filters
-    ));
+    if (listingQueryKey(filtersRef.current) === listingQueryKey(filters)) return;
+    setActiveFilters(filters);
+    setPage(1);
   }, []);
 
   const filteredAndSortedProducts = useMemo(() => {
-    const filtered = applyProductFilters(pageProducts, activeFilters);
-    if (!activeFilters.sortBy || activeFilters.sortBy === 'newest') return filtered;
+    const filtered = applyRatingFilter(pageProducts, activeFilters.rating);
+    if (!listingNeedsClientSort(activeFilters.sortBy)) return filtered;
     return sortProducts(filtered, activeFilters.sortBy);
   }, [pageProducts, activeFilters]);
 
@@ -295,17 +249,21 @@ export default function CategoryProductsPanel({
     activeFilters.priceRange.max < 100000;
 
   const clearFilters = () => {
-    setActiveFilters({
-      categories: [],
-      priceRange: { min: 0, max: 100000 },
-      rating: 0,
-      inStock: false,
-      sortBy: 'newest',
-    });
+    setActiveFilters(DEFAULT_FILTERS);
+    setPage(1);
   };
 
-  const showingFrom = pageProducts.length > 0 ? 1 : 0;
-  const showingTo = pageProducts.length;
+  const goToPage = (nextPage) => {
+    const safePage = Math.min(totalPages, Math.max(1, nextPage));
+    if (safePage === page || loadingPage) return;
+    setPage(safePage);
+    gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const showingFrom = pageProducts.length > 0 ? ((page - 1) * CATEGORY_PRODUCTS_PAGE_SIZE) + 1 : 0;
+  const showingTo = pageProducts.length > 0
+    ? Math.min(total || showingFrom + pageProducts.length - 1, showingFrom + pageProducts.length - 1)
+    : 0;
 
   const sidebarProps = {
     products: pageProducts,
@@ -315,37 +273,41 @@ export default function CategoryProductsPanel({
     showCategoryFilter: !showSubcategoryLinks,
   };
 
-  const productsGrid =
-    filteredAndSortedProducts.length > 0 ? (
-      <div className={PRODUCT_CARD_GRID_CLASS_5}>
-        {filteredAndSortedProducts.map((product, index) => (
-          <ProductCard
-            key={String(product._id || product.slug)}
-            product={product}
-            priorityImages={index < EAGER_CARD_COUNT}
-            deferImages={index >= EAGER_CARD_COUNT}
-          />
-        ))}
-      </div>
-    ) : (
-      <div className="rounded-lg border border-gray-200 bg-white py-16 text-center">
-        <p className="text-lg text-gray-500">{t('category.noMatch')}</p>
-        {hasActiveFilters ? (
-          <button
-            type="button"
-            onClick={clearFilters}
-            className="mt-4 rounded-lg bg-orange-500 px-6 py-2 text-white transition hover:bg-orange-600"
-          >
-            {t('category.clearFilters')}
-          </button>
-        ) : null}
-      </div>
-    );
+  const productsGrid = loadingPage ? (
+    <div className="flex items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white py-16 text-sm text-gray-500">
+      <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+      {t('shop.loadingProducts')}
+    </div>
+  ) : filteredAndSortedProducts.length > 0 ? (
+    <div className={PRODUCT_CARD_GRID_CLASS_5}>
+      {filteredAndSortedProducts.map((product, index) => (
+        <ProductCard
+          key={String(product._id || product.slug)}
+          product={product}
+          priorityImages={index < EAGER_CARD_COUNT}
+          deferImages={index >= EAGER_CARD_COUNT}
+        />
+      ))}
+    </div>
+  ) : (
+    <div className="rounded-lg border border-gray-200 bg-white py-16 text-center">
+      <p className="text-lg text-gray-500">{t('category.noMatch')}</p>
+      {hasActiveFilters ? (
+        <button
+          type="button"
+          onClick={clearFilters}
+          className="mt-4 rounded-lg bg-orange-500 px-6 py-2 text-white transition hover:bg-orange-600"
+        >
+          {t('category.clearFilters')}
+        </button>
+      ) : null}
+    </div>
+  );
 
   return (
     <>
       {showSubcategoryLinks && subcategoryLinks.length > 0 ? (
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1 xl:hidden">
+        <div className="mb-4 flex gap-2 overflow-x-auto pb-1 lg:hidden">
           {subcategoryLinks.map((link) => (
             <Link
               key={link.href}
@@ -358,7 +320,7 @@ export default function CategoryProductsPanel({
         </div>
       ) : null}
 
-      <div className={`mb-4 flex items-center justify-between xl:hidden ${isArabic ? 'flex-row-reverse' : ''}`}>
+      <div className={`mb-4 flex items-center justify-between lg:hidden ${isArabic ? 'flex-row-reverse' : ''}`}>
         <p className="text-sm text-gray-600">
           {t('category.ofProducts', {
             shown: `${showingFrom.toLocaleString(isArabic ? 'ar-AE' : 'en')}-${showingTo.toLocaleString(isArabic ? 'ar-AE' : 'en')}`,
@@ -375,35 +337,59 @@ export default function CategoryProductsPanel({
         </button>
       </div>
 
-      <div className="flex gap-6">
-        <div className="hidden w-56 shrink-0 xl:block">
+      <div className="flex gap-6" ref={gridRef}>
+        <div className="hidden w-56 shrink-0 lg:block">
           <ProductFilterSidebar {...sidebarProps} />
         </div>
 
         <div className="min-w-0 flex-1">
+          <div className={`mb-4 hidden items-center justify-between lg:flex ${isArabic ? 'flex-row-reverse' : ''}`}>
+            <p className="text-sm text-gray-600">
+              {t('category.ofProducts', {
+                shown: `${showingFrom.toLocaleString(isArabic ? 'ar-AE' : 'en')}-${showingTo.toLocaleString(isArabic ? 'ar-AE' : 'en')}`,
+                total: (total || pageProducts.length).toLocaleString(isArabic ? 'ar-AE' : 'en'),
+              })}
+            </p>
+            {totalPages > 1 ? (
+              <p className="text-sm text-gray-500">
+                {t('shop.pageOf', { page, total: totalPages })}
+              </p>
+            ) : null}
+          </div>
           {productsGrid}
           {loadError ? (
             <div className="mt-4 text-center">
               <p className="text-sm text-red-600">{loadError}</p>
               <button
                 type="button"
-                onClick={() => void loadNextPage()}
+                onClick={() => void loadPage(page, activeFilters)}
                 className="mt-2 text-sm font-medium text-orange-600 hover:text-orange-700"
               >
-                {t('category.loadingMore')}
+                {t('shop.loadingProducts')}
               </button>
             </div>
           ) : null}
-          {hasMoreProducts ? (
-            <div ref={sentinelRef} className="mt-8 flex items-center justify-center gap-2 py-6 text-sm text-gray-500">
-              {loadingPage ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                  {t('category.loadingMore')}
-                </>
-              ) : (
-                <span className="h-5 w-full" aria-hidden="true" />
-              )}
+          {totalPages > 1 ? (
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => goToPage(page - 1)}
+                disabled={page <= 1 || loadingPage}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {t('shop.previous')}
+              </button>
+              <span className="px-3 text-sm text-gray-600">
+                {t('shop.pageOf', { page, total: totalPages })}
+              </span>
+              <button
+                type="button"
+                onClick={() => goToPage(page + 1)}
+                disabled={page >= totalPages || loadingPage}
+                className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {t('shop.next')}
+              </button>
             </div>
           ) : null}
         </div>
@@ -433,7 +419,7 @@ export default function CategoryProductsPanel({
             onClick={() => setMobileFiltersOpen(false)}
             className="rounded-xl bg-orange-500 py-3 text-sm font-semibold text-white hover:bg-orange-600"
           >
-            {t('category.showProducts', { count: filteredAndSortedProducts.length })}
+            {t('category.showProducts', { count: total || filteredAndSortedProducts.length })}
           </button>
         </div>
       </ProductFilterSheet>

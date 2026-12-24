@@ -9,8 +9,10 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { CatalogGridSkeleton } from '@/components/home/HomeSectionSkeletons';
 import { fetchProducts } from '@/lib/features/product/productSlice';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 export default function RecentlyViewedPage() {
+  const { t, isArabic } = useStorefrontI18n();
   const router = useRouter();
   const dispatch = useDispatch();
   const products = useSelector(state => state.product.list);
@@ -95,7 +97,7 @@ export default function RecentlyViewedPage() {
   }, [products, productsLoading, user, getToken, initialized]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" dir={isArabic ? 'rtl' : 'ltr'}>
       <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -103,14 +105,14 @@ export default function RecentlyViewedPage() {
             onClick={() => router.back()}
             className="flex items-center gap-2 text-sm text-gray-600 hover:text-gray-900 mb-4 transition"
           >
-            <ChevronLeft size={18} />
-            Back
+            <ChevronLeft size={18} className={isArabic ? 'rotate-180' : ''} />
+            {t('recent.back')}
           </button>
           
           <div>
-            <span className="text-xs font-bold text-orange-600 uppercase tracking-wider">Your History</span>
-            <h1 className="text-3xl font-bold text-gray-900 mt-1">Recently Viewed Products</h1>
-            <p className="text-gray-600 mt-2">Products you've recently checked out</p>
+            <span className="text-xs font-bold text-orange-600 uppercase tracking-wider">{t('recent.history')}</span>
+            <h1 className="text-3xl font-bold text-gray-900 mt-1">{t('recent.title')}</h1>
+            <p className="text-gray-600 mt-2">{t('recent.subtitle')}</p>
           </div>
         </div>
 
@@ -119,19 +121,19 @@ export default function RecentlyViewedPage() {
           <CatalogGridSkeleton count={8} />
         ) : recentProducts.length === 0 ? (
           <div className="text-center py-16 bg-white rounded-lg border border-gray-200">
-            <p className="text-gray-500 text-lg mb-2">No recently viewed products</p>
-            <p className="text-gray-400 text-sm mb-6">Start browsing to see your history here</p>
+            <p className="text-gray-500 text-lg mb-2">{t('recent.emptyTitle')}</p>
+            <p className="text-gray-400 text-sm mb-6">{t('recent.emptyText')}</p>
             <button 
               onClick={() => router.push('/shop')}
               className="px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition"
             >
-              Browse Products
+              {t('recent.browse')}
             </button>
           </div>
         ) : (
           <>
             <div className="mb-4 text-sm text-gray-600">
-              Showing {recentProducts.length} recently viewed {recentProducts.length === 1 ? 'product' : 'products'}
+              {t('recent.showing', { count: recentProducts.length, label: recentProducts.length === 1 ? t('recent.product') : t('recent.products') })}
             </div>
             <div className="grid grid-cols-2 items-stretch gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
               {recentProducts.map((product) => (

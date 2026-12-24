@@ -8,6 +8,7 @@ import {
 } from '@/lib/phoneValidation';
 import { UAE_PHONE_CODE, UAE_PHONE_CODE_OPTIONS } from '@/assets/countryCodes';
 import { usePhoneCountryCodeGuard } from '@/lib/usePhoneCountryCodeGuard';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 export default function PhoneNumberField({
   phone,
@@ -29,6 +30,7 @@ export default function PhoneNumberField({
   inputKey,
   autoComplete = 'tel-national',
 }) {
+  const { language, isArabic } = useStorefrontI18n();
   const resolvedOptions = countryOptions.length > 0 ? countryOptions : UAE_PHONE_CODE_OPTIONS;
   const resolvedPhoneCode = resolvedOptions.some((c) => c.code === phoneCode)
     ? phoneCode
@@ -39,6 +41,7 @@ export default function PhoneNumberField({
     phone,
     setPhone: onPhoneChange,
     countryCode: resolvedPhoneCode,
+    language,
   });
 
   return (
@@ -50,7 +53,7 @@ export default function PhoneNumberField({
         {singleCode ? (
           <span
             className={selectClassName}
-            aria-label="Phone country code"
+            aria-label={isArabic ? 'رمز الدولة' : 'Phone country code'}
           >
             {resolvedPhoneCode}
           </span>
@@ -61,7 +64,7 @@ export default function PhoneNumberField({
             value={resolvedPhoneCode}
             className={selectClassName}
             required={required}
-            aria-label="Phone country code"
+            aria-label={isArabic ? 'رمز الدولة' : 'Phone country code'}
           >
             {resolvedOptions.map((country) => (
               <option key={country.code} value={country.code}>{country.code}</option>
@@ -80,13 +83,13 @@ export default function PhoneNumberField({
           placeholder={getPhonePlaceholder(resolvedPhoneCode)}
           maxLength={getPhoneMaxLength(resolvedPhoneCode)}
           pattern={resolvedPhoneCode === '+91' || resolvedPhoneCode === '+92' ? '[0-9]{10}' : '[0-9]{9,10}'}
-          title={getPhoneValidationMessage(resolvedPhoneCode)}
+          title={getPhoneValidationMessage(resolvedPhoneCode, language)}
           required={required}
           autoComplete={autoComplete}
         />
       </div>
       {showHint ? (
-        <p className={hintClassName}>{getPhoneInputHint(resolvedPhoneCode)}</p>
+        <p className={hintClassName}>{getPhoneInputHint(resolvedPhoneCode, language)}</p>
       ) : null}
       {displayError ? (
         <p className={errorClassName}>{displayError}</p>

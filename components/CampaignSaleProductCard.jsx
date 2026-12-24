@@ -15,6 +15,7 @@ import { getLocalizedProductName, limitProductCardName } from '@/lib/displayText
 import { openAddToCartPopup } from '@/lib/addToCartPopup';
 import { PLACEHOLDER_IMAGE as PLACEHOLDER } from '@/lib/mediaUrls';
 import { getImageUrlAt, getProductThumbnailUrl, normalizeProductImages } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { trackProductAddToCart } from '@/lib/ecommerceTracking';
 import { registerItemListImpression, trackSelectItem } from '@/lib/ga4Ecommerce';
 import { pushGtmEcommerceEvent } from '@/lib/pushGtmEcommerceEvent';
@@ -80,10 +81,10 @@ export default function CampaignSaleProductCard({
   const isOutOfStock = !isStorefrontProductInStock(product);
   const productName = getLocalizedProductName(product, language, product.name || product.title || t('common.untitledProduct'));
   const cardProductName = limitProductCardName(productName);
-  const primaryImage = getProductThumbnailUrl(product)
+  const primaryImage = cardImageSrc(getProductThumbnailUrl(product)
     || product.image
-    || PLACEHOLDER;
-  const secondaryImage = getImageUrlAt(product?.images, 1);
+    || PLACEHOLDER);
+  const secondaryImage = cardImageSrc(getImageUrlAt(product?.images, 1));
   const hasSecondary = secondaryImage
     && secondaryImage !== PLACEHOLDER
     && secondaryImage !== primaryImage

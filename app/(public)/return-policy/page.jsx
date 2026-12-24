@@ -13,14 +13,16 @@ import PolicyContactBlock from '@/components/PolicyContactBlock';
 import {
   HAMODY_LEGAL_NAME,
   HAMODY_LEGAL_NAME_AR,
-  HAMODY_BUSINESS_HOURS_EN,
-  HAMODY_BUSINESS_HOURS_AR,
+  HAMODY_SUPPORT_HOURS_EN,
+  HAMODY_SUPPORT_HOURS_AR,
   getRegisteredOfficeSingleLine,
   getFulfilmentAddressSingleLine,
 } from '@/lib/businessIdentity';
 
 const RETURNS_ADDRESS = getFulfilmentAddressSingleLine();
 const REGISTERED_OFFICE = getRegisteredOfficeSingleLine();
+const RETURNS_ADDRESS_AR = 'المستودع رقم 1، شارع 18 مليحة، المنطقة الصناعية، الشارقة، الإمارات العربية المتحدة';
+const REGISTERED_OFFICE_AR = 'دبي، الإمارات العربية المتحدة';
 const PHONE_DISPLAY = formatCustomerSupportPhoneDisplay(HAMODY_CUSTOMER_SUPPORT_PHONE);
 
 const EMAIL_SPLIT_PATTERN = /([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g;
@@ -43,6 +45,7 @@ function PolicyText({ children, className = 'text-gray-700 mt-2 first:mt-0' }) {
             <a
               key={`phone-${segmentIndex}`}
               href={HAMODY_CUSTOMER_SUPPORT_TEL}
+              dir="ltr"
               className="text-orange-600 underline"
             >
               {segment}
@@ -158,7 +161,7 @@ function buildPageCopy() {
           'Online: My Orders or Return Request page',
           `Email: ${HAMODY_SUPPORT_EMAIL}`,
           `Phone: ${PHONE_DISPLAY}`,
-          `Business hours: ${HAMODY_BUSINESS_HOURS_EN}`,
+          `Business hours: ${HAMODY_SUPPORT_HOURS_EN}`,
           `Legal entity: ${HAMODY_LEGAL_NAME}`,
           `Registered office: ${REGISTERED_OFFICE}`,
           `Fulfilment and returns: ${RETURNS_ADDRESS}`,
@@ -215,7 +218,7 @@ function buildPageCopy() {
         title: '5. شحن الإرجاع والاستلام',
         paragraphs: [
           'إذا أكدت hamody.com أن المنتج خاطئ أو تالف أو معيب أو ناقص أو غير مطابق للوصف، ترتّب hamody.com الاستلام أو تقدّم تعليمات الإرجاع دون تكلفة شحن إرجاع عليك. لإرجاع تغيير الرأي المعتمد، يدفع العميل رسوم استلام الإرجاع المُفصح عنها. تُؤكَّد الرسوم قبل الاستلام وقد تُخصم من المبلغ المسترد بموافقتك.',
-          `لا ترسل المنتجات إلى الشركة المصنعة أو المورّد أو إلى عنوان غير مدرج. يجب أن يتبع الإرجاع التعليمات الصادرة من hamody.com. عنوان الإرجاع: ${RETURNS_ADDRESS}.`,
+          `لا ترسل المنتجات إلى الشركة المصنعة أو المورّد أو إلى عنوان غير مدرج. يجب أن يتبع الإرجاع التعليمات الصادرة من hamody.com. عنوان الإرجاع: ${RETURNS_ADDRESS_AR}.`,
         ],
       },
       {
@@ -260,10 +263,10 @@ function buildPageCopy() {
           'عبر الموقع: طلباتي أو صفحة طلب الإرجاع',
           `البريد الإلكتروني: ${HAMODY_SUPPORT_EMAIL}`,
           `الهاتف: ${PHONE_DISPLAY}`,
-          `ساعات العمل: ${HAMODY_BUSINESS_HOURS_AR}`,
+          `ساعات العمل: ${HAMODY_SUPPORT_HOURS_AR}`,
           `الكيان القانوني: ${HAMODY_LEGAL_NAME_AR} (${HAMODY_LEGAL_NAME})`,
-          `المكتب المسجّل: ${REGISTERED_OFFICE}`,
-          `عنوان التجهيز والإرجاع: ${RETURNS_ADDRESS}`,
+          `المكتب المسجّل: ${REGISTERED_OFFICE_AR}`,
+          `عنوان التجهيز والإرجاع: ${RETURNS_ADDRESS_AR}`,
         ],
         paragraphsAfter: [
           'لا يستبعد أي بند في هذه السياسة ولا يقيّد أي حق لا يجوز استبعاده أو تقييده قانونًا بموجب قوانين دولة الإمارات السارية.',

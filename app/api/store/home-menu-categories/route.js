@@ -39,10 +39,13 @@ export async function GET(req) {
     const settings = (Array.isArray(owned?.items) && owned.items.length)
       ? owned
       : await HomeMenuCategorySettings.findOne({ 'items.0': { $exists: true } }).sort({ updatedAt: -1 }).lean();
-    const productCounts = await getPublishedCategoryProductCounts().catch(() => ({}));
+    const items = Array.isArray(settings?.items) ? settings.items : [];
+    const productCounts = items.length
+      ? await getPublishedCategoryProductCounts().catch(() => ({}))
+      : {};
     const payload = {
       count: settings?.count || 6,
-      items: (settings?.items || []).map((item) => {
+      items: items.map((item) => {
         const categoryId = String(item?.categoryId || '').trim();
         const productCount = categoryId && productCounts[categoryId] != null
           ? Number(productCounts[categoryId])

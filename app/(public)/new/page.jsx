@@ -6,6 +6,7 @@ import ProductCard from '@/components/ProductCard'
 import ProductFilterSidebar from '@/components/ProductFilterSidebar'
 import { PRODUCT_CARD_GRID_CLASS_5 } from '@/lib/storefrontCarousel'
 import { appendCatalogFilters } from '@/lib/catalogFilters'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 const NEW_ARRIVALS_LIMIT = 50
 const PAGE_SIZE = 25
@@ -32,6 +33,7 @@ function NewArrivalsGridSkeleton({ count = PAGE_SIZE }) {
 }
 
 export default function NewProductsPage() {
+  const { t, isArabic } = useStorefrontI18n()
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -120,12 +122,12 @@ export default function NewProductsPage() {
   }, [])
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" dir={isArabic ? 'rtl' : 'ltr'}>
       <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
         <div className="mb-6">
-          <h1 className="mb-2 text-3xl font-bold text-gray-900">New Arrivals</h1>
+          <h1 className="mb-2 text-3xl font-bold text-gray-900">{t('catalog.newArrivals')}</h1>
           <p className="text-gray-600">
-            Check out our latest products just added to the store
+            {t('catalog.newArrivalsSubtitle')}
           </p>
         </div>
 
@@ -149,18 +151,18 @@ export default function NewProductsPage() {
                   onClick={() => window.location.reload()}
                   className="mt-4 rounded-lg bg-orange-500 px-6 py-2 text-white transition hover:bg-orange-600"
                 >
-                  Retry
+                  {t('catalog.retry')}
                 </button>
               </div>
             ) : totalProducts === 0 ? (
               <div className="rounded-lg border border-gray-200 bg-white py-16 text-center">
-                <p className="text-lg text-gray-500">No products match your filters.</p>
+                <p className="text-lg text-gray-500">{t('catalog.noMatch')}</p>
                 <button
                   type="button"
                   onClick={() => setActiveFilters(DEFAULT_FILTERS)}
                   className="mt-4 rounded-lg bg-orange-500 px-6 py-2 text-white transition hover:bg-orange-600"
                 >
-                  Clear Filters
+                  {t('catalog.clearFilters')}
                 </button>
               </div>
             ) : (

@@ -19,6 +19,9 @@ import {
   homepageTwoRowItemClass,
 } from '@/lib/storefrontCarousel';
 import { filterStorefrontInStockProducts, isStorefrontProductInStock } from '@/lib/productVisibility';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { pickHomeSectionCopy } from '@/lib/homeSectionCopy';
+import { useHomeSectionCopy } from '@/lib/useHomeSectionCopy';
 
 const normalizeImages = (images) => {
   // Handle array
@@ -56,6 +59,8 @@ const normalizeImages = (images) => {
 export default function RecentSearchProducts() {
   const products = useSelector(state => state.product.list);
   const { user, getToken } = useAuth();
+  const { t, isArabic } = useStorefrontI18n();
+  const sectionCopy = useHomeSectionCopy();
   const [recentProducts, setRecentProducts] = useState([]);
   const [isNewCustomer, setIsNewCustomer] = useState(true);
   const [loading, setLoading] = useState(true);
@@ -214,16 +219,16 @@ export default function RecentSearchProducts() {
       <div className={HOME_SECTION_GRID_INNER_CLASS}>
         <div className={HOME_SECTION_HEADER_CLASS}>
           <div>
-            <span className={`${HOME_SECTION_EYEBROW_CLASS} text-orange-600`}>Your History</span>
-            <h2 className={HOME_SECTION_HEADING_CLASS}>Recently Viewed Products</h2>
-            <p className={HOME_SECTION_SUBTITLE_CLASS}>Products you&apos;ve recently checked out</p>
+            <span className={`${HOME_SECTION_EYEBROW_CLASS} text-orange-600`}>{pickHomeSectionCopy(sectionCopy, 'recentEyebrow', isArabic)}</span>
+            <h2 className={HOME_SECTION_HEADING_CLASS}>{pickHomeSectionCopy(sectionCopy, 'recentTitle', isArabic)}</h2>
+            <p className={HOME_SECTION_SUBTITLE_CLASS}>{pickHomeSectionCopy(sectionCopy, 'recentSubtitle', isArabic)}</p>
           </div>
           <Link
             href="/recently-viewed"
             className="flex shrink-0 items-center gap-2 text-sm font-semibold text-gray-700 transition hover:text-orange-600"
           >
-            View All
-            <ChevronRight size={18} />
+            {t('navbar.viewAll')}
+            {isArabic ? <ChevronRight size={18} className="rotate-180" /> : <ChevronRight size={18} />}
           </Link>
         </div>
 

@@ -267,6 +267,7 @@ const BestSelling = ({
   const visibleProducts = featuredProducts
   const railLoading = isLoading && featuredProducts.length === 0
   const desktopColumns = clampFeaturedColumns(layoutSettings.itemsPerRow)
+  const desktopRows = clampFeaturedRows(layoutSettings.rows)
   const cardClassName = featuredRailCardClass(desktopColumns)
   const displayTitle = localizeField(sectionCopy, 'sectionTitle', language)
   const displayDescription = localizeField(sectionCopy, 'sectionDescription', language)
@@ -522,7 +523,7 @@ const BestSelling = ({
               key={product._id || product.id || index}
               product={product}
               className={cardClassName}
-              priorityImages={index < desktopColumns}
+              priorityImages
             />
           ))}
         </div>

@@ -92,6 +92,10 @@ const StoreSidebar = ({ storeInfo, isOwner = false, isSuperAdmin = false, permis
         { name: 'Scroll to Top', href: '/store/customize/scroll-to-top', icon: ArrowUp },
         { name: 'Homepage popup', href: '/store/customize/home-popup', icon: Gift },
 
+        { name: 'Homepage sections', href: '/store/customize/homepage-sections', icon: LayoutGrid },
+
+        { name: 'Explore more cards', href: '/store/customize/explore-more', icon: LayoutGrid },
+
         { name: 'Mobile', href: '/store/mobile-features', icon: Smartphone },
         { name: 'Navbar', href: '/store/mobile-features/navbar', icon: PanelTop },
         { name: 'App icon', href: '/store/mobile-features/app-icon', icon: ImageIcon },
@@ -238,6 +242,10 @@ const StoreSidebar = ({ storeInfo, isOwner = false, isSuperAdmin = false, permis
                 '/store/customize/scroll-to-top',
 
                 '/store/customize/home-popup',
+
+                '/store/customize/homepage-sections',
+
+                '/store/customize/explore-more',
 
                 '/store/blogs',
 

@@ -45,6 +45,8 @@ function orderListSearchFilter(query) {
         { legacySourceId: text },
         { 'waslah.trackingNumber': text },
         { 'waslah.emxTrackingNumber': text },
+        { 'nextdrop.awbNumber': text },
+        { 'nextdrop.reference': text },
         { vaultsPayTransactionId: text },
         { razorpayPaymentId: text },
         { razorpayOrderId: text },
@@ -67,6 +69,8 @@ function orderListSearchFilter(query) {
       { 'shippingAddress.email': { $regex: pattern, $options: 'i' } },
       { 'shippingAddress.phone': { $regex: pattern, $options: 'i' } },
       { trackingId: { $regex: pattern, $options: 'i' } },
+      { 'nextdrop.awbNumber': { $regex: pattern, $options: 'i' } },
+      { 'nextdrop.reference': { $regex: pattern, $options: 'i' } },
       { legacySourceId: { $regex: pattern, $options: 'i' } },
       { vaultsPayTransactionId: { $regex: pattern, $options: 'i' } },
       { razorpayPaymentId: { $regex: pattern, $options: 'i' } },
@@ -77,6 +81,36 @@ function orderListSearchFilter(query) {
       { 'paymentVerification.providerReference': { $regex: pattern, $options: 'i' } },
     ],
   };
+}
+
+function orderListCourierFilter(courier) {
+  const key = String(courier || 'ALL').trim().toUpperCase();
+  if (!key || key === 'ALL') return null;
+  if (key === 'NEXTDROP') {
+    return {
+      $or: [
+        { 'nextdrop.awbNumber': { $exists: true, $nin: [null, ''] } },
+        { courier: { $regex: 'next\\s*drop', $options: 'i' } },
+        { trackingId: { $regex: '^ND\\d+', $options: 'i' } },
+      ],
+    };
+  }
+  if (key === 'WASLAH') {
+    return {
+      $and: [
+        {
+          $or: [
+            { 'waslah.orderId': { $exists: true, $nin: [null, ''] } },
+            { 'waslah.emxTrackingNumber': { $exists: true, $nin: [null, ''] } },
+            { 'waslah.trackingNumber': { $exists: true, $nin: [null, ''] } },
+            { courier: { $regex: '^(EMX|Waslah)$', $options: 'i' } },
+          ],
+        },
+        { 'nextdrop.awbNumber': { $in: [null, ''] } },
+      ],
+    };
+  }
+  return null;
 }
 
 function orderListStatusFilter(status) {
@@ -269,6 +303,7 @@ export async function GET(request){
           ...(Object.keys(createdAt).length ? { createdAt } : {}),
           ...(orderListPaymentFilter(searchParams.get('payment')) || {}),
           ...(orderListSearchFilter(searchParams.get('q')) || {}),
+          ...(orderListCourierFilter(searchParams.get('courier')) || {}),
         };
         const match = {
           ...baseMatch,
@@ -383,6 +418,13 @@ export async function GET(request){
         // Hydrate catalog name/images AFTER Waslah sync. Those paths can
         // re-read lean orders and wipe populated orderItems.productId.
         enrichedOrders = await hydrateOrderItemProducts(enrichedOrders);
+
+        try {
+            const { enrichOrdersWithRecoveredAttribution } = await import('@/lib/resolveOrderAttribution');
+            enrichedOrders = await enrichOrdersWithRecoveredAttribution(enrichedOrders);
+        } catch (attributionError) {
+            debugLog('Order attribution recovery failed:', attributionError?.message || attributionError);
+        }
 
         const { excludeReturnPickupCloneOrders } = await import('@/lib/storeReturnLabels');
         enrichedOrders = excludeReturnPickupCloneOrders(enrichedOrders);

@@ -412,6 +412,20 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
 
 .hm-col__viewport {
   overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.hm-col__viewport.is-dragging,
+.hm-col__viewport.is-dragging .hm-col__card {
+  cursor: grabbing;
+}
+
+.hm-col__viewport img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  pointer-events: none;
 }
 
 .hm-col__track {
@@ -424,6 +438,7 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
 .hm-col__card {
   flex: 0 0 auto;
   width: min(62vw, 240px);
+  cursor: grab;
 }
 
 @media (min-width: 768px) {
@@ -948,8 +963,14 @@ html:not(:has([data-store-language-scope])) body *:not(svg):not(path):not(circle
 }
 
 html:not(:has([data-store-language-scope])) ::placeholder {
-  color: #000000 !important;
+  color: #A7B0B5 !important;
+  -webkit-text-fill-color: #A7B0B5;
   opacity: 1;
+}
+
+html:not(:has([data-store-language-scope])) select,
+html:not(:has([data-store-language-scope])) select option {
+  text-align: start;
 }
 
 html:not(:has([data-store-language-scope])) :is(

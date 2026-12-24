@@ -8,6 +8,11 @@ import { getLocalizedCategorySliderSideImage } from '@/lib/categorySliderCopy';
 import { toPublicCategoryPath } from '@/lib/categorySlug';
 import { decodeHtmlEntities } from '@/lib/displayText';
 import { readableUploadUrl } from '@/lib/readableUploadUrl';
+import { fetchCategories } from '@/lib/storefrontPublicFetch';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { pickHomeSectionCopy } from '@/lib/homeSectionCopy';
+import { useHomeSectionCopy } from '@/lib/useHomeSectionCopy';
+import { getLocalizedCategoryName } from '@/lib/categoryLocalization';
 
 const MOVE_PX_PER_SEC = 42;
 
@@ -21,10 +26,13 @@ function collectionHref(section) {
   return '/categories';
 }
 
-function collectionCopy(section) {
-  return {
-    titleEn: decodeHtmlEntities(String(section?.title || section?.category || '').trim()),
-  };
+function collectionTitle(section, language) {
+  const localized = getLocalizedCategoryName({
+    name: section?.name || section?.title || section?.category || '',
+    nameAr: section?.nameAr || '',
+    slug: section?.slug || '',
+  }, language);
+  return decodeHtmlEntities(String(localized || section?.title || section?.name || '').trim());
 }
 
 function isHiddenCollectionSlug(slug) {
@@ -47,6 +55,8 @@ function extraCollectionCards(categories) {
     .map((category) => ({
       _id: category._id,
       slug: category.slug,
+      name: decodeHtmlEntities(String(category.name || '').trim()),
+      nameAr: decodeHtmlEntities(String(category.nameAr || '').trim()),
       title: decodeHtmlEntities(String(category.name || '').trim()),
       sideImage: readableUploadUrl(category.image),
       viewAllHref: toPublicCategoryPath(category.slug),
@@ -54,10 +64,10 @@ function extraCollectionCards(categories) {
     }));
 }
 
-function CollectionCard({ section, discoverLabel }) {
-  const copy = collectionCopy(section);
+function CollectionCard({ section, discoverLabel, language, isArabic }) {
+  const title = collectionTitle(section, language);
   const href = collectionHref(section);
-  const image = getLocalizedCategorySliderSideImage(section, 'en');
+  const image = getLocalizedCategorySliderSideImage(section, language);
   const external = /^https?:\/\//i.test(href);
   const cardClass = 'hm-col__card group flex min-w-0 flex-col items-center bg-transparent';
 
@@ -68,7 +78,7 @@ function CollectionCard({ section, discoverLabel }) {
           {image ? (
             <SafeNextImage
               src={image}
-              alt={copy.titleEn}
+              alt={title}
               fill
               className="hm-arch__cover object-contain transition duration-[1200ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] md:group-hover:scale-[1.04]"
               sizes="(max-width: 767px) 62vw, 280px"
@@ -76,12 +86,15 @@ function CollectionCard({ section, discoverLabel }) {
           ) : null}
         </div>
       </div>
-      <div className="flex w-full flex-col items-center px-2 pt-4 text-center text-[#1C3A2A] sm:pt-5">
+      <div
+        className="flex w-full flex-col items-center px-2 pt-4 text-center text-[#1C3A2A] sm:pt-5"
+        dir={isArabic ? 'rtl' : 'ltr'}
+      >
         <p
           className="text-[15px] font-semibold text-[#1C3A2A] sm:text-base"
-          style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
+          style={isArabic ? undefined : { fontFamily: 'Georgia, "Times New Roman", serif' }}
         >
-          {copy.titleEn}
+          {title}
         </p>
         <span className="mt-2 text-[12px] tracking-wide text-[#6B6258]">
           {discoverLabel}
@@ -105,8 +118,11 @@ function CollectionCard({ section, discoverLabel }) {
   );
 }
 
-export default function HeritageCollectionsSection() {
-  const [storeCollections, setStoreCollections] = useState([]);
+export default function HeritageCollectionsSection({ initialCategories = [] }) {
+  const { t, language, isArabic } = useStorefrontI18n();
+  const sectionCopy = useHomeSectionCopy();
+  const seededCategories = Array.isArray(initialCategories) ? initialCategories : [];
+  const [storeCollections, setStoreCollections] = useState(seededCategories);
   const cards = useMemo(
     () => extraCollectionCards(storeCollections),
     [storeCollections],
@@ -124,8 +140,16 @@ export default function HeritageCollectionsSection() {
   const cardStepRef = useRef(280);
   const rafRef = useRef(0);
   const lastTsRef = useRef(0);
-  const touchStartX = useRef(null);
+  const dragRef = useRef({
+    active: false,
+    moved: false,
+    startX: 0,
+    startOffset: 0,
+    pointerId: null,
+  });
+  const suppressClickRef = useRef(false);
   const [held, setHeld] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [visible, setVisible] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
 
@@ -157,10 +181,66 @@ export default function HeritageCollectionsSection() {
     applyOffset(offsetRef.current + direction * cardStepRef.current);
   }, [applyOffset]);
 
+  const endDrag = useCallback((event) => {
+    const drag = dragRef.current;
+    if (!drag.active) return;
+    if (drag.pointerId != null && viewportRef.current?.hasPointerCapture?.(drag.pointerId)) {
+      viewportRef.current.releasePointerCapture(drag.pointerId);
+    }
+    if (drag.moved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 250);
+    }
+    dragRef.current = {
+      active: false,
+      moved: false,
+      startX: 0,
+      startOffset: 0,
+      pointerId: null,
+    };
+    setDragging(false);
+    const stillHovered = event?.pointerType === 'mouse' && Boolean(viewportRef.current?.matches(':hover'));
+    setHeld(stillHovered);
+  }, []);
+
+  const onPointerDown = useCallback((event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    dragRef.current = {
+      active: true,
+      moved: false,
+      startX: event.clientX,
+      startOffset: offsetRef.current,
+      pointerId: event.pointerId,
+    };
+    setHeld(true);
+    viewportRef.current?.setPointerCapture?.(event.pointerId);
+  }, []);
+
+  const onPointerMove = useCallback((event) => {
+    const drag = dragRef.current;
+    if (!drag.active || drag.pointerId !== event.pointerId) return;
+    const dx = event.clientX - drag.startX;
+    if (!drag.moved && Math.abs(dx) > 6) {
+      drag.moved = true;
+      setDragging(true);
+    }
+    if (!drag.moved) return;
+    event.preventDefault();
+    applyOffset(drag.startOffset - dx);
+  }, [applyOffset]);
+
+  const onClickCapture = useCallback((event) => {
+    if (!suppressClickRef.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, []);
+
   useEffect(() => {
+    if (seededCategories.length) return undefined;
     let cancelled = false;
-    fetch('/api/categories', { cache: 'no-store' })
-      .then((response) => (response.ok ? response.json() : null))
+    fetchCategories()
       .then((data) => {
         if (cancelled || !data) return;
         setStoreCollections(Array.isArray(data.categories) ? data.categories : []);
@@ -171,7 +251,7 @@ export default function HeritageCollectionsSection() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [seededCategories.length]);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -242,35 +322,36 @@ export default function HeritageCollectionsSection() {
 
   if (!count) return null;
 
-  const discoverLabel = 'Discover →';
+  const discoverLabel = `${pickHomeSectionCopy(sectionCopy, 'collectionsDiscover', isArabic)} ${isArabic ? '←' : '→'}`;
+  const sectionTitle = pickHomeSectionCopy(sectionCopy, 'collectionsTitle', isArabic);
   const showControls = count > 1;
 
   return (
     <section
       ref={rootRef}
-      lang="en"
-      dir="ltr"
+      lang={isArabic ? 'ar' : 'en'}
+      dir={isArabic ? 'rtl' : 'ltr'}
       className={`${HOME_SECTION_CLASS} hm-col`}
-      aria-label="Choose Your Adventure"
+      aria-label={sectionTitle}
     >
       <div className={`${HOME_SECTION_INNER_CLASS} hm-col__inner`}>
         <div className="hm-col__head">
           <div>
-            <p className="hm-col__kicker">Collections</p>
-            <h2 className="hm-col__title">Choose Your Adventure</h2>
+            <p className="hm-col__kicker">{pickHomeSectionCopy(sectionCopy, 'collectionsKicker', isArabic)}</p>
+            <h2 className="hm-col__title">{sectionTitle}</h2>
           </div>
           {showControls ? (
-            <div className="hm-col__pager">
+            <div className="hm-col__pager" dir="ltr">
               <button
                 type="button"
-                aria-label="Previous collection"
+                aria-label={t('home.collections.previous')}
                 onClick={() => nudge(-1)}
               >
                 ‹
               </button>
               <button
                 type="button"
-                aria-label="Next collection"
+                aria-label={t('home.collections.next')}
                 onClick={() => nudge(1)}
               >
                 ›
@@ -281,21 +362,18 @@ export default function HeritageCollectionsSection() {
 
         <div
           ref={viewportRef}
-          className="hm-col__viewport"
+          dir="ltr"
+          className={`hm-col__viewport${dragging ? ' is-dragging' : ''}`}
           onMouseEnter={() => setHeld(true)}
-          onMouseLeave={() => setHeld(false)}
-          onTouchStart={(event) => {
-            setHeld(true);
-            touchStartX.current = event.touches[0]?.clientX ?? null;
+          onMouseLeave={() => {
+            if (!dragRef.current.active) setHeld(false);
           }}
-          onTouchEnd={(event) => {
-            const startX = touchStartX.current;
-            touchStartX.current = null;
-            setHeld(false);
-            if (startX == null) return;
-            const dx = (event.changedTouches[0]?.clientX ?? startX) - startX;
-            if (Math.abs(dx) > 40) nudge(dx < 0 ? 1 : -1);
-          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onClickCapture={onClickCapture}
+          onDragStart={(event) => event.preventDefault()}
         >
           <div ref={trackRef} className="hm-col__track">
             {loopCards.map((section, index) => (
@@ -303,6 +381,8 @@ export default function HeritageCollectionsSection() {
                 key={`${section._id || section.slug || 'collection'}-${index}`}
                 section={section}
                 discoverLabel={discoverLabel}
+                language={language}
+                isArabic={isArabic}
               />
             ))}
           </div>

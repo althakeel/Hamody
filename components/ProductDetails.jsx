@@ -29,6 +29,7 @@ import { decrementCartItem, incrementCartItem } from "@/lib/bundleCartActions";
 import MobileProductActions from "./MobileProductActions";
 import ProductNotifyMeForm from "./ProductNotifyMeForm";
 import ProductShareButton from "./ProductShareButton";
+import ExpandableProductName from "./ExpandableProductName";
 import ProductWhatsAppWidget from "./ProductWhatsAppWidget";
 import TimeDeliveryBadge from "./TimeDeliveryBadge";
 import NewProductTagBadge from "./NewProductTagBadge";
@@ -48,6 +49,7 @@ import { productToGa4Item } from "@/lib/ga4Item";
 import { getStorefrontLocale, formatLocalizedNumber } from '@/lib/storefrontMarket';
 import { useStorefrontMarket } from '@/lib/useStorefrontMarket';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { playWishlistFlyAnimation } from '@/lib/wishlistFlyAnimation';
 import { isRelatedProductAdActive, normalizeRelatedProductAd } from '@/lib/relatedProductAd';
 import { trackCustomerEvent } from '@/lib/trackingClient';
 import { pushGtmEcommerceEvent } from '@/lib/pushGtmEcommerceEvent';
@@ -56,6 +58,7 @@ import {
   buildProductMediaGallery,
   getProductImageAspectRatioClass,
 } from '@/lib/productMedia';
+import { cardImageSrc, GALLERY_IMAGE_WIDTH } from '@/lib/cardImage';
 import { useHorizontalCarouselDrag } from '@/lib/useHorizontalCarouselDrag';
 import { resolveCategoryHref } from '@/lib/categoryTreeUtils';
 import { slugifyCategory } from '@/lib/categorySlug';
@@ -521,7 +524,16 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     freeShippingMin: 150,
     flatRate: 15,
   });
-  const mediaGallery = useMemo(() => buildProductMediaGallery(product?.images), [product?.images]);
+  const mediaGallery = useMemo(() => buildProductMediaGallery(product?.images).map((item) => {
+    if (item.type === 'video') {
+      return {
+        ...item,
+        poster: item.poster ? cardImageSrc(item.poster, GALLERY_IMAGE_WIDTH) : item.poster,
+      };
+    }
+    const sized = cardImageSrc(item.src, GALLERY_IMAGE_WIDTH);
+    return { ...item, src: sized, poster: sized };
+  }), [product?.images]);
   const [activeMediaIndex, setActiveMediaIndex] = useState(0);
   const activeMedia = mediaGallery[activeMediaIndex] || mediaGallery[0] || null;
   const mainImage = activeMedia?.type === 'image' ? activeMedia.src : (activeMedia?.poster || null);
@@ -2647,8 +2659,10 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     });
   };
 
-  const handleWishlist = async () => {
+  const handleWishlist = async (event) => {
     if (wishlistLoading) return;
+    const flyFrom = event?.currentTarget || null;
+    const adding = !isInWishlist;
 
     try {
       setWishlistLoading(true);
@@ -2668,6 +2682,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
         setIsInWishlist(!isInWishlist);
         notifyWishlistUpdate(isInWishlist ? 'removed' : 'added');
         window.dispatchEvent(new Event('wishlistUpdated'));
+        if (adding) playWishlistFlyAnimation(flyFrom);
       } else {
         // Handle localStorage wishlist for guests
         const guestWishlist = JSON.parse(localStorage.getItem('guestWishlist') || '[]');
@@ -2696,6 +2711,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
           localStorage.setItem('guestWishlist', JSON.stringify(guestWishlist));
           setIsInWishlist(true);
           notifyWishlistUpdate('added');
+          playWishlistFlyAnimation(flyFrom);
         }
         
         window.dispatchEvent(new Event('wishlistUpdated'));
@@ -3257,7 +3273,10 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
           <div className="relative z-20 w-full min-w-0 space-y-3 lg:sticky lg:top-24 lg:space-y-4">
             <div className="hidden w-full min-w-0 lg:flex lg:flex-col lg:gap-2.5">
               <div className="min-w-0">
-                <div className={`product-main-frame relative w-full max-w-none overflow-hidden bg-white lg:rounded-none ${aspectRatioClass}`}>
+                <div
+                  data-wishlist-fly-source="true"
+                  className={`product-main-frame relative w-full max-w-none overflow-hidden bg-white lg:rounded-none ${aspectRatioClass}`}
+                >
                 <NewProductTagBadge product={product} size="page" />
                 {product.attributes?.condition === 'used' && (
                   <div className="absolute top-4 left-16 z-10">
@@ -3383,7 +3402,10 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
             {/* Mobile: Swipeable image slider */}
             <div className="relative -mx-3 overflow-x-clip sm:mx-0 lg:hidden">
-              <div className={`product-mobile-frame relative w-full ${aspectRatioClass} overflow-hidden rounded-none border border-gray-200 bg-white sm:rounded-lg`}>
+              <div
+                data-wishlist-fly-source="true"
+                className={`product-mobile-frame relative w-full ${aspectRatioClass} overflow-hidden rounded-none border border-gray-200 bg-white sm:rounded-lg`}
+              >
                 <NewProductTagBadge product={product} size="page" />
                 {product.attributes?.condition === 'used' && (
                   <div className="absolute top-4 left-16 z-10">
@@ -3508,9 +3530,12 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
             {/* Mobile: title, price, brand card, services */}
             <div className="lg:hidden relative z-30 mt-3 w-full min-w-0 max-w-full space-y-2" dir={isArabic ? 'rtl' : 'ltr'}>
               <div className="space-y-1.5">
-                <p dir={isArabic ? 'rtl' : 'ltr'} className="w-full min-w-0 text-[18px] font-semibold leading-snug text-gray-900 break-words whitespace-normal [overflow-wrap:anywhere] lg:hidden">
-                  {productHeading}
-                </p>
+                <ExpandableProductName
+                  as="p"
+                  name={productHeading}
+                  dir={isArabic ? 'rtl' : 'ltr'}
+                  className="w-full min-w-0 text-[18px] font-semibold leading-snug text-gray-900 break-words whitespace-normal [overflow-wrap:anywhere] lg:hidden"
+                />
                 <TimeDeliveryBadge productId={product?._id} arabic={isArabic} page="productPage" />
                 {mobileShortDescription ? (
                   <p className="w-full min-w-0 text-[13px] leading-relaxed text-gray-600">
@@ -3683,7 +3708,12 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
           <div className="relative z-0 hidden min-w-0 lg:block">
             <div className="hidden lg:block bg-white space-y-4" dir={isArabic ? 'rtl' : 'ltr'}>
               <div>
-                <h1 dir={isArabic ? 'rtl' : 'ltr'} className="min-w-0 text-2xl font-medium leading-snug text-gray-900">{productHeading}</h1>
+                <ExpandableProductName
+                  as="h1"
+                  name={productHeading}
+                  dir={isArabic ? 'rtl' : 'ltr'}
+                  className="min-w-0 text-2xl font-medium leading-snug text-gray-900"
+                />
                 <TimeDeliveryBadge productId={product?._id} arabic={isArabic} page="productPage" className="mt-2" />
                 {localizedShortDescription ? (
                   <p className="mt-2 text-sm leading-relaxed text-gray-600">

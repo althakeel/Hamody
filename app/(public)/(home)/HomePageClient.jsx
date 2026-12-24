@@ -7,12 +7,7 @@ import { hasShowcaseBannerImage } from '@/lib/showcaseBannerImages';
 import { normalizeStorefrontCategoryHref } from '@/lib/categorySlug';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { findTopDealsSection, isTopDealsVisibleOnWebsite } from '@/lib/homeTopDeals';
-import {
-  HomeBannerSkeleton,
-  HomeCategoryRowSkeleton,
-  HomeCategorySlidersSkeleton,
-  HomeProductGridSkeleton,
-} from '@/components/home/HomeSectionSkeletons';
+import { HomeProductGridSkeleton } from '@/components/home/HomeSectionSkeletons';
 
 import HeroBannerSlider from '@/components/HeroBannerSlider';
 import ShopShowcaseSection from '@/components/ShopShowcaseSection';
@@ -24,22 +19,10 @@ import BrandsBannerProducts from '@/components/BrandsBannerProducts';
 import CategoryInterestSection from '@/components/CategoryInterestSection';
 import HomePromoCardsSection from '@/components/home/HomePromoCardsSection';
 import OudBannerDive from '@/components/OudBannerDive';
-const Section4 = dynamic(() => import('@/components/section4'), {
-  ssr: false,
-  loading: () => <HomeCategorySlidersSkeleton />,
-});
-const BannerSlider = dynamic(() => import('@/components/BannerSlider'), {
-  ssr: false,
-  loading: () => <HomeBannerSkeleton />,
-});
-const BannerSlider2 = dynamic(() => import('@/components/BannerSlider2'), {
-  ssr: false,
-  loading: () => <HomeBannerSkeleton />,
-});
-const HomeCategories = dynamic(() => import('@/components/HomeCategories'), {
-  ssr: false,
-  loading: () => <HomeCategoryRowSkeleton />,
-});
+import Section4 from '@/components/section4';
+import BannerSlider from '@/components/BannerSlider';
+import BannerSlider2 from '@/components/BannerSlider2';
+import HomeCategories from '@/components/HomeCategories';
 const RecentSearchProducts = dynamic(() => import('@/components/RecentSearchProducts'), {
   ssr: false,
   loading: () => <HomeProductGridSkeleton count={5} />,
@@ -56,6 +39,8 @@ export default function HomePageClient({ initialData }) {
     appearance = {},
     topDealsProducts = [],
     storeSettings = {},
+    brands = [],
+    collections = [],
   } = initialData || {};
 
   const shopShowcaseConfig = shopShowcase?.config || null;
@@ -108,7 +93,7 @@ export default function HomePageClient({ initialData }) {
           initialStoreSettings={storeSettings}
           skipInitialFetch
         />
-        <CategoryInterestSection />
+        <CategoryInterestSection initialBrands={brands} />
         <SectionReveal>
           <FeaturedProductsSection
             initialProducts={featuredProducts?.products || []}
@@ -155,11 +140,9 @@ export default function HomePageClient({ initialData }) {
           </SectionReveal>
         ) : null}
 
-        {featuredSectionsCount > 0 ? (
-          <SectionReveal>
-            <Section4 sections={featuredSections} loading={false} />
-          </SectionReveal>
-        ) : null}
+        <SectionReveal>
+          <Section4 sections={featuredSections} loading={false} collections={collections} />
+        </SectionReveal>
 
         <HomePromoCardsSection />
 

@@ -8,6 +8,7 @@ import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { useStorefrontMarket } from '@/lib/useStorefrontMarket';
 import { PLACEHOLDER_IMAGE as PLACEHOLDER } from '@/lib/mediaUrls';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { getProductPath } from '@/lib/productUrl';
 import CurrencySymbol from '@/components/CurrencySymbol';
 
@@ -28,7 +29,7 @@ function getParts(nowMs) {
 }
 
 function productImage(product) {
-  return getProductThumbnailUrl(product) || product?.image || PLACEHOLDER;
+  return cardImageSrc(getProductThumbnailUrl(product) || product?.image || PLACEHOLDER, 768);
 }
 
 function pad(value) {

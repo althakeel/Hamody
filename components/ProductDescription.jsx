@@ -461,7 +461,7 @@ const ProductDescription = ({
                                     <div className="relative">
                                         <div
                                             className={`${PRODUCT_RICH_CONTENT_CLASS} text-[16px] leading-7 ${
-                                                shouldCollapseAbout && !isAboutExpanded ? 'overflow-hidden [display:-webkit-box] [-webkit-line-clamp:4] [-webkit-box-orient:vertical]' : ''
+                                                shouldCollapseAbout && !isAboutExpanded ? 'max-h-[7.5rem] overflow-hidden' : ''
                                             }`}
                                             dir={isArabic ? 'rtl' : 'ltr'}
                                             dangerouslySetInnerHTML={{ __html: normalizedShortDescription2 }}
@@ -486,7 +486,7 @@ const ProductDescription = ({
 
                             <div className="relative">
                                 <div
-                                    className={`${PRODUCT_RICH_CONTENT_CLASS} ${shouldCollapseDescription && !isDescriptionExpanded ? 'overflow-hidden [display:-webkit-box] [-webkit-line-clamp:8] [-webkit-box-orient:vertical]' : ''}`}
+                                    className={`${PRODUCT_RICH_CONTENT_CLASS} ${shouldCollapseDescription && !isDescriptionExpanded ? 'max-h-[12.5rem] overflow-hidden' : ''}`}
                                     dir={isArabic ? 'rtl' : 'ltr'}
                                     dangerouslySetInnerHTML={{ __html: descriptionForDisplay }}
                                 />

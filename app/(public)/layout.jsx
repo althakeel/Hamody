@@ -83,16 +83,16 @@ function PublicLayoutContent({ children }) {
     const mobileMainPadding = isProductPage
         ? 'pb-0'
         : isCheckout
-            ? 'pb-8'
+            ? 'pb-0'
             : isHomePage
                 ? 'pb-0'
                 : 'pb-[5.25rem]';
 
     return (
-        <div className={`flex flex-col ${isCartPage || isProductPage ? '' : 'min-h-screen'}`}>
+        <div className={`flex flex-col ${isCartPage || isProductPage ? '' : 'min-h-screen'} ${isCartPage || isCheckout ? 'bg-[#FBF7F0]' : ''}`}>
             <GuestOrderLinker />
             <DeferredTrackers />
-            <main className={`${isProductPage ? '' : 'flex flex-1 flex-col'} min-w-0 overflow-x-clip ${mobileMainPadding} lg:pb-0`}>
+            <main className={`${isProductPage ? '' : 'flex flex-1 flex-col'} min-w-0 overflow-x-clip ${mobileMainPadding} lg:pb-0 ${isCartPage || isCheckout ? 'bg-[#FBF7F0]' : ''}`}>
                 <SilentDomErrorBoundary className="flex min-h-0 w-full min-w-0 flex-1 flex-col">{children}</SilentDomErrorBoundary>
             </main>
             {showMobileBottomNav && <MobileBottomNav />}

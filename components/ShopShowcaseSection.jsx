@@ -28,6 +28,7 @@ import {
   STOREFRONT_LANGUAGE_EVENT,
 } from '@/lib/storefrontLanguage'
 import { getLocalizedCategoryName } from '@/lib/categoryLocalization'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 import { getCategoryIcon } from '@/lib/categoryIcons'
 import {
   getNavbarCategoriesButtonAppearance,
@@ -284,7 +285,8 @@ export default function ShopShowcaseSection({
   const { market, convertPrice } = useStorefrontMarket()
   const { navbarBg, navbarLayout } = useNavbarBackgroundColor()
   const categoriesAppearance = getNavbarCategoriesButtonAppearance(navbarLayout, 'desktop')
-  const [language, setLanguage] = useState('en')
+  const { language: initialStorefrontLanguage } = useStorefrontI18n()
+  const [language, setLanguage] = useState(initialStorefrontLanguage)
   const isArabic = language === 'ar'
   const MenuChevron = isArabic ? ChevronLeft : ChevronRight
 

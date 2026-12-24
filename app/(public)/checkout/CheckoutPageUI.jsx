@@ -41,6 +41,7 @@ import Link from "next/link";
 import Image from "@/components/SafeNextImage";
 import BnplLogo from "@/components/BnplLogo";
 import { useStorefrontI18n } from "@/lib/useStorefrontI18n";
+import { getLocalizedProductName } from "@/lib/displayText";
 import { useStorefrontMarket } from "@/lib/useStorefrontMarket";
 import { isStorefrontWalletEnabled } from "@/lib/storefrontWallet";
 import { trackCustomerEvent, withOrderTrackingFields, getOrCreateAnonymousId, getOrCreateSessionId } from '@/lib/trackingClient';
@@ -54,6 +55,7 @@ import { getCartEntryProductId, getCartEntryQuantity, isFreeGiftEntry } from "@/
 import { computeCouponDiscount } from "@/lib/couponDiscount";
 import { getCartProductIdsNeedingVariants, mergeFetchedProducts } from '@/lib/cartProductFetch';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { resolveCartLinePricing, resolveMatrixCartMaxPacks, isBulkBundleProduct, isMatrixStyleProduct, findBulkBundleVariant, getBulkBundleTiers } from "@/lib/bulkBundleCart";
 import { decrementCartItem, incrementCartItem } from "@/lib/bundleCartActions";
 import { HAMODY_LOGO_PATH } from "@/lib/brandLogo";
@@ -67,10 +69,9 @@ import {
   getPhoneValidationMessage,
   isValidPhoneNumber,
 } from '@/lib/phoneValidation';
-import { UAE_EMIRATES, getUaeAreaOptionsForEmirate, getUaeAreasForEmirate, isUaeCountry } from "@/lib/uaeEmirateAreas";
+import { UAE_EMIRATES, getUaeAreaLabel, getUaeAreaOptionsForEmirate, getUaeAreasForEmirate, isUaeCountry } from "@/lib/uaeEmirateAreas";
 import SearchableSelect from "@/components/SearchableSelect";
 import PhoneNumberField from "@/components/PhoneNumberField";
-import VisaLogo from '../../../assets/creditcards/visa.png';
 import MastercardLogo from '../../../assets/creditcards/mastercard.png';
 import GooglePayLogo from '../../../assets/creditcards/google-pay.png';
 import ApplePayLogo from '../../../assets/creditcards/apple-pay.png';
@@ -92,6 +93,7 @@ import { composeAddressStreetLine, hasCompleteAddressStreetLine } from '@/lib/ad
 import CheckoutValidationAlert from '@/components/CheckoutValidationAlert';
 import toast from 'react-hot-toast';
 
+const VisaLogo = '/payments/visa.png';
 const SignInModal = dynamic(() => import("@/components/SignInModal"), { ssr: false });
 const AddressModal = dynamic(() => import("@/components/AddressModal"), { ssr: false });
 const PrepaidUpsellModal = dynamic(() => import("@/components/PrepaidUpsellModal"), { ssr: false });
@@ -100,9 +102,28 @@ function isHostedCardWallet(payment) {
   return payment === 'vaultspay' || payment === 'googlepay' || payment === 'applepay';
 }
 
-function formatDeliveryDays(value, fallback = '2-5') {
+const EMIRATE_LABELS_AR = {
+  'Abu Dhabi': 'أبوظبي',
+  Dubai: 'دبي',
+  Sharjah: 'الشارقة',
+  Ajman: 'عجمان',
+  'Umm Al Quwain': 'أم القيوين',
+  'Ras Al Khaimah': 'رأس الخيمة',
+  Fujairah: 'الفجيرة',
+};
+
+function localizeShippingOptionName(name, t) {
+  const value = String(name || '').trim();
+  if (!value) return t('checkout.standardDelivery');
+  if (/^standard delivery$/i.test(value)) return t('checkout.standardDelivery');
+  if (/^express delivery$/i.test(value)) return t('checkout.expressDelivery');
+  return value;
+}
+
+function formatDeliveryDays(value, fallback = '2-5', isArabic = false) {
   const raw = String(value || fallback).replace(/\s*days?/gi, '').trim();
-  return raw ? `${raw} days` : `${fallback} days`;
+  const unit = isArabic ? 'أيام' : 'days';
+  return raw ? `${raw} ${unit}` : `${fallback} ${unit}`;
 }
 
 function resolveGuestCity(values) {
@@ -124,6 +145,67 @@ const CHECKOUT_RETURN_PATH_KEY = 'Hamody_checkout_return_path';
 
 function isCouponAllowedPayment(payment) {
   return payment === 'card' || payment === 'cod';
+}
+
+function CheckoutBone({ className = '' }) {
+  return <div className={`animate-pulse rounded bg-[#EFE4D4] ${className}`.trim()} />;
+}
+
+function CheckoutFormSkeleton() {
+  return (
+    <div className="grid w-full grid-cols-1 items-start gap-6 md:grid-cols-[minmax(0,1fr)_minmax(260px,320px)]" aria-hidden="true">
+      <div className="space-y-4 rounded-2xl border border-[#F0E4D2] bg-white p-5">
+        <CheckoutBone className="h-5 w-36" />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <CheckoutBone className="h-11 w-full" />
+          <CheckoutBone className="h-11 w-full" />
+          <CheckoutBone className="h-11 w-full" />
+          <CheckoutBone className="h-11 w-full" />
+        </div>
+        <CheckoutBone className="mt-2 h-5 w-40" />
+        <CheckoutBone className="h-24 w-full" />
+        <CheckoutBone className="h-16 w-full" />
+        <CheckoutBone className="h-16 w-full" />
+      </div>
+      <div className="rounded-2xl border border-[#F0E4D2] bg-white p-4">
+        <div className="flex items-center justify-between gap-3">
+          <CheckoutBone className="h-5 w-32" />
+          <CheckoutBone className="h-4 w-16" />
+        </div>
+        <div className="mt-4 space-y-3">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="flex items-center gap-3">
+              <CheckoutBone className="h-12 w-12 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <CheckoutBone className="h-3 w-4/5" />
+                <CheckoutBone className="h-3 w-1/3" />
+              </div>
+              <CheckoutBone className="h-3 w-12" />
+            </div>
+          ))}
+        </div>
+        <CheckoutBone className="mt-5 h-10 w-full" />
+        <div className="mt-5 space-y-2">
+          <CheckoutBone className="h-3 w-full" />
+          <CheckoutBone className="h-3 w-4/5" />
+          <CheckoutBone className="h-3 w-2/3" />
+        </div>
+        <CheckoutBone className="mt-5 h-12 w-full rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+function CheckoutPageSkeleton({ title, isArabic = false, loadingLabel = '' }) {
+  return (
+    <div className="min-h-[70vh] flex-1 bg-[#FBF7F0] pb-16 pt-6" dir={isArabic ? 'rtl' : 'ltr'} role="status" aria-live="polite">
+      <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
+        <HeritageCartBanner title={title} dir={isArabic ? 'rtl' : 'ltr'} />
+        {loadingLabel ? <span className="sr-only">{loadingLabel}</span> : null}
+        <CheckoutFormSkeleton />
+      </div>
+    </div>
+  );
 }
 
 function CheckoutAlertBanner({ alert, className = '' }) {
@@ -148,7 +230,14 @@ function CheckoutAlertBanner({ alert, className = '' }) {
 export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   const { user, loading: authLoading, getToken } = useAuth();
   const dispatch = useDispatch();
-  const { t, isArabic } = useStorefrontI18n();
+  const { t, isArabic, language } = useStorefrontI18n();
+  const tx = (en, ar) => (isArabic ? ar : en);
+  const localizeCheckoutError = (message, fallbackEn, fallbackAr) => {
+    const text = String(message || '').trim();
+    if (!isArabic) return text || fallbackEn;
+    if (!text || /[A-Za-z]{4,}/.test(text)) return fallbackAr;
+    return text;
+  };
   const { market, convertPrice } = useStorefrontMarket();
   const storefrontWalletEnabled = isStorefrontWalletEnabled();
   const addressList = useSelector((state) => state.address?.list || []);
@@ -253,17 +342,17 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     if (e?.preventDefault) e.preventDefault();
     const codeToApply = String(codeOverride ?? coupon ?? '').trim();
     if (!codeToApply) {
-      setCouponError("Enter a coupon code to see discount.");
+      setCouponError(tx("Enter a coupon code to see discount.", "أدخل رمز الكوبون لرؤية الخصم."));
       return;
     }
 
     if (!isCouponAllowedPayment(form.payment)) {
-      setCouponError('Coupons are available for Card and Cash on Delivery only.');
+      setCouponError(tx('Coupons are available for Card and Cash on Delivery only.', 'الكوبونات متاحة للدفع بالبطاقة والدفع عند الاستلام فقط.'));
       return;
     }
 
     if (!storeId) {
-      setCouponError("Store information not loaded. Please refresh.");
+      setCouponError(tx("Store information not loaded. Please refresh.", "لم يتم تحميل معلومات المتجر. يرجى التحديث."));
       return;
     }
     
@@ -321,12 +410,12 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         setCoupon(''); // Clear input
       } else {
         console.error('❌ Coupon validation failed:', data.error);
-        setCouponError(data.error || "Invalid coupon code");
+        setCouponError((isArabic && /[A-Za-z]{4,}/.test(String(data.error || ''))) ? tx("Invalid coupon code", "رمز الكوبون غير صالح") : (data.error || tx("Invalid coupon code", "رمز الكوبون غير صالح")));
         setAppliedCoupon(null);
       }
     } catch (error) {
       console.error('Error applying coupon:', error);
-      setCouponError("Failed to apply coupon");
+      setCouponError(tx("Failed to apply coupon", "تعذر تطبيق الكوبون"));
       setAppliedCoupon(null);
     } finally {
       setCouponLoading(false);
@@ -733,7 +822,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   }, [user, addressList, form.addressId]);
 
   const handleDeleteAddress = async (addressId) => {
-    const confirmed = window.confirm("Are you sure you want to delete this address? This action cannot be undone.");
+    const confirmed = window.confirm(tx("Are you sure you want to delete this address? This action cannot be undone.", "هل تريد حذف هذا العنوان؟ لا يمكن التراجع عن ذلك."));
     if (!confirmed) return;
 
     try {
@@ -751,10 +840,10 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         setFormError("");
       } else {
         const error = await res.json();
-        setFormError(error.message || "Failed to delete address");
+        setFormError(localizeCheckoutError(error.message, "Failed to delete address", "تعذر حذف العنوان"));
       }
     } catch (error) {
-      setFormError("Failed to delete address. Please try again.");
+      setFormError(tx("Failed to delete address. Please try again.", "تعذر حذف العنوان. يرجى المحاولة مرة أخرى."));
     }
   };
 
@@ -828,10 +917,10 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   const selectedShippingOption =
     getShippingOptionById(shippingSetting, shippingMethod)
     || getDefaultShippingOption(shippingSetting, form.state);
-  const summaryDeliveryDays = formatDeliveryDays(selectedShippingOption?.estimatedDays, '2-5');
+  const summaryDeliveryDays = formatDeliveryDays(selectedShippingOption?.estimatedDays, '2-5', isArabic);
   const summaryDeliveryLabel = isCustomerPickup
     ? t('checkout.storePickup')
-    : (selectedShippingOption?.name || t('checkout.standardDelivery'));
+    : localizeShippingOptionName(selectedShippingOption?.name, t);
   const totalSavings = couponDiscount + shippingDiscount + walletRedeemAmount;
   const needsPaymentSelection = totalAfterWallet > 0;
   const paymentMethodSummary = (() => {
@@ -840,8 +929,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     if (form.payment === 'googlepay') return t('checkout.googlePay');
     if (form.payment === 'applepay') return t('checkout.applePay');
     if (form.payment === 'wallet') return t('checkout.walletBalance');
-    if (form.payment === 'tamara') return 'Tamara';
-    if (form.payment === 'tabby') return 'Tabby';
+    if (form.payment === 'tamara') return t('checkout.methodTamara');
+    if (form.payment === 'tabby') return t('checkout.methodTabby');
     return t('checkout.paymentMethods');
   })();
   const maxCODAmount = shippingSetting?.maxCODAmount || 0;
@@ -922,9 +1011,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   const showTabbyPayment = isTabbyEnabled && !isTabbyOverLimit;
   const showTamaraPayment = isTamaraEnabled && !isTamaraOverLimit;
   const showCodPayment = !hasPersonalizedOfferItem && isPaymentMethodEnabled(shippingSetting, 'cod');
-  const paymentChoiceClass = 'flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-[#E7D7B8] bg-white px-3 py-2.5 transition-colors has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#FBF6EA]';
+  const paymentChoiceClass = 'flex min-w-0 cursor-pointer items-center gap-3 rounded-xl border border-[#E7D7B8] bg-[#FBF7F0] px-3 py-2.5 transition-colors hover:border-[#C6A15A] has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#F8F1DE]';
   const checkoutThumbFallback = '/logo/hamody-lockup.png';
-  const checkoutThumbSrc = (item) => getProductThumbnailUrl(item, { fallback: checkoutThumbFallback }) || checkoutThumbFallback;
+  const checkoutThumbSrc = (item) => cardImageSrc(getProductThumbnailUrl(item, { fallback: checkoutThumbFallback }) || checkoutThumbFallback, 256);
   const handleCheckoutThumbError = (event) => {
     if (event.currentTarget.dataset.fallbackApplied === 'true') return;
     event.currentTarget.dataset.fallbackApplied = 'true';
@@ -1087,7 +1176,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     if (appliedCoupon && !isCouponAllowedPayment(form.payment)) {
       setAppliedCoupon(null);
       setCoupon('');
-      setCouponError('Coupons are available for Card and Cash on Delivery only.');
+      setCouponError(tx('Coupons are available for Card and Cash on Delivery only.', 'الكوبونات متاحة للدفع بالبطاقة والدفع عند الاستلام فقط.'));
     }
   }, [appliedCoupon, form.payment]);
 
@@ -1529,7 +1618,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       });
     } catch (fetchErr) {
       if (fetchErr?.name === 'AbortError') {
-        throw new Error('Order is taking too long. Please try again.');
+        throw new Error(tx('Order is taking too long. Please try again.', 'الطلب يستغرق وقتًا طويلًا. يرجى المحاولة مرة أخرى.'));
       }
       throw fetchErr;
     } finally {
@@ -1539,7 +1628,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
   const renderPlacingOrderLabel = () => {
     if (form.payment === 'card' || isHostedCardWallet(form.payment) || form.payment === 'tamara' || form.payment === 'tabby') {
-      return 'Redirecting to payment...';
+      return t('checkout.redirectingPayment');
     }
     return t('checkout.placingOrder');
   };
@@ -1561,8 +1650,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       const res = await fetchCheckoutOrders(fetchOptions);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        const msg = errData.message || errData.error || 'Failed to initiate Stripe payment';
-        setFormError(msg);
+        const msg = errData.message || errData.error || tx('Failed to initiate Stripe payment', 'تعذر بدء الدفع بالبطاقة');
+        setFormError(isArabic && /[A-Za-z]{4,}/.test(String(msg)) ? tx('Failed to initiate Stripe payment', 'تعذر بدء الدفع بالبطاقة') : msg);
         setPlacingOrder(false);
         return false;
       }
@@ -1577,11 +1666,11 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         return true;
       }
 
-      setFormError('Could not create Stripe checkout session. Please try again.');
+      setFormError(tx('Could not create Stripe checkout session. Please try again.', 'تعذر إنشاء جلسة الدفع. يرجى المحاولة مرة أخرى.'));
       setPlacingOrder(false);
       return false;
     } catch (error) {
-      setFormError(error.message || 'Stripe payment failed. Please try again.');
+      setFormError(localizeCheckoutError(error.message, 'Stripe payment failed. Please try again.', 'فشل الدفع. يرجى المحاولة مرة أخرى.'));
       setPlacingOrder(false);
       return false;
     }
@@ -1604,7 +1693,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       const res = await fetchCheckoutOrders(fetchOptions);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        setFormError(errData.message || errData.error || 'Failed to start card payment');
+        setFormError(localizeCheckoutError(errData.message || errData.error, 'Failed to start card payment', 'تعذر بدء الدفع بالبطاقة'));
         setPlacingOrder(false);
         return false;
       }
@@ -1617,11 +1706,11 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         return true;
       }
 
-      setFormError('Could not open card payment. Please try again.');
+      setFormError(tx('Could not open card payment. Please try again.', 'تعذر فتح الدفع بالبطاقة. يرجى المحاولة مرة أخرى.'));
       setPlacingOrder(false);
       return false;
     } catch (error) {
-      setFormError(error.message || 'Card payment failed. Please try again.');
+      setFormError(localizeCheckoutError(error.message, 'Card payment failed. Please try again.', 'فشل الدفع بالبطاقة. يرجى المحاولة مرة أخرى.'));
       setPlacingOrder(false);
       return false;
     }
@@ -1645,8 +1734,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       const res = await fetchCheckoutOrders(fetchOptions);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        const msg = errData.message || errData.error || 'Failed to initiate Tamara payment';
-        setFormError(msg);
+        const msg = errData.message || errData.error || tx('Failed to initiate Tamara payment', 'تعذر بدء دفع تمارا');
+        setFormError(isArabic && /[A-Za-z]{4,}/.test(String(msg)) ? tx('Failed to initiate Tamara payment', 'تعذر بدء دفع تمارا') : msg);
         setPlacingOrder(false);
         return false;
       }
@@ -1659,11 +1748,11 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         return true;
       }
 
-      setFormError('Could not create Tamara checkout session. Please try again.');
+      setFormError(tx('Could not create Tamara checkout session. Please try again.', 'تعذر إنشاء جلسة تمارا. يرجى المحاولة مرة أخرى.'));
       setPlacingOrder(false);
       return false;
     } catch (error) {
-      setFormError(error.message || 'Tamara payment failed. Please try again.');
+      setFormError(localizeCheckoutError(error.message, 'Tamara payment failed. Please try again.', 'فشل دفع تمارا. يرجى المحاولة مرة أخرى.'));
       setPlacingOrder(false);
       return false;
     }
@@ -1687,7 +1776,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       const res = await fetchCheckoutOrders(fetchOptions);
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        const msg = errData.message || errData.error || 'Failed to initiate Tabby payment';
+        const msg = errData.message || errData.error || tx('Failed to initiate Tabby payment', 'تعذر بدء دفع تابي');
         setFormError(msg);
         setPlacingOrder(false);
         return false;
@@ -1701,11 +1790,11 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         return true;
       }
 
-      setFormError('Could not create Tabby checkout session. Please try again.');
+      setFormError(tx('Could not create Tabby checkout session. Please try again.', 'تعذر إنشاء جلسة تابي. يرجى المحاولة مرة أخرى.'));
       setPlacingOrder(false);
       return false;
     } catch (error) {
-      setFormError(error.message || 'Tabby payment failed. Please try again.');
+      setFormError(localizeCheckoutError(error.message, 'Tabby payment failed. Please try again.', 'فشل دفع تابي. يرجى المحاولة مرة أخرى.'));
       setPlacingOrder(false);
       return false;
     }
@@ -1777,14 +1866,14 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         shippingSetting,
         effectivePayment,
         totalAfterWallet,
-        { hasPersonalizedOfferItem },
+        { hasPersonalizedOfferItem, language },
       );
       const paymentMessage = limitMessage
         || (hasPersonalizedOfferItem
-          ? 'COD is not available for personalized offer products. Please use online payment.'
+          ? tx('COD is not available for personalized offer products. Please use online payment.', 'الدفع عند الاستلام غير متاح لمنتجات العرض الشخصي. يرجى استخدام الدفع الإلكتروني.')
           : !isPaymentMethodEnabled(shippingSetting, 'cod')
-            ? 'Cash on Delivery is not available.'
-            : `COD is not available for orders above ${formatMoneyPlain(maxCODAmount)}.`);
+            ? tx('Cash on Delivery is not available.', 'الدفع عند الاستلام غير متاح.')
+            : tx(`COD is not available for orders above ${formatMoneyPlain(maxCODAmount)}.`, `الدفع عند الاستلام غير متاح للطلبات فوق ${formatMoneyPlain(maxCODAmount)}.`));
       setFormError(paymentMessage);
       toast.error(paymentMessage, { id: 'checkout-validation' });
       return;
@@ -1792,7 +1881,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
     // Validate required fields
     if (cartArray.length === 0) {
-      setFormError("All items in your cart are currently out of stock. Please remove them to continue.");
+        setFormError(tx("All items in your cart are currently out of stock. Please remove them to continue.", "كل المنتجات في سلتك غير متوفرة حاليًا. يرجى إزالتها للمتابعة."));
       return;
     }
 
@@ -1843,7 +1932,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     const altCodeForValidation = form.alternatePhoneCode || phoneCodeForValidation;
 
     if (form.alternatePhone) {
-      const alternatePhoneError = getPhoneInputError(cleanedAlternatePhone, altCodeForValidation);
+      const alternatePhoneError = getPhoneInputError(cleanedAlternatePhone, altCodeForValidation, isArabic ? 'ar' : 'en');
       if (alternatePhoneError) {
         setFormError(alternatePhoneError);
         return;
@@ -1851,7 +1940,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     }
     
     // Validate main phone number
-    const mainPhoneError = getPhoneInputError(resolvedPhone, phoneCodeForValidation);
+    const mainPhoneError = getPhoneInputError(resolvedPhone, phoneCodeForValidation, isArabic ? 'ar' : 'en');
     if (mainPhoneError) {
       console.warn('Phone validation failed:', {
         hasValue: !!resolvedPhone,
@@ -1891,7 +1980,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           if (addressId) payload.addressId = addressId;
         } else {
           if (!form.name || !form.email || !resolvedPhone || (!isCustomerPickup && (!hasCompleteAddressStreetLine(form) || !resolveGuestCity(form) || !form.state || !resolvedCountry))) {
-            setFormError('Please fill all required shipping details.');
+            setFormError(tx('Please fill all required shipping details.', 'يرجى تعبئة كل تفاصيل الشحن المطلوبة.'));
             setPlacingOrder(false);
             return;
           }
@@ -1914,7 +2003,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
         await handleVaultsPayPayment(applyWalletToPayload(payload));
       } catch (error) {
-        setFormError(error.message || 'Payment failed');
+        setFormError(localizeCheckoutError(error.message, 'Payment failed', 'فشل الدفع'));
         setPlacingOrder(false);
       }
       return;
@@ -1922,8 +2011,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
     // For card payment, use Stripe Checkout
     if (effectivePayment === 'card') {
-      if (getPhoneInputError(resolvedPhone, phoneCodeForValidation)) {
-        setFormError(getPhoneInputError(resolvedPhone, phoneCodeForValidation));
+      if (getPhoneInputError(resolvedPhone, phoneCodeForValidation, isArabic ? 'ar' : 'en')) {
+        setFormError(getPhoneInputError(resolvedPhone, phoneCodeForValidation, isArabic ? 'ar' : 'en'));
         setPlacingOrder(false);
         return;
       }
@@ -1956,7 +2045,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           }
         } else {
           if (!form.name || !form.email || !resolvedPhone || (!isCustomerPickup && (!hasCompleteAddressStreetLine(form) || !resolveGuestCity(form) || !form.state || !resolvedCountry))) {
-            setFormError("Please fill all required shipping details.");
+            setFormError(tx("Please fill all required shipping details.", "يرجى تعبئة كل تفاصيل الشحن المطلوبة."));
             setPlacingOrder(false);
             return;
           }
@@ -1979,7 +2068,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
         await handleStripePayment(applyWalletToPayload(payload));
       } catch (error) {
-        setFormError(error.message || "Payment failed");
+        setFormError(localizeCheckoutError(error.message, "Payment failed", "فشل الدفع"));
         setPlacingOrder(false);
       }
       return;
@@ -2003,7 +2092,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           if (addressId) payload.addressId = addressId;
         } else {
           if (!form.name || !form.email || !resolvedPhone || (!isCustomerPickup && (!hasCompleteAddressStreetLine(form) || !resolveGuestCity(form) || !form.state || !resolvedCountry))) {
-            setFormError("Please fill all required shipping details.");
+            setFormError(tx("Please fill all required shipping details.", "يرجى تعبئة كل تفاصيل الشحن المطلوبة."));
             setPlacingOrder(false);
             return;
           }
@@ -2026,7 +2115,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
         await handleTamaraPayment(applyWalletToPayload(payload));
       } catch (error) {
-        setFormError(error.message || "Tamara payment failed");
+        setFormError(localizeCheckoutError(error.message, "Tamara payment failed", "فشل دفع تمارا"));
         setPlacingOrder(false);
       }
       return;
@@ -2050,7 +2139,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           if (addressId) payload.addressId = addressId;
         } else {
           if (!form.name || !form.email || !resolvedPhone || (!isCustomerPickup && (!hasCompleteAddressStreetLine(form) || !resolveGuestCity(form) || !form.state || !resolvedCountry))) {
-            setFormError("Please fill all required shipping details.");
+            setFormError(tx("Please fill all required shipping details.", "يرجى تعبئة كل تفاصيل الشحن المطلوبة."));
             setPlacingOrder(false);
             return;
           }
@@ -2073,7 +2162,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
         await handleTabbyPayment(applyWalletToPayload(payload));
       } catch (error) {
-        setFormError(error.message || 'Tabby payment failed');
+        setFormError(localizeCheckoutError(error.message, 'Tabby payment failed', 'فشل دفع تابي'));
         setPlacingOrder(false);
       }
       return;
@@ -2081,8 +2170,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     
     // COD and other payment methods - Now supports guest checkout
     // Validate phone number for COD
-    if (getPhoneInputError(resolvedPhone, phoneCodeForValidation)) {
-      setFormError(getPhoneInputError(resolvedPhone, phoneCodeForValidation));
+    if (getPhoneInputError(resolvedPhone, phoneCodeForValidation, isArabic ? 'ar' : 'en')) {
+      setFormError(getPhoneInputError(resolvedPhone, phoneCodeForValidation, isArabic ? 'ar' : 'en'));
       setPlacingOrder(false);
       return;
     }
@@ -2094,7 +2183,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       
       // Validate payment method for remaining balance
       if (!effectivePayment) {
-        setFormError("Please select a payment method.");
+        setFormError(tx("Please select a payment method.", "يرجى اختيار طريقة الدفع."));
         setPlacingOrder(false);
         return;
       }
@@ -2104,7 +2193,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         shippingSetting,
         effectivePayment,
         totalAfterWallet,
-        { hasPersonalizedOfferItem },
+        { hasPersonalizedOfferItem, language },
       );
       if (paymentLimitError) {
         setFormError(paymentLimitError);
@@ -2115,7 +2204,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       // Validate COD limit
       if (effectivePayment === 'cod') {
         if (hasPersonalizedOfferItem) {
-          setFormError('COD is not available for personalized offer products. Please use online payment.');
+          setFormError(tx('COD is not available for personalized offer products. Please use online payment.', 'الدفع عند الاستلام غير متاح لمنتجات العرض الشخصي. يرجى استخدام الدفع الإلكتروني.'));
           setPlacingOrder(false);
           return;
         }
@@ -2124,13 +2213,16 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         const remainingAmount = totalAfterWallet;
         
         if (!isPaymentMethodEnabled(shippingSetting, 'cod')) {
-          setFormError("Cash on Delivery is not available.");
+          setFormError(tx("Cash on Delivery is not available.", "الدفع عند الاستلام غير متاح."));
           setPlacingOrder(false);
           return;
         }
         
         if (maxCODAmount > 0 && remainingAmount > maxCODAmount) {
-          setFormError(`COD is not available for orders above ${formatMoneyPlain(maxCODAmount)}. Your order amount is ${formatMoneyFixedPlain(remainingAmount)}. Please use online payment.`);
+          setFormError(tx(
+            `COD is not available for orders above ${formatMoneyPlain(maxCODAmount)}. Your order amount is ${formatMoneyFixedPlain(remainingAmount)}. Please use online payment.`,
+            `الدفع عند الاستلام غير متاح للطلبات فوق ${formatMoneyPlain(maxCODAmount)}. مبلغ طلبك ${formatMoneyFixedPlain(remainingAmount)}. يرجى استخدام الدفع الإلكتروني.`,
+          ));
           setPlacingOrder(false);
           return;
         }
@@ -2273,9 +2365,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         });
       } catch (fetchErr) {
         if (fetchErr?.name === 'AbortError') {
-          setFormError('Order is taking too long. Please try again.');
+          setFormError(tx('Order is taking too long. Please try again.', 'الطلب يستغرق وقتًا طويلًا. يرجى المحاولة مرة أخرى.'));
         } else {
-          setFormError(fetchErr.message || 'Order failed. Please try again.');
+          setFormError(localizeCheckoutError(fetchErr.message, 'Order failed. Please try again.', 'فشل الطلب. يرجى المحاولة مرة أخرى.'));
         }
         setPlacingOrder(false);
         return;
@@ -2291,7 +2383,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           msg = data.message || data.error || errorText;
         } catch {}
         if (/pincode/i.test(String(msg || ''))) {
-          msg = 'Please enter a valid pincode.';
+          msg = tx('Please enter a valid pincode.', 'يرجى إدخال رمز بريدي صحيح.');
+        } else if (isArabic && /[A-Za-z]{4,}/.test(String(msg || ''))) {
+          msg = tx('Order failed. Please try again.', 'تعذر إتمام الطلب. يرجى المحاولة مرة أخرى.');
         }
         setFormError(msg);
         setPlacingOrder(false);
@@ -2335,13 +2429,13 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         router.push(`/order-success?orderId=${createdOrderId}`);
       } else {
         // No order ID returned - treat as failure
-        setFormError("Order creation failed. Please try again.");
+        setFormError(tx("Order creation failed. Please try again.", "تعذر إنشاء الطلب. يرجى المحاولة مرة أخرى."));
         setPlacingOrder(false);
         router.push(`/order-failed?reason=${encodeURIComponent('Order creation failed')}`);
       }
 
     } catch (err) {
-      const errorMsg = err.message || "Order failed. Please try again.";
+      const errorMsg = localizeCheckoutError(err.message, "Order failed. Please try again.", "فشل الطلب. يرجى المحاولة مرة أخرى.");
       setFormError(errorMsg);
       setPlacingOrder(false);
       router.push(`/order-failed?reason=${encodeURIComponent(errorMsg)}`);
@@ -2394,7 +2488,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
       }
 
       setPayingNow(false);
-      const message = data?.error || 'Failed to create payment. Continuing with COD...';
+      const message = (isArabic && /[A-Za-z]{4,}/.test(String(data?.error || '')))
+        ? tx('Failed to create payment. Continuing with COD...', 'تعذر إنشاء الدفع. سيتم المتابعة بالدفع عند الاستلام...')
+        : (data?.error || tx('Failed to create payment. Continuing with COD...', 'تعذر إنشاء الدفع. سيتم المتابعة بالدفع عند الاستلام...'));
       alert(message);
       setTimeout(() => {
         setShowPrepaidModal(false);
@@ -2404,7 +2500,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     } catch (err) {
       console.error('Payment error:', err);
       setPayingNow(false);
-      alert('Payment failed. Continuing with COD...');
+      alert(tx('Payment failed. Continuing with COD...', 'فشل الدفع. سيتم المتابعة بالدفع عند الاستلام...'));
       setTimeout(() => {
         setNavigatingToSuccess(true);
         setShowPrepaidModal(false);
@@ -2414,7 +2510,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     }
   };
 
-  if (authLoading || leavingCheckout) return null;
+  if (authLoading || leavingCheckout) {
+    return <CheckoutPageSkeleton title={t('checkout.pageTitle')} isArabic={isArabic} loadingLabel={t('checkout.loadingCart')} />;
+  }
 
   const canShowCheckoutForm = cartArray.length > 0
     || showPrepaidModal
@@ -2424,16 +2522,14 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   if (!canShowCheckoutForm) {
     const cartIsEmpty = checkoutProductsLoaded;
     return (
-      <div className="min-h-[70vh] bg-[#FBF7F0] pb-16 pt-6" dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className="min-h-[70vh] flex-1 bg-[#FBF7F0] pb-16 pt-6" dir={isArabic ? 'rtl' : 'ltr'}>
         <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
-          <HeritageCartBanner title={t('checkout.pageTitle')} />
-          <div className="mb-5 flex items-end justify-between gap-3">
-            <div>
-              <p className="mt-1 text-sm text-[#8B8175]">
-                {cartIsEmpty ? t('checkout.cartEmptyDesc') : t('checkout.loadingCart')}
-              </p>
+          <HeritageCartBanner title={t('checkout.pageTitle')} dir={isArabic ? 'rtl' : 'ltr'} />
+          {cartIsEmpty ? (
+            <div className="mb-5 flex items-end justify-between gap-3">
+              <p className="mt-1 text-sm text-[#8B8175]">{t('checkout.cartEmptyDesc')}</p>
             </div>
-          </div>
+          ) : null}
 
           {cartIsEmpty ? (
             <div className="rounded-2xl border border-[#E2E7E8] bg-white px-6 py-14 text-center">
@@ -2455,46 +2551,10 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
               </Link>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-6">
-              <div className="space-y-4 md:col-span-2">
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="h-5 w-32 animate-pulse rounded bg-slate-200" />
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div className="flex gap-3 rounded-xl border border-slate-100 p-3">
-                      <div className="h-16 w-16 animate-pulse rounded-lg bg-slate-200" />
-                      <div className="flex-1 space-y-2 pt-1">
-                        <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200" />
-                        <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100" />
-                      </div>
-                    </div>
-                    <div className="flex gap-3 rounded-xl border border-slate-100 p-3">
-                      <div className="h-16 w-16 animate-pulse rounded-lg bg-slate-200" />
-                      <div className="flex-1 space-y-2 pt-1">
-                        <div className="h-3 w-2/3 animate-pulse rounded bg-slate-200" />
-                        <div className="h-3 w-1/3 animate-pulse rounded bg-slate-100" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="h-5 w-40 animate-pulse rounded bg-slate-200" />
-                  <div className="mt-4 space-y-3">
-                    <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-                    <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-                    <div className="h-16 animate-pulse rounded-xl bg-slate-100" />
-                  </div>
-                </div>
-              </div>
-              <div className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="h-5 w-28 animate-pulse rounded bg-slate-200" />
-                <div className="mt-5 space-y-3">
-                  <div className="h-3 w-full animate-pulse rounded bg-slate-100" />
-                  <div className="h-3 w-4/5 animate-pulse rounded bg-slate-100" />
-                  <div className="h-3 w-2/3 animate-pulse rounded bg-slate-100" />
-                </div>
-                <div className="mt-6 h-11 animate-pulse rounded-xl bg-slate-900/80" />
-              </div>
-            </div>
+            <>
+              <span className="sr-only">{t('checkout.loadingCart')}</span>
+              <CheckoutFormSkeleton />
+            </>
           )}
         </div>
       </div>
@@ -2646,6 +2706,36 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     });
   };
 
+  const isCheckoutIncrementDisabled = (item) => {
+    if (item._isBulkBundle) {
+      const tiers = getBulkBundleTiers(item);
+      const currentTier = Number(item._bundleTier) || tiers[tiers.length - 1];
+      return tiers.indexOf(currentTier) >= tiers.length - 1;
+    }
+    if (item._isMatrix) {
+      return item.quantity >= (resolveMatrixCartMaxPacks(item, cartItems?.[item._cartKey || item._id]) ?? Infinity);
+    }
+    return false;
+  };
+
+  const handleCheckoutIncrementItem = (item) => {
+    if (item._isBulkBundle) {
+      stepCheckoutBulkTier(item, 1);
+      return;
+    }
+    const cartKey = item._cartKey || item._id;
+    const entry = cartItems?.[cartKey];
+    incrementCartItem(dispatch, {
+      productId: cartKey,
+      entry,
+      product: item,
+      price: item._cartPrice ?? item.price,
+      maxQty: item._isMatrix
+        ? resolveMatrixCartMaxPacks(item, entry)
+        : undefined,
+    });
+  };
+
   const confirmRemoveLastItem = () => {
     if (!removeLastItemConfirm) return;
     const { cartKey, product } = removeLastItemConfirm;
@@ -2665,9 +2755,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
   const renderCheckoutOrderItem = (item) => (
     <div key={item._cartKey || item._id} className="flex items-center gap-2 rounded-lg border border-[#E2E7E8] bg-[#F8FAFA] px-2 py-2">
-      <img src={checkoutThumbSrc(item)} alt={item.name} onError={handleCheckoutThumbError} className="h-11 w-11 shrink-0 rounded-md border border-[#E2E7E8] bg-[#F8FAFA] object-cover" />
+      <img src={checkoutThumbSrc(item)} alt={getLocalizedProductName(item, language, item.name)} onError={handleCheckoutThumbError} className="h-11 w-11 shrink-0 rounded-md border border-[#E2E7E8] bg-[#F8FAFA] object-cover" />
       <div className="flex-1 min-w-0">
-        <div className="line-clamp-2 text-sm font-semibold leading-snug text-[#05090D]">{item.name}</div>
+        <div className="line-clamp-2 text-sm font-semibold leading-snug text-[#05090D]">{getLocalizedProductName(item, language, item.name)}</div>
         <div className="text-xs text-[#5E6870] truncate">
           {getProductSubtitle(item, {
             variantOptions: item.variantOptions || item._variantOptions,
@@ -2675,13 +2765,13 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           }) || ''}
         </div>
         {item._isFreeGift ? (
-          <div className="text-xs font-semibold text-green-600">Free gift</div>
+          <div className="text-xs font-semibold text-green-600">{tx('Free gift', 'هدية مجانية')}</div>
         ) : null}
-        <div className="text-xs font-semibold text-[#05090D]">{item._isFreeGift ? 'FREE' : formatMoney(item._lineTotal ?? item._cartPrice ?? item.price ?? 0)}</div>
+        <div className="text-xs font-semibold text-[#05090D]">{item._isFreeGift ? tx('FREE', 'مجاني') : formatMoney(item._lineTotal ?? item._cartPrice ?? item.price ?? 0)}</div>
       </div>
       <div className="flex flex-col items-center gap-1 shrink-0">
         {item._isFreeGift ? (
-          <div className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">AUTO-ADDED</div>
+          <div className="rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-700">{t('checkout.autoAdded')}</div>
         ) : (
           <>
             <div className="flex items-center gap-1">
@@ -2702,33 +2792,11 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
               <button
                 type="button"
                 className="flex h-6 w-6 items-center justify-center rounded-full border border-[#E2E7E8] bg-white text-sm text-[#05090D] disabled:cursor-not-allowed disabled:opacity-40"
-                disabled={item._isBulkBundle
-                  ? (() => {
-                    const tiers = getBulkBundleTiers(item);
-                    const currentTier = Number(item._bundleTier) || tiers[tiers.length - 1];
-                    return tiers.indexOf(currentTier) >= tiers.length - 1;
-                  })()
-                  : (item._isMatrix
-                    ? item.quantity >= (resolveMatrixCartMaxPacks(item, cartItems?.[item._cartKey || item._id]) ?? Infinity)
-                    : false)}
+                disabled={isCheckoutIncrementDisabled(item)}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (item._isBulkBundle) {
-                    stepCheckoutBulkTier(item, 1);
-                    return;
-                  }
-                  const cartKey = item._cartKey || item._id;
-                  const entry = cartItems?.[cartKey];
-                  incrementCartItem(dispatch, {
-                    productId: cartKey,
-                    entry,
-                    product: item,
-                    price: item._cartPrice ?? item.price,
-                    maxQty: item._isMatrix
-                      ? resolveMatrixCartMaxPacks(item, entry)
-                      : undefined,
-                  });
+                  handleCheckoutIncrementItem(item);
                 }}
               >
                 +
@@ -2753,9 +2821,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
   return (
     <>
-      <div className="overflow-x-clip bg-[#FBF7F0] pb-28 pt-4 md:pb-12 md:pt-8">
+      <div className="flex-1 overflow-x-clip bg-[#FBF7F0] pb-28 pt-4 md:pb-12 md:pt-8">
       <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6" dir={isArabic ? 'rtl' : 'ltr'}>
-        <HeritageCartBanner title={t('checkout.pageTitle')} />
+        <HeritageCartBanner title={t('checkout.pageTitle')} dir={isArabic ? 'rtl' : 'ltr'} />
         {activeCheckoutAlert ? (
           <div className="mb-4">
             <CheckoutAlertBanner alert={activeCheckoutAlert} />
@@ -2772,8 +2840,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                   </svg>
                   <div>
-                    <div className="font-semibold">{isPincodeError ? 'Address Validation' : isPaymentStartError ? 'Payment Error' : 'Validation Error'}</div>
-                    <div className="text-sm mt-1">{isPincodeError ? 'Please enter a valid pincode.' : formError}</div>
+                    <div className="font-semibold">{isPincodeError ? tx('Address Validation', 'التحقق من العنوان') : isPaymentStartError ? tx('Payment Error', 'خطأ في الدفع') : tx('Validation Error', 'خطأ في التحقق')}</div>
+                    <div className="text-sm mt-1">{isPincodeError ? tx('Please enter a valid pincode.', 'يرجى إدخال رمز بريدي صحيح.') : formError}</div>
                   </div>
                 </div>
               )}
@@ -2787,7 +2855,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                 <div className="text-red-600 font-semibold mb-2">
                   {addressFetchError === 'Unauthorized' ? (
                     <>
-                      You are not logged in or your session expired. <button className="underline text-blue-600" type="button" onClick={() => setShowSignIn(true)}>Sign in again</button>.
+                      {tx('You are not logged in or your session expired.', 'لم تسجّل الدخول أو انتهت جلستك.')} <button className="underline text-blue-600" type="button" onClick={() => setShowSignIn(true)}>{tx('Sign in again', 'سجّل الدخول مرة أخرى')}</button>.
                     </>
                   ) : addressFetchError}
                 </div>
@@ -2833,6 +2901,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       ]
                         .map((part) => String(part || '').trim())
                         .filter(Boolean)
+                        .map((part) => (isArabic ? (EMIRATE_LABELS_AR[part] || getUaeAreaLabel(part, 'ar')) : part))
                         .filter((part, index, list) => list.findIndex(
                           (existing) => existing.toLowerCase() === part.toLowerCase(),
                         ) === index);
@@ -2847,7 +2916,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           </svg>
                           <span className="min-w-0 flex-1">
                             <span className="block break-words text-sm font-semibold text-gray-900">
-                              {t('checkout.deliverTo')} {selectedAddress.name || 'Home'}
+                              {t('checkout.deliverTo')} {selectedAddress.name || t('checkout.homeAddress')}
                             </span>
                             <span className="mt-0.5 block break-words text-xs leading-4 text-gray-500">
                               {addressParts.join(' – ')}
@@ -2934,7 +3003,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                     setShowAddressModal(true);
                   }}
                 >
-                  <span className="text-xl">+</span> Add Delivery Address
+                  <span className="text-xl">+</span> {t('checkout.addDeliveryAddress')}
                 </button>
               ) : (!user) ? (
                 <div className="grid w-full min-w-0 gap-4">
@@ -2955,7 +3024,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           className={`${guestFieldClass} ${fieldErrorClass('guest-name')}`}
                           type="text"
                           name="name"
-                          placeholder="Enter your name"
+                          placeholder={t('checkout.enterName')}
                           value={form.name || ''}
                           onChange={handleChange}
                           autoComplete="name"
@@ -3014,7 +3083,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                             onChange={handleStateSelect}
                             options={indiaStatesAndDistricts.map((s) => s.state)}
                             placeholder={t('checkout.selectState')}
-                            searchPlaceholder="Search state..."
+                            searchPlaceholder={t('address.searchState')}
                             required
                             hasError={fieldHasError('guest-state')}
                             triggerClassName={checkoutSelectClass}
@@ -3025,7 +3094,8 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                             onChange={handleStateSelect}
                             options={UAE_EMIRATES}
                             placeholder={t('checkout.selectEmirate')}
-                            searchPlaceholder="Search emirate..."
+                            searchPlaceholder={t('checkout.searchEmirate')}
+                            formatLabel={(option) => (isArabic ? (EMIRATE_LABELS_AR[option] || option) : option)}
                             required
                             hasError={fieldHasError('guest-state')}
                             triggerClassName={checkoutSelectClass}
@@ -3057,14 +3127,15 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                             }}
                             options={getUaeAreaOptionsForEmirate(form.state, form.district)}
                             placeholder={t('checkout.selectArea')}
-                            searchPlaceholder="Search area..."
+                            searchPlaceholder={t('checkout.searchArea')}
                             emptyMessage={t('checkout.noAreasFound')}
+                            formatLabel={(area) => getUaeAreaLabel(area, language)}
                             listHint={t('checkout.areaListHint', {
                               count: getUaeAreaOptionsForEmirate(form.state, form.district).length,
-                              emirate: form.state,
+                              emirate: isArabic ? (EMIRATE_LABELS_AR[form.state] || form.state) : form.state,
                             })}
                             allowCustomValue
-                            formatCustomOption={(area) => t('checkout.useCustomArea', { area })}
+                            formatCustomOption={(area) => t('checkout.useCustomArea', { area: getUaeAreaLabel(area, language) })}
                             required
                             hasError={fieldHasError('guest-area')}
                             triggerClassName={checkoutSelectClass}
@@ -3154,7 +3225,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           className={guestFieldClass}
                           type="text"
                           name="district"
-                          placeholder="Area or district"
+                          placeholder={tx('Area or district', 'المنطقة أو الحي')}
                           value={form.district || ''}
                           onChange={handleChange}
                           required
@@ -3180,7 +3251,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       </div>
                     ) : null}
 
-                    <p id="guest-country" className="text-xs text-[#5E6870]">{t('checkout.country')}: United Arab Emirates</p>
+                    <p id="guest-country" className="text-xs text-[#5E6870]">{t('checkout.country')}: {t('checkout.countryUae')}</p>
                   </div>
                   ) : null}
                 </div>
@@ -3195,7 +3266,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
                         !isCustomerPickup
                           ? 'border-[#C6A15A] bg-[#FBF6EA]'
-                          : 'border-[#E7D7B8] bg-white hover:border-[#C6A15A]'
+                          : 'border-[#E7D7B8] bg-[#FBF7F0] hover:border-[#C6A15A]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -3219,7 +3290,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
                         isCustomerPickup
                           ? 'border-[#C6A15A] bg-[#FBF6EA]'
-                          : 'border-[#E7D7B8] bg-white hover:border-[#C6A15A]'
+                          : 'border-[#E7D7B8] bg-[#FBF7F0] hover:border-[#C6A15A]'
                       }`}
                     >
                       <div className="flex items-center gap-2.5">
@@ -3242,7 +3313,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                 {isCustomerPickup ? (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
                     <p className="text-xs font-semibold uppercase tracking-wide text-amber-800">{t('checkout.pickupAddressLabel')}</p>
-                    <p className="mt-2 text-base font-semibold leading-relaxed text-slate-900">{CUSTOMER_PICKUP_ADDRESS.line}</p>
+                    <p className="mt-2 text-base font-semibold leading-relaxed text-slate-900">{isArabic ? (CUSTOMER_PICKUP_ADDRESS.lineAr || CUSTOMER_PICKUP_ADDRESS.line) : CUSTOMER_PICKUP_ADDRESS.line}</p>
                     <p className="mt-1 text-sm text-slate-600">{t('checkout.pickupCollect')}</p>
                     <button
                       type="button"
@@ -3263,7 +3334,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                     shippingState: form.state,
                     includeCODFee: false,
                   });
-                  const optionDays = formatDeliveryDays(option.estimatedDays, '3-5');
+                  const optionDays = formatDeliveryDays(option.estimatedDays, '3-5', isArabic);
                   const isSelected = shippingMethod === option.id;
 
                   return (
@@ -3279,7 +3350,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="text-sm font-semibold text-[#05090D]">{option?.name || 'Delivery'}</span>
+                          <span className="text-sm font-semibold text-[#05090D]">{localizeShippingOptionName(option?.name, t)}</span>
                           <p className="text-xs text-[#5E6870]">{t('checkout.deliveredIn', { days: optionDays })}</p>
                         </div>
                         <span className="shrink-0 text-sm font-semibold text-[#05090D]">
@@ -3291,7 +3362,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                 })}
                 {!isCustomerPickup && !availableShippingOptions.length ? (
                   <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                    No delivery options are available for the selected location.
+                    {t('checkout.noDeliveryOptions')}
                   </p>
                 ) : null}
               </div>
@@ -3303,7 +3374,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                 );
                 return stateCharge ? (
                   <div className="text-xs text-slate-600 mt-2">
-                    ℹ️ <span className="font-medium">Shipping charge for {form.state}:</span> {formatMoney(stateCharge.fee)} (varies by state)
+                    ℹ️ <span className="font-medium">{tx(`Shipping charge for ${form.state}:`, `رسوم الشحن لـ ${EMIRATE_LABELS_AR[form.state] || form.state}:`)}</span> {formatMoney(stateCharge.fee)} {tx('(varies by state)', '(تختلف حسب الإمارة)')}
                   </div>
                 ) : null;
               })()}
@@ -3367,10 +3438,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       </div>
                     </div>
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
-                      <Image src={VisaLogo} alt="Visa" width={36} height={24} className="h-5 w-auto object-contain rounded-sm bg-black"/>
+                      <Image src={VisaLogo} alt="Visa" width={36} height={24} className="h-5 w-auto object-contain"/>
                       <Image src={MastercardLogo} alt="Mastercard" width={36} height={24} className="h-5 w-auto object-contain"/>
                       <Image src={AmexLogo} alt="American Express" width={36} height={24} className="h-5 w-auto object-contain"/>
-                      <Image src={GooglePayLogo} alt="Google Pay" width={40} height={24} className="hidden h-5 w-auto object-contain rounded-sm bg-black sm:block"/>
                     </div>
                   </div>
                 </label>
@@ -3444,7 +3514,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                     <div className={`flex items-center gap-3 rounded-2xl border px-3.5 py-3.5 transition-colors md:p-4 ${
                       isCODDisabled
                         ? 'cursor-not-allowed border-[#E2E7E8] bg-[#F8FAFA] opacity-50'
-                        : 'cursor-pointer border-[#E7D7B8] bg-white has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#FBF6EA]'
+                        : 'cursor-pointer border-[#E7D7B8] bg-[#FBF7F0] hover:border-[#C6A15A] has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#F8F1DE]'
                     }`}>
                       <input
                         type="radio"
@@ -3462,7 +3532,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                           <span className="mt-0.5 block truncate text-[13px] leading-tight text-slate-500">{isCustomerPickup ? t('checkout.cashOnPickupSubtitle') : t('checkout.codSubtitle')}</span>
                         </div>
                         {isCODDisabled && maxCODAmount > 0 && remainingAmount > maxCODAmount && (
-                          <span className="text-xs text-red-600 ml-8">Max limit AED{maxCODAmount}</span>
+                          <span className={`text-xs text-red-600 ${isArabic ? 'mr-8' : 'ml-8'}`}>{tx(`Max limit AED${maxCODAmount}`, `الحد الأقصى ${maxCODAmount} درهم`)}</span>
                         )}
                       </div>
                       {codFee > 0 && (
@@ -3505,7 +3575,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                 {showTamaraPayment ? (() => {
                   const tamaraInstalment = totalAfterWallet > 0 ? Number((totalAfterWallet / 4).toFixed(2)) : 0;
                   return (
-                    <label className="flex cursor-pointer flex-col justify-center gap-0 rounded-2xl border border-[#e6e8ee] bg-white px-3.5 py-3.5 transition-colors has-[:checked]:border-[#6f63f6] has-[:checked]:bg-[#f4f1ff] md:rounded-xl md:border-2 md:border-slate-200 md:p-4 md:has-[:checked]:border-[#f075a3] md:has-[:checked]:bg-[#fff5f9]">
+                    <label className="flex cursor-pointer flex-col justify-center gap-0 rounded-xl border border-[#E7D7B8] bg-[#FBF7F0] px-3.5 py-3.5 transition-colors hover:border-[#C6A15A] has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#F8F1DE] md:p-4">
                       <div className="flex items-center gap-3">
                         <input
                           type="radio"
@@ -3517,7 +3587,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                         />
                         <BnplLogo provider="tamara" size="checkout" className="!hidden md:!block md:!h-6" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-semibold leading-tight text-gray-950">Tamara</span>
+                          <span className="block truncate text-[15px] font-semibold leading-tight text-gray-950">{t('checkout.methodTamara')}</span>
                           <span className="mt-0.5 block truncate text-[13px] leading-tight text-slate-500 md:hidden">{t('checkout.splitInto4')}</span>
                           <span className="mt-0.5 hidden truncate text-xs leading-tight text-slate-500 md:block">{t('checkout.splitPayments')}</span>
                         </span>
@@ -3529,7 +3599,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       {form.payment === 'tamara' ? (
                       <>
                       <div className="mt-2 text-sm text-[#F75B94]">
-                        Pay <span className="font-bold">{formatMoneyFixed(tamaraInstalment)}</span> today, then 3 interest-free payments.
+                        {isArabic ? 'ادفع ' : 'Pay '}
+                        <span className="font-bold">{formatMoneyFixed(tamaraInstalment)}</span>
+                        {isArabic ? ' اليوم، والباقي في 3 دفعات بدون فوائد.' : ' today, then 3 interest-free payments.'}
                       </div>
                       </>
                       ) : null}
@@ -3541,7 +3613,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                 {showTabbyPayment ? (() => {
                   const tabbyInstalment = totalAfterWallet > 0 ? Number((totalAfterWallet / 4).toFixed(2)) : 0;
                   return (
-                    <label className="flex cursor-pointer flex-col justify-center gap-0 rounded-2xl border border-[#e6e8ee] bg-white px-3.5 py-3.5 transition-colors has-[:checked]:border-[#6f63f6] has-[:checked]:bg-[#f4f1ff] md:rounded-xl md:border-2 md:border-slate-200 md:p-4 md:has-[:checked]:border-[#3DBEA3] md:has-[:checked]:bg-[#f0faf8]">
+                    <label className="flex cursor-pointer flex-col justify-center gap-0 rounded-xl border border-[#E7D7B8] bg-[#FBF7F0] px-3.5 py-3.5 transition-colors hover:border-[#C6A15A] has-[:checked]:border-[#C6A15A] has-[:checked]:bg-[#F8F1DE] md:p-4">
                       <div className="flex items-center gap-3">
                         <input
                           type="radio"
@@ -3553,7 +3625,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                         />
                         <BnplLogo provider="tabby" size="checkout" className="!hidden md:!block md:!h-6" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[15px] font-semibold leading-tight text-gray-950">Tabby</span>
+                          <span className="block truncate text-[15px] font-semibold leading-tight text-gray-950">{t('checkout.methodTabby')}</span>
                           <span className="mt-0.5 block truncate text-[13px] leading-tight text-slate-500 md:hidden">{t('checkout.splitInto4')}</span>
                           <span className="mt-0.5 hidden truncate text-xs leading-tight text-slate-500 md:block">{t('checkout.splitPayments')}</span>
                         </span>
@@ -3565,7 +3637,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                       {form.payment === 'tabby' ? (
                       <>
                       <div className="mt-2 text-sm text-[#2E9E88]">
-                        Pay <span className="font-bold">{formatMoneyFixed(tabbyInstalment)}</span> today, then 3 interest-free payments.
+                        {isArabic ? 'ادفع ' : 'Pay '}
+                        <span className="font-bold">{formatMoneyFixed(tabbyInstalment)}</span>
+                        {isArabic ? ' اليوم، والباقي في 3 دفعات بدون فوائد.' : ' today, then 3 interest-free payments.'}
                       </div>
                       </>
                       ) : null}
@@ -3580,42 +3654,76 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
               {hasPersonalizedOfferItem && (
                 <div className="rounded-xl border border-[#E2E7E8] bg-[#F8FAFA] p-3 text-sm text-[#8D5900]">
-                  COD is not available for personalized offer products. Please use online payment.
+                  {tx('COD is not available for personalized offer products. Please use online payment.', 'الدفع عند الاستلام غير متاح لمنتجات العرض المخصص. يرجى استخدام الدفع الإلكتروني.')}
                 </div>
               )}
-              <button
-                type="submit"
-                onClick={handlePlaceOrderClick}
-                className={`hidden w-full items-center justify-center rounded-full py-3.5 text-base font-semibold transition md:flex ${placeOrderButtonColors}`}
-                disabled={isCheckoutSubmitDisabled}
-                aria-busy={placingOrder}
-              >
-                {placingOrder ? renderPlacingOrderLabel() : renderPlaceOrderButtonContent()}
-              </button>
             </form>
         </div>
         {/* Right column: discount input, order summary and place order button */}
         <aside className="h-fit min-w-0 rounded-2xl border border-[#F0E4D2] bg-white p-3 shadow-[0_8px_24px_rgba(120,90,40,0.06)] sm:p-4 md:sticky md:top-24">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-lg font-bold text-[#1B2430]">{t('checkout.orderSummary')}</h2>
-            <Link href="/cart" className="text-sm font-semibold text-[#A67C2D] underline">Edit cart</Link>
+            <Link href="/cart" className="text-sm font-semibold text-[#A67C2D] underline">{tx('Edit cart', 'تعديل السلة')}</Link>
           </div>
-          <div className="mb-4 space-y-3">
-            {cartArray.slice(0, 3).map((item) => (
-              <div key={item._cartKey || item._id} className="flex min-w-0 items-center gap-3">
+          <div className="mb-4 max-h-[28rem] space-y-3 overflow-y-auto pr-1">
+            {cartArray.map((item) => (
+              <div key={item._cartKey || item._id} className="flex min-w-0 items-start gap-3">
                 <img src={checkoutThumbSrc(item)} alt="" onError={handleCheckoutThumbError} className="h-12 w-12 shrink-0 rounded-lg bg-[#F8FAFA] object-cover sm:h-14 sm:w-14" />
                 <div className="min-w-0 flex-1">
-                  <p className="line-clamp-2 text-sm font-semibold leading-snug text-[#05090D]">{item.name}</p>
-                  <p className="text-xs text-[#5E6870]">Qty {item._displayQuantity ?? item.quantity}</p>
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="line-clamp-2 text-sm font-semibold leading-snug text-[#05090D]">{getLocalizedProductName(item, language, item.name)}</p>
+                    <p className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#05090D]">{item._isFreeGift ? t('cart.free') : formatMoney(item._lineTotal ?? item._cartPrice ?? item.price ?? 0)}</p>
+                  </div>
+                  {item._isFreeGift ? (
+                    <p className="mt-1 text-xs font-semibold text-green-600">{t('checkout.lineQty', { qty: item._displayQuantity ?? item.quantity })}</p>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <div className="inline-flex items-center rounded-full border border-[#E7D7B8] bg-[#FBF7F0]">
+                        <button
+                          type="button"
+                          aria-label={t('checkout.decreaseQty')}
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold text-[#05090D]"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleCheckoutDecrementItem(item);
+                          }}
+                        >
+                          −
+                        </button>
+                        <span className="min-w-[1.5rem] px-1 text-center text-sm font-semibold tabular-nums text-[#05090D]">
+                          {item._displayQuantity ?? item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={t('checkout.increaseQty')}
+                          className="flex h-7 w-7 items-center justify-center rounded-full text-sm font-semibold text-[#05090D] disabled:cursor-not-allowed disabled:opacity-40"
+                          disabled={isCheckoutIncrementDisabled(item)}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleCheckoutIncrementItem(item);
+                          }}
+                        >
+                          +
+                        </button>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-xs font-semibold text-[#B12F39] hover:underline"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          handleCheckoutRemoveItem(item);
+                        }}
+                      >
+                        {t('checkout.remove')}
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <p className="shrink-0 whitespace-nowrap text-sm font-semibold text-[#05090D]">{item._isFreeGift ? 'FREE' : formatMoney(item._lineTotal ?? item._cartPrice ?? item.price ?? 0)}</p>
               </div>
             ))}
-            {cartArray.length > 3 ? (
-              <button type="button" onClick={() => setShowAllOrderItemsModal(true)} className="text-sm font-semibold text-[#05090D] underline">
-                +{cartArray.length - 3} more
-              </button>
-            ) : null}
           </div>
 
           {!appliedCoupon ? (
@@ -3627,21 +3735,21 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                   setCoupon(e.target.value);
                   if (couponError) setCouponError('');
                 }}
-                placeholder="Enter coupon"
+                placeholder={t('checkout.enterCoupon')}
                 className="min-w-0 flex-1 rounded-lg border border-[#E2E7E8] bg-white px-3 py-2 text-sm text-[#05090D] outline-none focus:border-[#05090D]"
               />
               <button
                 type="submit"
                 disabled={couponLoading || !isCouponAllowedPayment(form.payment)}
-                className="shrink-0 rounded-lg border border-[#E2E7E8] bg-white px-3 py-2 text-sm font-semibold text-[#05090D] disabled:opacity-50"
+                className="shrink-0 rounded-lg border border-[#E7D7B8] bg-[#FBF7F0] px-3 py-2 text-sm font-semibold text-[#05090D] disabled:opacity-50"
               >
-                {couponLoading ? '...' : 'Apply'}
+                {couponLoading ? '...' : t('checkout.apply')}
               </button>
             </form>
           ) : null}
           {couponError ? <p className="mb-3 text-xs text-[#B12F39]">{couponError}</p> : null}
           {form.payment && !isCouponAllowedPayment(form.payment) ? (
-            <p className="mb-3 text-xs text-[#5E6870]">Coupons work with card or cash on delivery.</p>
+            <p className="mb-3 text-xs text-[#5E6870]">{t('checkout.couponsCardOrCod')}</p>
           ) : null}
 
           {/* Price breakdown */}
@@ -3756,13 +3864,13 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
             type="submit"
             form="checkout-form"
             onClick={handlePlaceOrderClick}
-            className="hidden"
+            className={`relative mt-4 hidden w-full items-center justify-center rounded-full py-3.5 text-base font-semibold transition md:flex ${placeOrderButtonColors}`}
             disabled={isCheckoutSubmitDisabled}
             aria-busy={placingOrder}
           >
             {placingOrder ? (
               <span className="inline-flex items-center gap-2">
-                <svg className="animate-spin h-5 w-5 text-[#05090D]" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <svg className="h-5 w-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
                   <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                   <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
                 </svg>
@@ -3770,11 +3878,6 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
               </span>
             ) : (
               renderPlaceOrderButtonContent()
-            )}
-            {placingOrder && (
-              <span className="absolute left-0 top-0 h-full w-full overflow-hidden rounded opacity-20">
-                <span className="block h-full w-1/3 bg-white animate-[shimmer_1.2s_ease_infinite]" />
-              </span>
             )}
           </button>
         </aside>
@@ -3885,7 +3988,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           <button
             type="button"
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
-            aria-label="Close all order items"
+            aria-label={tx('Close all order items', 'إغلاق كل عناصر الطلب')}
             onClick={() => setShowAllOrderItemsModal(false)}
           />
           <div
@@ -4097,7 +4200,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                 <input
                   type="text"
                   className="border border-gray-300 rounded-lg px-4 py-3 flex-1 text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200"
-                  placeholder="Enter coupon code"
+                  placeholder={t('checkout.enterCouponCode')}
                   value={coupon}
                   onChange={e => setCoupon(e.target.value)}
                 />
@@ -4123,10 +4226,10 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
             {/* Available Coupons */}
             <div className="p-4 sm:p-6">
-              <h4 className="font-semibold text-gray-900 mb-4">Available Coupons</h4>
+              <h4 className="font-semibold text-gray-900 mb-4">{tx('Available Coupons', 'الكوبونات المتاحة')}</h4>
               
               {availableCoupons.length === 0 ? (
-                <p className="text-gray-500 text-sm text-center py-4">No coupons available at the moment</p>
+                <p className="text-gray-500 text-sm text-center py-4">{tx('No coupons available at the moment', 'لا توجد كوبونات متاحة حالياً')}</p>
               ) : (
                 availableCoupons.map((cpn) => {
                   // Determine eligibility
@@ -4156,30 +4259,30 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
                   if (!canUseCoupons) {
                     isEligible = false;
-                    ineligibleReason = 'Only for Card or Cash on Delivery';
+                    ineligibleReason = tx('Only for Card or Cash on Delivery', 'للبطاقة أو الدفع عند الاستلام فقط');
                   }
                   
                   // Check if expired
                   if (cpn.isExpired) {
                     isEligible = false;
-                    ineligibleReason = 'Coupon expired';
+                    ineligibleReason = tx('Coupon expired', 'انتهت صلاحية الكوبون');
                   }
                   // Check if exhausted
                   else if (cpn.isExhausted) {
                     isEligible = false;
-                    ineligibleReason = 'Usage limit reached';
+                    ineligibleReason = tx('Usage limit reached', 'تم بلوغ حد الاستخدام');
                   }
                   // Check minimum order value
                   else if (itemsTotal < cpn.minOrderValue) {
                     isEligible = false;
-                    ineligibleReason = `Min order AED${cpn.minOrderValue} required`;
+                    ineligibleReason = tx(`Min order AED${cpn.minOrderValue} required`, `الحد الأدنى للطلب ${cpn.minOrderValue} درهم`);
                   }
                   // Check if product-specific
                   else if (cpn.specificProducts?.length > 0) {
                     const hasEligibleProduct = cpn.specificProducts.some(pid => cartProductIds.includes(pid));
                     if (!hasEligibleProduct) {
                       isEligible = false;
-                      ineligibleReason = 'Not applicable for your products';
+                      ineligibleReason = tx('Not applicable for your products', 'غير منطبق على منتجاتك');
                     }
                   }
                   
@@ -4217,7 +4320,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                             onClick={() => handleApplyCoupon({ preventDefault: () => {} }, cpn.code)}
                             className="ml-2 whitespace-nowrap px-3 py-1.5 rounded-md bg-green-600 hover:bg-green-700 text-white text-xs font-semibold disabled:opacity-60 disabled:cursor-not-allowed"
                           >
-                            {couponLoading ? 'Applying...' : t('checkout.useCode')}
+                            {couponLoading ? t('checkout.applying') : t('checkout.useCode')}
                           </button>
                         ) : (
                           <button
@@ -4249,7 +4352,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-amber-700">{t('checkout.pickupAddressLabel')}</p>
-                <p className="mt-1 text-base font-semibold text-slate-900">{CUSTOMER_PICKUP_ADDRESS.line}</p>
+                <p className="mt-1 text-base font-semibold text-slate-900">{isArabic ? (CUSTOMER_PICKUP_ADDRESS.lineAr || CUSTOMER_PICKUP_ADDRESS.line) : CUSTOMER_PICKUP_ADDRESS.line}</p>
               </div>
               <button
                 type="button"
@@ -4260,7 +4363,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
               </button>
             </div>
             <iframe
-              title={CUSTOMER_PICKUP_ADDRESS.line}
+              title={isArabic ? (CUSTOMER_PICKUP_ADDRESS.lineAr || CUSTOMER_PICKUP_ADDRESS.line) : CUSTOMER_PICKUP_ADDRESS.line}
               src={customerPickupMapEmbedUrl()}
               className="h-[42dvh] min-h-[180px] w-full border-0 sm:h-[360px]"
               loading="lazy"

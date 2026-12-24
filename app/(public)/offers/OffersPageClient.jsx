@@ -238,7 +238,7 @@ export default function OffersPageClient({ initialData = null }) {
 
         {products.length > 0 ? (
           <>
-            <div className="mb-3 xl:hidden">
+            <div className="mb-3 lg:hidden">
               <button
                 type="button"
                 onClick={() => setShowMobileFilters(true)}
@@ -249,7 +249,7 @@ export default function OffersPageClient({ initialData = null }) {
             </div>
 
             <div className="flex gap-6">
-              <aside className="hidden w-56 shrink-0 xl:block">
+              <aside className="hidden w-56 shrink-0 lg:block">
                 {filterSidebar}
               </aside>
 

@@ -9,8 +9,11 @@ import Link from 'next/link'
 import DashboardSidebar from '@/components/DashboardSidebar'
 import ProductCard from '@/components/ProductCard'
 import axios from 'axios'
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 
 export default function BrowseHistoryPage() {
+  const { isArabic } = useStorefrontI18n()
+  const tx = (en, ar) => (isArabic ? ar : en)
   const [user, setUser] = useState(undefined)
   const [history, setHistory] = useState([])
   const [loading, setLoading] = useState(false)
@@ -63,9 +66,9 @@ export default function BrowseHistoryPage() {
     return (
       <div className="max-w-7xl mx-auto px-4 py-10">
         <div className="max-w-md mx-auto text-center">
-          <h1 className="text-2xl font-semibold text-slate-800 mb-3">Browse History</h1>
-          <p className="text-slate-600 mb-6">Please sign in to view your browse history.</p>
-          <Link href="/" className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Go to Home</Link>
+          <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Browse History', 'سجل التصفح')}</h1>
+          <p className="text-slate-600 mb-6">{tx('Please sign in to view your browse history.', 'يرجى تسجيل الدخول لعرض سجل التصفح.')}</p>
+          <Link href="/" className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">{tx('Go to Home', 'العودة للرئيسية')}</Link>
         </div>
       </div>
     )
@@ -76,14 +79,14 @@ export default function BrowseHistoryPage() {
       <DashboardSidebar />
       <main className="md:col-span-3">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-semibold text-slate-800">Browse History</h1>
+          <h1 className="text-2xl font-semibold text-slate-800">{tx('Browse History', 'سجل التصفح')}</h1>
           {history.length > 0 && (
             <button
               onClick={handleClearHistory}
               disabled={clearing}
               className="px-4 py-2 text-sm bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition"
             >
-              {clearing ? 'Clearing...' : 'Clear History'}
+              {clearing ? tx('Clearing...', 'جارٍ المسح...') : tx('Clear History', 'مسح السجل')}
             </button>
           )}
         </div>
@@ -91,15 +94,15 @@ export default function BrowseHistoryPage() {
         {loading ? (
           <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-12 text-center">
             <div className="inline-block h-10 w-10 animate-spin rounded-full border-4 border-solid border-blue-600 border-r-transparent"></div>
-            <p className="mt-4 text-gray-600">Loading your history...</p>
+            <p className="mt-4 text-gray-600">{tx('Loading your history...', 'جارٍ تحميل سجلك...')}</p>
           </div>
         ) : history.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-xl shadow-sm p-12 text-center">
             <div className="text-6xl mb-4">👀</div>
-            <h2 className="text-xl font-semibold text-gray-800 mb-2">No Browse History Yet</h2>
-            <p className="text-gray-600 mb-6">Your recently viewed products will appear here.</p>
+            <h2 className="text-xl font-semibold text-gray-800 mb-2">{tx('No Browse History Yet', 'لا يوجد سجل تصفح بعد')}</h2>
+            <p className="text-gray-600 mb-6">{tx('Your recently viewed products will appear here.', 'ستظهر هنا المنتجات التي شاهدتها مؤخرًا.')}</p>
             <Link href="/shop" className="inline-block px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
-              Start Shopping
+              {tx('Start Shopping', 'ابدأ التسوق')}
             </Link>
           </div>
         ) : (

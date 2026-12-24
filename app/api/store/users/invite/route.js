@@ -6,6 +6,7 @@ import StoreUser from '@/models/StoreUser';
 import { getAuth } from '@/lib/firebase-admin';
 import { randomBytes } from "crypto";
 import { sendMail } from '@/lib/email';
+import { normalizeStaffPermissions } from '@/lib/storeViewOnly';
 
 function buildInviteEmailHtml({ storeName, inviteUrl }) {
   return `
@@ -52,7 +53,7 @@ export async function POST(request) {
 
     const inviteToken = randomBytes(32).toString('hex');
     const inviteExpiry = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7);
-    const sanitizedPermissions = permissions && typeof permissions === 'object' ? permissions : {};
+    const sanitizedPermissions = normalizeStaffPermissions(permissions && typeof permissions === 'object' ? permissions : {});
     const isResend = existing && ['invited', 'pending'].includes(existing.status);
     const inviteUrl = `https://www.hamody.com/store/invite/accept?token=${inviteToken}`;
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import ProductCard from '@/components/ProductCard';
 import ProductFilterSidebar from '@/components/ProductFilterSidebar';
 import { appendCatalogFilters } from '@/lib/catalogFilters';
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 const PAGE_SIZE = 48;
 
@@ -37,6 +38,7 @@ export default function BackendFilteredCatalog({
   initialFilters = DEFAULT_FILTERS,
   headerExtra = null,
 }) {
+  const { t, isArabic } = useStorefrontI18n();
   const [filters, setFilters] = useState(initialFilters);
   const [products, setProducts] = useState([]);
   const [total, setTotal] = useState(0);
@@ -111,7 +113,7 @@ export default function BackendFilteredCatalog({
   const hasMore = products.length < total;
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50" dir={isArabic ? 'rtl' : 'ltr'}>
       <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
         <div className="mb-6">
           {headerExtra}
@@ -142,7 +144,7 @@ export default function BackendFilteredCatalog({
                   onClick={clearFilters}
                   className="mt-4 rounded-lg bg-orange-500 px-6 py-2 text-white transition hover:bg-orange-600"
                 >
-                  Clear Filters
+                  {t('catalog.clearFilters')}
                 </button>
               </div>
             ) : (
@@ -160,7 +162,7 @@ export default function BackendFilteredCatalog({
                       onClick={() => setPage((current) => current + 1)}
                       className="rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-semibold text-slate-800 disabled:opacity-60"
                     >
-                      {loading ? 'Loading…' : 'Show more'}
+                      {loading ? t('catalog.loading') : t('catalog.showMore')}
                     </button>
                   </div>
                 ) : null}

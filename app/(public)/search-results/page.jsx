@@ -10,6 +10,7 @@ import { GTM_EVENTS, gtmDedupeKey } from '@/lib/gtmEvents';
 import { PRODUCT_CARD_GRID_CLASS_5, PRODUCT_CARD_CELL_CLASS } from '@/lib/storefrontCarousel';
 import { getProductPath } from '@/lib/productUrl';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { getLocalizedProductName } from '@/lib/displayText';
 import ProductCard from '@/components/ProductCard';
 import { CatalogGridSkeleton } from '@/components/home/HomeSectionSkeletons';
@@ -35,9 +36,11 @@ function SearchResultsInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { t, isArabic, language } = useStorefrontI18n();
-  const [keyword, setKeyword] = useState('');
-  const [method, setMethod] = useState('image-search');
-  const [source, setSource] = useState('');
+  const urlKeyword = searchParams.get('keyword') || '';
+  const urlSource = searchParams.get('source') || '';
+  const [keyword, setKeyword] = useState(urlKeyword);
+  const [method, setMethod] = useState(searchParams.get('method') || (urlKeyword ? 'keyword' : 'image-search'));
+  const [source, setSource] = useState(urlSource);
   const [previewUrl, setPreviewUrl] = useState('');
   const [products, setProducts] = useState([]);
   const [relatedProducts, setRelatedProducts] = useState([]);
@@ -49,8 +52,9 @@ function SearchResultsInner() {
   const isImageSearch = source === 'image';
 
   useEffect(() => {
-    setKeyword(searchParams.get('keyword') || '');
-    setMethod(searchParams.get('method') || 'image-search');
+    const nextKeyword = searchParams.get('keyword') || '';
+    setKeyword(nextKeyword);
+    setMethod(searchParams.get('method') || (nextKeyword ? 'keyword' : 'image-search'));
     setSource(searchParams.get('source') || '');
   }, [searchParams]);
 
@@ -137,9 +141,11 @@ function SearchResultsInner() {
   const keywordGrid = useMemo(() => sortOutOfStockLast(sortProducts(products, sortBy)), [products, sortBy]);
 
   const isLikelyHash = /^[a-f0-9]{12,}$/i.test(keyword || '');
-  const displayKeyword = isLikelyHash || !keyword ? t('searchResults.imageFor') : keyword;
+  const displayKeyword = keyword && !isLikelyHash
+    ? keyword
+    : (source === 'image' || urlSource === 'image' ? t('searchResults.imageFor') : (urlKeyword || t('searchResults.title')));
   const exactProductImage = exactProduct
-    ? (getProductThumbnailUrl(exactProduct) || exactProduct.image || exactProduct.images?.[0] || '')
+    ? cardImageSrc(getProductThumbnailUrl(exactProduct) || exactProduct.image || exactProduct.images?.[0] || '', 512)
     : '';
   const exactProductName = exactProduct
     ? getLocalizedProductName(exactProduct, language, exactProduct.name)

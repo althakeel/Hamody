@@ -5,23 +5,9 @@ import Link from 'next/link';
 import SafeNextImage from '@/components/SafeNextImage';
 import { HOME_SECTION_CLASS, HOME_SECTION_INNER_CLASS, HOME_SECTION_TITLE_CLASS } from '@/lib/storefrontCarousel';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
-
-const CARDS = [
-  {
-    key: 'arrivals',
-    href: '/slider/new-arrivals',
-    image: '/banners/home-card-new-arrivals.webp',
-    label: 'New Arrivals',
-    labelAr: 'وصل حديثاً',
-  },
-  {
-    key: 'offers',
-    href: '/slider/special-offers',
-    image: '/banners/home-card-special-offers.webp',
-    label: 'Special Offers',
-    labelAr: 'عروض خاصة',
-  },
-];
+import { readableUploadUrl } from '@/lib/readableUploadUrl';
+import { DEFAULT_HOME_PROMO_CARDS, pickHomePromoCardImage, visibleHomePromoCards } from '@/lib/homePromoCardsSettings';
+import { useStorefrontDevice } from '@/lib/storefrontDevice';
 
 function motionReduced() {
   return typeof window !== 'undefined'
@@ -33,7 +19,7 @@ function canHover() {
     && window.matchMedia('(hover: hover)').matches;
 }
 
-function PromoCard({ card, label, isArabic, index }) {
+function PromoCard({ card, label, image, isArabic, index }) {
   const cardRef = useRef(null);
 
   useEffect(() => {
@@ -70,12 +56,12 @@ function PromoCard({ card, label, isArabic, index }) {
     <Link
       ref={cardRef}
       href={card.href}
-      className={`hm-promo-cards__card${card.key === 'offers' ? ' hm-promo-cards__card--offers' : ''}`}
+      className={`hm-promo-cards__card${card.id === 'offers' ? ' hm-promo-cards__card--offers' : ''}`}
       style={{ '--i': index }}
       aria-label={isArabic ? `${label} — تسوق الآن` : `${label} — Shop now`}
     >
       <SafeNextImage
-        src={card.image}
+        src={image}
         alt={label}
         fill
         sizes="50vw"
@@ -88,8 +74,24 @@ function PromoCard({ card, label, isArabic, index }) {
 
 export default function HomePromoCardsSection() {
   const { isArabic } = useStorefrontI18n();
+  const device = useStorefrontDevice();
   const sectionRef = useRef(null);
   const [motion, setMotion] = useState('');
+  const [settings, setSettings] = useState(() => visibleHomePromoCards(DEFAULT_HOME_PROMO_CARDS));
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/store/appearance/sections/public', { cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        setSettings(visibleHomePromoCards(data.homePromoCards));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const root = sectionRef.current;
@@ -118,7 +120,11 @@ export default function HomePromoCardsSection() {
       window.cancelAnimationFrame(frame1);
       window.cancelAnimationFrame(frame2);
     };
-  }, []);
+  }, [settings.cards.length]);
+
+  if (!settings.cards.length) return null;
+
+  const title = isArabic ? settings.titleAr : settings.title;
 
   return (
     <section
@@ -129,18 +135,23 @@ export default function HomePromoCardsSection() {
     >
       <div className={`${HOME_SECTION_INNER_CLASS} hm-promo-cards__inner`}>
         <h2 id="hm-promo-cards-heading" className={`${HOME_SECTION_TITLE_CLASS} hm-promo-cards__title`}>
-          {isArabic ? 'استكشف المزيد' : 'Explore More'}
+          {title}
         </h2>
         <div className="hm-promo-cards__grid">
-          {CARDS.map((card, index) => (
-            <PromoCard
-              key={card.key}
-              card={card}
-              label={isArabic ? card.labelAr : card.label}
-              isArabic={isArabic}
-              index={index}
-            />
-          ))}
+          {settings.cards.map((card, index) => {
+            const picked = pickHomePromoCardImage(card, { isArabic, device });
+            const image = readableUploadUrl(picked) || picked;
+            return (
+              <PromoCard
+                key={card.id}
+                card={card}
+                image={image}
+                label={isArabic ? card.labelAr : card.label}
+                isArabic={isArabic}
+                index={index}
+              />
+            );
+          })}
         </div>
       </div>
     </section>

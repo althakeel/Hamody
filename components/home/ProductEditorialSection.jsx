@@ -7,6 +7,7 @@ import SafeNextImage from '@/components/SafeNextImage';
 import { HOME_SECTION_CLASS, HOME_SECTION_INNER_CLASS } from '@/lib/storefrontCarousel';
 import { getLocalizedProductName, limitProductCardName, cleanDisplayText } from '@/lib/displayText';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
+import { cardImageSrc } from '@/lib/cardImage';
 import { getProductPath } from '@/lib/productUrl';
 import { filterStorefrontInStockProducts } from '@/lib/productVisibility';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
@@ -80,7 +81,7 @@ function findSliderSection(sections, slug, title) {
 
 function EditorialCard({ product, language, isArabic, line, index }) {
   const name = limitProductCardName(getLocalizedProductName(product, language), 42);
-  const image = getProductThumbnailUrl(product, { fallback: PLACEHOLDER_IMAGE });
+  const image = cardImageSrc(getProductThumbnailUrl(product, { fallback: PLACEHOLDER_IMAGE }), 512);
   const href = getProductPath(product);
   const cardRef = useRef(null);
 

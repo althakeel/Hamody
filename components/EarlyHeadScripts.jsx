@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { META_PIXEL_ID, getMetaPurchaseGuardInlineScript } from '@/lib/metaPixelConfig';
 import { startStripExtensionHydrationAttrs } from '@/lib/stripExtensionHydrationAttrs';
+import { captureAndPersistAttribution } from '@/lib/orderAttributionCapture';
 
 /**
  * Runs early client work without rendering React <script> children.
@@ -11,6 +12,7 @@ import { startStripExtensionHydrationAttrs } from '@/lib/stripExtensionHydration
 export default function EarlyHeadScripts() {
   useLayoutEffect(() => {
     startStripExtensionHydrationAttrs();
+    captureAndPersistAttribution();
   }, []);
 
   useEffect(() => {

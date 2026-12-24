@@ -1,5 +1,7 @@
 'use client';
 
+import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+
 export default function CartRemoveConfirm({
   open,
   productName = 'this item',
@@ -7,14 +9,15 @@ export default function CartRemoveConfirm({
   onConfirm,
   isRemoving = false,
 }) {
+  const { t, isArabic } = useStorefrontI18n();
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center p-4 sm:items-center">
+    <div className="fixed inset-0 z-[60] flex items-end justify-center p-4 sm:items-center" dir={isArabic ? 'rtl' : 'ltr'}>
       <button
         type="button"
         className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
-        aria-label="Close remove confirmation"
+        aria-label={t('cart.closeRemove')}
         onClick={onCancel}
       />
       <div
@@ -24,12 +27,10 @@ export default function CartRemoveConfirm({
         className="relative w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-xl"
       >
         <h3 id="cart-remove-title" className="text-base font-semibold text-slate-900">
-          Remove from cart?
+          {t('cart.removeTitle')}
         </h3>
         <p className="mt-2 text-sm leading-relaxed text-slate-600">
-          Are you sure you want to remove{' '}
-          <span className="font-medium text-slate-800">{productName}</span>?
-          This is the last item in your cart.
+          {t('cart.removeMessage', { name: productName })}
         </p>
         <div className="mt-5 flex gap-2">
           <button
@@ -38,7 +39,7 @@ export default function CartRemoveConfirm({
             disabled={isRemoving}
             className="flex-1 rounded-xl border border-slate-300 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
           >
-            Keep item
+            {t('cart.keepItem')}
           </button>
           <button
             type="button"
@@ -46,7 +47,7 @@ export default function CartRemoveConfirm({
             disabled={isRemoving}
             className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 disabled:opacity-50"
           >
-            {isRemoving ? 'Removing…' : 'Remove'}
+            {isRemoving ? t('cart.removing') : t('cart.remove')}
           </button>
         </div>
       </div>

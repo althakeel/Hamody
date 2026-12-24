@@ -3,9 +3,10 @@
 import PolicyPageLayout from '@/components/PolicyPageLayout';
 import { useStorefrontI18n } from "@/lib/useStorefrontI18n";
 import PolicyContactBlock from '@/components/PolicyContactBlock';
-import { HAMODY_LEGAL_NAME } from '@/lib/businessIdentity';
+import { HAMODY_LEGAL_NAME, HAMODY_LEGAL_NAME_AR } from '@/lib/businessIdentity';
 
 const TRADING_AS = `${HAMODY_LEGAL_NAME}, trading as hamody.com`;
+const TRADING_AS_AR = `${HAMODY_LEGAL_NAME_AR} (${HAMODY_LEGAL_NAME})، ويعمل باسم hamody.com`;
 
 export default function TermsOfSalePage() {
   const { isArabic } = useStorefrontI18n();
@@ -16,7 +17,7 @@ export default function TermsOfSalePage() {
           <h1 className="text-3xl font-bold text-gray-900 mb-2">شروط البيع</h1>
           <p className="text-sm text-gray-500 mb-4">آخر تحديث: 8 سبتمبر 2026</p>
           <p className="text-gray-600 mb-8">
-            توضح شروط البيع هذه البنود والأحكام المنظمة لعمليات بيع المنتجات عبر hamody.com من قبل {TRADING_AS}. بإتمامك أي عملية شراء، فإنك توافق على الالتزام بهذه الشروط. لا يستبعد أي بند هنا ولا يقيّد أي حق لا يجوز استبعاده قانونًا بموجب قوانين دولة الإمارات، بما في ذلك حقوق الجودة والضمان الإلزامية.
+            توضح شروط البيع هذه البنود والأحكام المنظمة لعمليات بيع المنتجات عبر hamody.com من قبل {TRADING_AS_AR}. بإتمامك أي عملية شراء، فإنك توافق على الالتزام بهذه الشروط. لا يستبعد أي بند هنا ولا يقيّد أي حق لا يجوز استبعاده قانونًا بموجب قوانين دولة الإمارات، بما في ذلك حقوق الجودة والضمان الإلزامية.
           </p>
 
           <div className="space-y-6 border border-gray-200 rounded-xl p-6">

@@ -1,5 +1,38 @@
 import { NextResponse } from 'next/server';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+
+const DISK_CACHE_DIR = path.join(process.cwd(), '.cache', 'img');
+
+function diskCachePath(key) {
+  const hash = createHash('sha1').update(key).digest('hex');
+  return path.join(DISK_CACHE_DIR, hash);
+}
+
+async function readDiskBytes(file) {
+  try {
+    return await readFile(file);
+  } catch {
+    return null;
+  }
+}
+
+async function writeDiskBytes(file, bytes) {
+  try {
+    await mkdir(path.dirname(file), { recursive: true });
+    const temp = `${file}.${process.pid}.${Date.now()}.tmp`;
+    await writeFile(temp, bytes);
+    try {
+      await rename(temp, file);
+    } catch {
+      await writeFile(file, bytes);
+      await unlink(temp).catch(() => {});
+    }
+  } catch {
+    // Disk cache is optional.
+  }
+}
 
 async function loadSharp() {
   const nodeModule = await import('node:module');
@@ -17,7 +50,7 @@ const ALLOWED_HOSTS = new Set([
   'hamody-images.s3.ap-south-1.amazonaws.com',
   'store1920-images.s3.ap-south-1.amazonaws.com',
 ]);
-const ALLOWED_WIDTHS = new Set([256, 384, 512]);
+const ALLOWED_WIDTHS = new Set([256, 384, 512, 768, 1280]);
 const MAX_BYTES = 12 * 1024 * 1024;
 const CACHE_MAX = 300;
 const cache = new Map();
@@ -99,6 +132,11 @@ export async function GET(request) {
   const cacheKey = `${width}|${source}`;
   const cached = cacheGet(cacheKey);
   if (cached) return imageResponse(cached);
+  const diskBytes = await readDiskBytes(diskCachePath(cacheKey));
+  if (diskBytes?.length) {
+    cacheSet(cacheKey, diskBytes);
+    return imageResponse(diskBytes);
+  }
 
   let pending = inflight.get(cacheKey);
   if (!pending) {
@@ -112,6 +150,7 @@ export async function GET(request) {
     const output = await pending;
     if (!output) return NextResponse.redirect(source, 302);
     cacheSet(cacheKey, output);
+    writeDiskBytes(diskCachePath(cacheKey), output);
     return imageResponse(output);
   } catch (error) {
     console.error('[api/img]', error);

@@ -10,6 +10,8 @@ import { applyLargeBannerSliderDefaults, serializeLargeBannerSliderItems } from 
 import { hasShowcaseBannerImage, serializeShowcaseImageFields } from '@/lib/showcaseBannerImages'
 import { normalizeShowcaseLinkType } from '@/lib/showcaseBannerLinks'
 import { DEFAULT_FRONT_PROMO_CARDS, normalizeFrontPromoCards } from '@/lib/frontPromoCards'
+import { DEFAULT_OUD_BANNER_COPY, normalizeOudBannerCopy } from '@/lib/oudBannerCopy'
+import { DEFAULT_OUD_BANNER_IMAGES, normalizeOudBannerImages } from '@/lib/oudBannerImages'
 import { BRANDS_BANNER_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
 import { normalizeSecondaryBannerBackground, SECONDARY_BANNER_BACKGROUND_DEFAULTS } from '@/lib/secondaryBannerBackground'
 
@@ -160,6 +162,8 @@ const DEFAULT_SHOWCASE = {
   brandsBannerProductIds: [],
   brandsBannerProductsTitle: '',
   brandsBannerProductsTitleAr: '',
+  oudBannerCopy: DEFAULT_OUD_BANNER_COPY,
+  oudBannerImages: DEFAULT_OUD_BANNER_IMAGES,
   brandsBannerColumns: 6,
   brandsBannerRows: 3,
   referralRewardCoins: 25
@@ -387,6 +391,8 @@ function normalizeShopShowcase(data = {}) {
     brandsBannerProductIds: normalizeIdList(data.brandsBannerProductIds, BRANDS_BANNER_PRODUCT_MAX),
     brandsBannerProductsTitle: normalizeString(data.brandsBannerProductsTitle, '').slice(0, 80),
     brandsBannerProductsTitleAr: normalizeString(data.brandsBannerProductsTitleAr, '').slice(0, 80),
+    oudBannerCopy: normalizeOudBannerCopy(data.oudBannerCopy || DEFAULT_SHOWCASE.oudBannerCopy),
+    oudBannerImages: normalizeOudBannerImages(data.oudBannerImages || DEFAULT_SHOWCASE.oudBannerImages),
     brandsBannerColumns: clampFeaturedColumns(data.brandsBannerColumns, 6),
     brandsBannerRows: clampFeaturedRows(data.brandsBannerRows, 3),
     referralRewardCoins

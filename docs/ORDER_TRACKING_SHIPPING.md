@@ -18,6 +18,7 @@
 | 3 | **Waslah** | Platform / aggregator | Seller API gateway (`gateway.waslah.ae`). Creates EMX shipments, pickups, labels, tracking history, cancel. |
 | 4 | **C3Xpress** | `C3Xpress` | Secondary UAE courier. Full create AWB / track / pickup / label PDF / rate. |
 | 5 | **Delhivery** | `Delhivery` | Track, pickup, pincode, TAT. LTL freight console for ops. **B2C create-shipment is not live** (stub only). |
+| 6 | **Next Drop** | `NextDrop` | Second live UAE courier. Staff book from Orders, print the Next Drop label, and status arrives by webhook. Process: [NEXTDROP_WASLAH.md](./NEXTDROP_WASLAH.md). |
 
 ### New courier: EMX direct
 
@@ -66,7 +67,7 @@ Stored on the `Order` document (`models/Order.js`):
 
 | Field | Meaning |
 |-------|---------|
-| `courier` | Display name / code (`EMX`, `C3Xpress`, `Delhivery`, …) |
+| `courier` | Display name / code (`EMX`, `NextDrop`, `C3Xpress`, `Delhivery`, …) |
 | `trackingId` | Generic AWB (C3X, Delhivery, manual) |
 | `trackingUrl` | Customer-facing track link |
 | `waslah.trackingNumber` | Primary Waslah/EMX AWB used in ops |

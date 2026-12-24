@@ -17,6 +17,25 @@ import {
   resolveApiRateLimit,
   resolveBurstLimit,
 } from '@/lib/apiSecurity';
+import { isViewOnlyReadRequest, canStaffMutateApi, EDIT_DENIED_ERROR } from '@/lib/storeViewOnly';
+
+async function enforceStaffViewOnly(request: NextRequest) {
+  const authHeader = request.headers.get('authorization');
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+
+  try {
+    const { getAuth } = await import('@/lib/firebase-admin');
+    const decodedToken = await getAuth().verifyIdToken(authHeader.split('Bearer ')[1]);
+    const { default: connectDB } = await import('@/lib/mongodb');
+    await connectDB();
+    const { resolveDashboardAccess } = await import('@/lib/storeAccessControl');
+    const access = await resolveDashboardAccess(decodedToken.uid, decodedToken);
+    if (canStaffMutateApi(access, request.nextUrl.pathname, decodedToken.email || '')) return null;
+    return NextResponse.json({ error: EDIT_DENIED_ERROR, code: 'VIEW_ONLY' }, { status: 403 });
+  } catch {
+    return null;
+  }
+}
 
 const apiProtectedRoutes = [
   /^\/api\/store(\/.*)?$/,
@@ -154,7 +173,9 @@ export async function proxy(request: NextRequest) {
     || request.headers.get('RSC') === '1'
     || request.headers.get('Next-Router-Prefetch') === '1'
   ) {
-    return NextResponse.next();
+    const requestHeaders = new Headers(request.headers);
+    requestHeaders.set('x-hamody-pathname', pathname);
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
   const productRedirect = resolveLegacyProductRedirect(request.nextUrl);
@@ -246,7 +267,16 @@ export async function proxy(request: NextRequest) {
     return withApiSecurity(request, authError, { rate: rateResult, requestId });
   }
 
-  const response = NextResponse.next();
+  if (pathname.startsWith('/api/store') && !isViewOnlyReadRequest(pathname, method)) {
+    const viewOnlyError = await enforceStaffViewOnly(request);
+    if (viewOnlyError) {
+      return withApiSecurity(request, viewOnlyError, { rate: rateResult, requestId });
+    }
+  }
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set('x-hamody-pathname', pathname);
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
 
   if (isApiRoute) {
     withApiSecurity(request, response, { rate: rateResult, requestId });

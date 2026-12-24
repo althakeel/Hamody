@@ -24,6 +24,29 @@ import {
     normalizeOrdersByProductTime,
 } from '@/lib/storeOrdersByProductDates';
 
+function getDubaiDateAndTime(date = new Date()) {
+    const parts = getDubaiDateParts(date);
+    return {
+        date: parts.date,
+        time: `${String(parts.hour).padStart(2, '0')}:${String(parts.minute).padStart(2, '0')}`,
+    };
+}
+
+function getLastHoursFilterBounds(hours = 4, now = new Date()) {
+    const endAt = new Date(now.getTime() + 60 * 1000);
+    const startAt = new Date(now.getTime() - (Number(hours) || 4) * 60 * 60 * 1000);
+    const start = getDubaiDateAndTime(startAt);
+    const end = getDubaiDateAndTime(endAt);
+    return {
+        fromDate: start.date,
+        fromTime: start.time,
+        toDate: end.date,
+        toTime: end.time,
+        startAt,
+        endAt,
+    };
+}
+
 function formatFilterDateLabel(value = '') {
     if (!value) return '';
     const [year, month, day] = String(value).split('-').map(Number);
@@ -174,6 +197,19 @@ import { downloadPickupManifestExcel, canExportPickupExcel, orderHasPickupReques
 import { getOrderFulfillmentBadge, getOriginalReturnRequestTag, isReturnFollowUpOrder, isReplacementFollowUpOrder, excludeReturnPickupCloneOrders } from '@/lib/storeReturnLabels';
 import { CUSTOMER_PICKUP_ADDRESS, isCustomerPickupOrder } from '@/lib/customerPickup';
 import TrackingTimeline from '@/components/TrackingTimeline';
+import OrderCourierBrandLogo from '@/components/store/OrderCourierBrandLogo';
+import {
+    COURIER_FILTER_OPTIONS,
+    getNextDropAwb,
+    getOrderCourierBrand,
+    isNextDropOrder,
+    isWaslahCourierBrandOrder,
+} from '@/lib/orderCourierBrand';
+import {
+    downloadSelectedManifestExcel,
+    isSentToNextDropInRange,
+    isSentToNextDropOrder,
+} from '@/lib/storeOrderManifestExcel';
 
 function formatPaymentRecheckReason(reason = '', paymentMethod = '') {
     const method = String(paymentMethod || 'provider').toUpperCase();
@@ -227,6 +263,8 @@ function orderMatchesSearch(order, query) {
 
         const exactFields = [
             order?.trackingId,
+            order?.nextdrop?.awbNumber,
+            order?.nextdrop?.reference,
             order?.waslah?.trackingNumber,
             order?.waslah?.emxTrackingNumber,
             order?.waslah?.reference,
@@ -286,6 +324,8 @@ function orderMatchesSearch(order, query) {
         order?._id ? String(order._id) : '',
         order?.legacySourceId,
         order?.trackingId,
+        order?.nextdrop?.awbNumber,
+        order?.nextdrop?.reference,
         order?.waslah?.trackingNumber,
         order?.waslah?.emxTrackingNumber,
         order?.waslah?.reference,
@@ -568,11 +608,16 @@ function getReturnPickupAwb(order) {
     return '';
 }
 
-/** Any courier AWB for list/filters (EMX Waslah number or manual trackingId). */
+/** Any courier AWB for list/filters (EMX Waslah number, Next Drop AWB, or manual trackingId). */
 function getDisplayAwb(order) {
     return getOrderAwb(order)
         || getReturnPickupAwb(order)
+        || getNextDropAwb(order)
         || String(order?.trackingId || '').trim();
+}
+
+function isNextDropLabelReadyOrder(order) {
+    return Boolean(getNextDropAwb(order));
 }
 
 function getWaslahOrderReference(order) {
@@ -743,6 +788,7 @@ export default function StoreOrders() {
     const [filterStatus, setFilterStatus] = useState('ALL');
     const [filterPayment, setFilterPayment] = useState('ALL');
     const [filterTrafficSource, setFilterTrafficSource] = useState('ALL');
+    const [filterCourier, setFilterCourier] = useState('ALL');
     const [datePreset, setDatePreset] = useState('ALL');
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
@@ -817,6 +863,12 @@ export default function StoreOrders() {
         serviceType: 'NOR'
     });
     const [waslahConfig, setWaslahConfig] = useState({ configured: false, createOrderUrl: '' });
+    const [nextdropConfig, setNextdropConfig] = useState({ configured: false });
+    const [shippingWithNextDrop, setShippingWithNextDrop] = useState(false);
+    const [downloadingNextDropLabels, setDownloadingNextDropLabels] = useState(false);
+    const [downloadingNextDropManifest, setDownloadingNextDropManifest] = useState(false);
+    const [shipCourierChoice, setShipCourierChoice] = useState(null);
+    const shipCourierChoiceResolverRef = useRef(null);
     const [waslahSenders, setWaslahSenders] = useState([]);
     const [waslahServices, setWaslahServices] = useState([]);
     const [loadingWaslahSenders, setLoadingWaslahSenders] = useState(false);
@@ -953,6 +1005,11 @@ export default function StoreOrders() {
         if (filterTrafficSource !== 'ALL') {
             base = base.filter((o) => getOrderTrafficSourceKey(o) === filterTrafficSource);
         }
+        if (filterCourier === 'NEXTDROP') {
+            base = base.filter(isNextDropOrder);
+        } else if (filterCourier === 'WASLAH') {
+            base = base.filter(isWaslahCourierBrandOrder);
+        }
         if (orderSearchQuery.trim()) {
             base = base.filter((order) => orderMatchesSearch(order, orderSearchQuery));
         }
@@ -1029,6 +1086,12 @@ export default function StoreOrders() {
             dateFiltered = dateFiltered.filter((o) => getOrderTrafficSourceKey(o) === filterTrafficSource);
         }
 
+        if (filterCourier === 'NEXTDROP') {
+            dateFiltered = dateFiltered.filter(isNextDropOrder);
+        } else if (filterCourier === 'WASLAH') {
+            dateFiltered = dateFiltered.filter(isWaslahCourierBrandOrder);
+        }
+
         if (orderSearchQuery.trim()) {
             dateFiltered = dateFiltered.filter((order) => orderMatchesSearch(order, orderSearchQuery));
         }
@@ -1069,8 +1132,9 @@ export default function StoreOrders() {
         if (filterStatus !== 'ALL') count += 1;
         if (filterPayment !== 'ALL') count += 1;
         if (filterTrafficSource !== 'ALL') count += 1;
+        if (filterCourier !== 'ALL') count += 1;
         return count;
-    }, [filterStatus, filterPayment, filterTrafficSource]);
+    }, [filterStatus, filterPayment, filterTrafficSource, filterCourier]);
 
     const paymentStats = useMemo(() => {
         const counts = { ALL: 0, COD: 0, CARD: 0, TABBY: 0, TAMARA: 0, WALLET: 0 };
@@ -1101,6 +1165,15 @@ export default function StoreOrders() {
         return counts;
     }, [orders]);
 
+    const courierStats = useMemo(() => {
+        const counts = { ALL: orders.length, WASLAH: 0, NEXTDROP: 0 };
+        orders.forEach((order) => {
+            if (isNextDropOrder(order)) counts.NEXTDROP += 1;
+            else if (isWaslahCourierBrandOrder(order)) counts.WASLAH += 1;
+        });
+        return counts;
+    }, [orders]);
+
     // Calculate order statistics
 
     const deliverySummary = useMemo(() => summarizeDeliveryBuckets(orders), [orders]);
@@ -1113,10 +1186,11 @@ export default function StoreOrders() {
     const hasStatsScopeFilter = hasDateFilter
         || filterPayment !== 'ALL'
         || filterTrafficSource !== 'ALL'
+        || filterCourier !== 'ALL'
         || Boolean(orderSearchQuery.trim());
     const statsBaseOrders = useMemo(
         () => getStatsBaseOrders(),
-        [orders, fromDate, toDate, fromTime, toTime, filterPayment, filterTrafficSource, orderSearchQuery],
+        [orders, fromDate, toDate, fromTime, toTime, filterPayment, filterTrafficSource, filterCourier, orderSearchQuery],
     );
     const localStats = useMemo(() => getOrderStats(statsBaseOrders), [statsBaseOrders, orders]);
     const stats = serverStats || localStats;
@@ -1158,6 +1232,32 @@ export default function StoreOrders() {
         return todayEmxSentOrders.filter((order) => selectedSet.has(String(order._id)));
     }, [selectedOrderIds, todayEmxSentOrders]);
     const pickupExcelOrders = hasSelectedOrders ? selectedTodayEmxSentOrders : todayEmxSentOrders;
+
+    const nextDropManifestWindow = useMemo(() => {
+        if (datePreset === 'LAST_4_HOURS') {
+            const bounds = getLastHoursFilterBounds(4);
+            return { start: bounds.startAt, end: bounds.endAt, label: 'last 4 hours' };
+        }
+        const cutover = DEFAULT_ORDER_FILTER_TIME;
+        const dayBounds = getOrdersByProductBusinessDayBounds(cutover);
+        const startDate = dayBounds.startDate || getDubaiDateParts().date;
+        return {
+            start: buildFilterDateTime(startDate, cutover),
+            end: buildFilterDateTime(addDaysToDateOnly(startDate, 1), cutover),
+            label: 'today',
+        };
+    }, [datePreset]);
+    const nextDropSentOrders = useMemo(() => {
+        const { start, end } = nextDropManifestWindow;
+        if (!start || !end) return [];
+        return orders.filter((order) => isSentToNextDropInRange(order, start, end));
+    }, [orders, nextDropManifestWindow]);
+    const selectedNextDropSentOrders = useMemo(() => {
+        if (!selectedOrderIds.length) return [];
+        const selectedSet = new Set(selectedOrderIds.map(String));
+        return nextDropSentOrders.filter((order) => selectedSet.has(String(order._id)));
+    }, [selectedOrderIds, nextDropSentOrders]);
+    const nextDropManifestOrders = hasSelectedOrders ? selectedNextDropSentOrders : nextDropSentOrders;
     const bulkStatusUndoMsLeft = Math.max(0, Number(bulkStatusUndo?.expiresAt || 0) - bulkStatusUndoNow);
     const bulkStatusUndoActive = Boolean(
         bulkStatusUndo?.updates?.length && bulkStatusUndoMsLeft > 0,
@@ -1794,6 +1894,7 @@ export default function StoreOrders() {
                     limit: ordersPerPage,
                     status: filterStatus,
                     payment: filterPayment,
+                    courier: filterCourier,
                     q: orderSearchQuery.trim(),
                     sortBy,
                     sortDirection,
@@ -2260,7 +2361,7 @@ export default function StoreOrders() {
         }
         fetchOrders({ silent: Boolean(readPageCache('store-orders')) && currentPage === 1 });
         // eslint-disable-next-line
-    }, [authLoading, user, currentPage, ordersPerPage, filterStatus, filterPayment, fromDate, toDate, fromTime, toTime, sortBy, sortDirection, orderSearchQuery]);
+    }, [authLoading, user, currentPage, ordersPerPage, filterStatus, filterPayment, filterCourier, fromDate, toDate, fromTime, toTime, sortBy, sortDirection, orderSearchQuery]);
 
     const loadWaslahConfig = async () => {
         try {
@@ -2271,6 +2372,18 @@ export default function StoreOrders() {
             setWaslahConfig(data || { configured: false });
         } catch {
             setWaslahConfig({ configured: false });
+        }
+    };
+
+    const loadNextDropConfig = async () => {
+        try {
+            const token = await getToken();
+            const { data } = await axios.get('/api/store/nextdrop/status', {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            setNextdropConfig(data || { configured: false });
+        } catch {
+            setNextdropConfig({ configured: false });
         }
     };
 
@@ -2321,6 +2434,7 @@ export default function StoreOrders() {
     useEffect(() => {
         if (authLoading || !user) return;
         loadWaslahConfig();
+        loadNextDropConfig();
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [authLoading, user]);
 
@@ -2363,7 +2477,7 @@ export default function StoreOrders() {
 
     useEffect(() => {
         setCurrentPage(1);
-    }, [filterStatus, filterPayment, filterTrafficSource, fromDate, toDate, fromTime, toTime, datePreset, ordersPerPage, orderSearchQuery]);
+    }, [filterStatus, filterPayment, filterTrafficSource, filterCourier, fromDate, toDate, fromTime, toTime, datePreset, ordersPerPage, orderSearchQuery]);
 
     useEffect(() => {
         if (currentPage > totalPages) {
@@ -2381,6 +2495,14 @@ export default function StoreOrders() {
             setToDate(bounds.startDate || dubaiToday);
             setFromTime(cutover);
             setToTime(cutover);
+            return;
+        }
+        if (datePreset === 'LAST_4_HOURS') {
+            const lastHours = getLastHoursFilterBounds(4);
+            setFromDate(lastHours.fromDate);
+            setToDate(lastHours.toDate);
+            setFromTime(lastHours.fromTime);
+            setToTime(lastHours.toTime);
             return;
         }
         if (datePreset === 'LAST_7_DAYS') {
@@ -2491,12 +2613,12 @@ export default function StoreOrders() {
         };
     };
 
-    const downloadPickupExcelForOrders = async (ordersToExport = []) => {
+    const downloadPickupExcelForOrders = async (ordersToExport = [], { selected = false } = {}) => {
         const pickupOrders = (ordersToExport || []).filter((order) => (
             isSentToEmxOrder(order) || canExportPickupExcel(order)
         ));
         if (!pickupOrders.length) {
-            toast.error(ordersToExport.length
+            toast.error(selected || ordersToExport.length
                 ? 'None of these orders were sent to EMX'
                 : 'No orders sent to EMX today');
             return;
@@ -2566,7 +2688,7 @@ export default function StoreOrders() {
             const selectedSet = new Set(selectedOrderIds.map(String));
             exportOrders = exportOrders.filter((order) => selectedSet.has(String(order._id)));
         }
-        await downloadPickupExcelForOrders(exportOrders);
+        await downloadPickupExcelForOrders(exportOrders, { selected: selectedOrderIds.length > 0 });
     };
 
     const revealHiddenProductExport = () => {
@@ -3470,7 +3592,17 @@ export default function StoreOrders() {
     const canSendOrderToEmx = (order) => {
         if (!order) return false;
         if (String(order?.waslah?.orderId || '').trim()) return false;
+        if (getNextDropAwb(order)) return false;
         if (isWaslahLiveTerminalOrder(order) && !isCancelledWaslahReadyToReship(order)) return false;
+        const status = String(order?.status || '').toUpperCase();
+        if (['CANCELLED', 'REFUNDED', 'TRASH', 'DELETED'].includes(status)) return false;
+        return Boolean(order?.shippingAddress?.street || order?.shippingAddress?.city);
+    };
+
+    const canSendOrderToNextDrop = (order) => {
+        if (!order) return false;
+        if (isNextDropLabelReadyOrder(order)) return false;
+        if (String(order?.waslah?.orderId || '').trim()) return false;
         const status = String(order?.status || '').toUpperCase();
         if (['CANCELLED', 'REFUNDED', 'TRASH', 'DELETED'].includes(status)) return false;
         return Boolean(order?.shippingAddress?.street || order?.shippingAddress?.city);
@@ -3487,6 +3619,14 @@ export default function StoreOrders() {
 
     const getSelectedShipEligibleOrders = () => (
         getSelectedOrders().filter(canSendOrderToEmx)
+    );
+
+    const getSelectedNextDropShipEligibleOrders = () => (
+        getSelectedOrders().filter(canSendOrderToNextDrop)
+    );
+
+    const getSelectedNextDropLabelReadyOrders = () => (
+        getSelectedOrders().filter(isNextDropLabelReadyOrder)
     );
 
     const getSelectedLabelReadyOrders = () => (
@@ -3858,7 +3998,375 @@ export default function StoreOrders() {
         }
     };
 
-    const shipOrderWithWaslah = async () => {
+    const askShipCourierChoice = ({
+        title = 'Which shipping path?',
+        message = 'Choose Waslah or Next Drop for this shipment.',
+        allowWaslah = true,
+        allowNextDrop = true,
+        contextLabel = '',
+    } = {}) => new Promise((resolve) => {
+        const options = [
+            allowWaslah ? 'waslah' : null,
+            allowNextDrop ? 'nextdrop' : null,
+        ].filter(Boolean);
+        if (!options.length) {
+            resolve(null);
+            return;
+        }
+        if (options.length === 1) {
+            resolve(options[0]);
+            return;
+        }
+        if (shipCourierChoiceResolverRef.current) {
+            shipCourierChoiceResolverRef.current(null);
+        }
+        shipCourierChoiceResolverRef.current = resolve;
+        setShipCourierChoice({
+            title,
+            message: contextLabel ? `${message}\n\n${contextLabel}` : message,
+            allowWaslah: Boolean(allowWaslah),
+            allowNextDrop: Boolean(allowNextDrop),
+        });
+    });
+
+    const closeShipCourierChoice = (choice = null) => {
+        const resolve = shipCourierChoiceResolverRef.current;
+        shipCourierChoiceResolverRef.current = null;
+        setShipCourierChoice(null);
+        if (typeof resolve === 'function') resolve(choice);
+    };
+
+    const applyNextDropShipResult = (data = {}) => {
+        const order = data?.order;
+        if (!order?._id) return;
+        const awbNumber = data?.awbNumber || order?.nextdrop?.awbNumber || '';
+        setSelectedOrder((current) => (
+            current && String(current._id) === String(order._id)
+                ? {
+                    ...current,
+                    ...order,
+                    trackingId: awbNumber || current.trackingId,
+                    courier: order.courier || 'NextDrop',
+                    nextdrop: { ...(current.nextdrop || {}), ...(order.nextdrop || {}) },
+                }
+                : current
+        ));
+        setOrders((rows) => rows.map((row) => (
+            String(row._id) === String(order._id)
+                ? {
+                    ...row,
+                    ...order,
+                    trackingId: awbNumber || row.trackingId,
+                    courier: order.courier || 'NextDrop',
+                    nextdrop: { ...(row.nextdrop || {}), ...(order.nextdrop || {}) },
+                }
+                : row
+        )));
+    };
+
+    const downloadNextDropLabelForOrder = async (order, token) => {
+        const awb = getNextDropAwb(order);
+        if (!awb) throw new Error('No Next Drop AWB');
+        const { data } = await axios.post('/api/store/nextdrop/label', {
+            orderId: order._id,
+            awbNumber: awb,
+        }, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        if (!data?.base64) {
+            throw new Error(data?.error || `Empty Next Drop label for ${awb}`);
+        }
+        const cleaned = String(data.base64)
+            .replace(/^data:[^;]+;base64,/i, '')
+            .replace(/\s+/g, '');
+        const binary = atob(cleaned);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+        const blob = new Blob([bytes], { type: data.contentType || 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = data.fileName || `nextdrop-label-${awb}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+        return awb;
+    };
+
+    const downloadNextDropLabel = async () => {
+        if (!selectedOrder) return;
+        if (!nextdropConfig.configured) {
+            toast.error('Next Drop is not configured. Add NEXTDROP_API_KEY to server .env');
+            return;
+        }
+        setDownloadingNextDropLabels(true);
+        try {
+            const token = await getToken();
+            await downloadNextDropLabelForOrder(selectedOrder, token);
+            toast.success('Next Drop label downloaded');
+        } catch (error) {
+            toast.error(error?.response?.data?.error || error?.message || 'Failed to download Next Drop label');
+        } finally {
+            setDownloadingNextDropLabels(false);
+        }
+    };
+
+    const downloadBulkNextDropLabels = async (ordersToPrint = []) => {
+        const batch = (Array.isArray(ordersToPrint) ? ordersToPrint : []).filter(isNextDropLabelReadyOrder);
+        if (!batch.length) {
+            toast.error('None of the selected orders have a Next Drop AWB yet');
+            return;
+        }
+        if (batch.length > 40) {
+            toast.error('Select at most 40 Next Drop labels at once');
+            return;
+        }
+        if (!nextdropConfig.configured) {
+            toast.error('Next Drop is not configured. Add NEXTDROP_API_KEY to server .env');
+            return;
+        }
+        setDownloadingNextDropLabels(true);
+        try {
+            const token = await getToken();
+            const { data } = await axios.post('/api/store/nextdrop/label', {
+                orderIds: batch.map((order) => order._id),
+            }, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!data?.base64) {
+                throw new Error(data?.error || 'Empty Next Drop labels PDF');
+            }
+            const cleaned = String(data.base64)
+                .replace(/^data:[^;]+;base64,/i, '')
+                .replace(/\s+/g, '');
+            const binary = atob(cleaned);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+            const blob = new Blob([bytes], { type: data.contentType || 'application/pdf' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = data.fileName || `nextdrop-labels-${batch.length}.pdf`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            toast.success(`Downloaded ${batch.length} Next Drop label(s)`);
+        } catch (error) {
+            toast.error(error?.response?.data?.error || error?.message || 'Failed to download Next Drop labels');
+        } finally {
+            setDownloadingNextDropLabels(false);
+        }
+    };
+
+    const shipOrderWithNextDrop = async ({ skipChoice = false, forceReship = false } = {}) => {
+        if (!selectedOrder) return;
+        if (!nextdropConfig.configured) {
+            toast.error('Next Drop is not configured. Add NEXTDROP_API_KEY to server .env');
+            return;
+        }
+        if (!selectedOrder.shippingAddress?.street && !selectedOrder.shippingAddress?.city) {
+            toast.error('Complete shipping address is required for Next Drop');
+            return;
+        }
+        if (getNextDropAwb(selectedOrder) && !forceReship) {
+            toast.info(`Next Drop AWB ${getNextDropAwb(selectedOrder)} already created`);
+            return;
+        }
+        if (String(selectedOrder?.waslah?.orderId || '').trim() && !forceReship) {
+            toast.error('This order is already booked on Waslah. Cancel that booking before Next Drop.');
+            return;
+        }
+        if (
+            forceReship
+            && !window.confirm('Create a new Next Drop AWB for this order? The old AWB stays on Next Drop. The new label includes SKU.')
+        ) {
+            return;
+        }
+        if (!skipChoice && !forceReship && waslahConfig.configured) {
+            const choice = await askShipCourierChoice({
+                allowWaslah: true,
+                allowNextDrop: true,
+                contextLabel: `Order #${selectedOrder.shortOrderNumber || selectedOrder._id}`,
+            });
+            if (choice === 'waslah') {
+                await shipOrderWithWaslah({ skipChoice: true });
+                return;
+            }
+            if (choice !== 'nextdrop') return;
+        }
+        setShippingWithNextDrop(true);
+        try {
+            const token = await getToken();
+            const { data } = await axios.post('/api/store/nextdrop/ship', {
+                orderId: selectedOrder._id,
+                forceReship: Boolean(forceReship),
+            }, {
+                headers: { Authorization: `Bearer ${token}` },
+            });
+            if (!data?.success) {
+                toast.error(data?.error || 'Failed to create Next Drop shipment');
+                return;
+            }
+            applyNextDropShipResult(data);
+            toast.success(data?.message || `Next Drop AWB ${data?.awbNumber || ''} created`);
+            await fetchOrders();
+        } catch (error) {
+            toast.error(error?.response?.data?.error || error?.message || 'Failed to create Next Drop shipment');
+        } finally {
+            setShippingWithNextDrop(false);
+        }
+    };
+
+    const runBulkNextDropShip = async (eligible, { forceReship = false } = {}) => {
+        if (!nextdropConfig.configured) {
+            toast.error('Next Drop is not configured. Add NEXTDROP_API_KEY to server .env');
+            return;
+        }
+        if (!eligible.length) {
+            toast.error('Select orders with a shipping address to ship with Next Drop');
+            return;
+        }
+        if (eligible.length > 500) {
+            toast.error('Select at most 500 orders to send to Next Drop at once');
+            return;
+        }
+        const confirmed = await askCenterConfirm({
+            title: forceReship ? 'Reship selected orders with Next Drop?' : 'Ship selected orders with Next Drop?',
+            message: forceReship
+                ? `${eligible.length} order(s) will get a new Next Drop AWB (SKU on label). Old AWBs stay on Next Drop.`
+                : `${eligible.length} order(s) will be created one-by-one on Next Drop with SKU on the label.`,
+            confirmLabel: forceReship ? 'Reship Next Drop' : 'Ship Next Drop',
+            cancelLabel: 'Cancel',
+            tone: 'violet',
+            icon: 'truck',
+        });
+        if (!confirmed) return;
+
+        setShippingWithNextDrop(true);
+        setCenterProgress({
+            title: 'Shipping with Next Drop…',
+            message: `Creating AWB for ${eligible.length} order(s). Please wait.`,
+        });
+        let succeeded = 0;
+        let failed = 0;
+        let firstError = '';
+        try {
+            const token = await getToken();
+            for (const order of eligible) {
+                try {
+                    const { data } = await axios.post('/api/store/nextdrop/ship', {
+                        orderId: order._id,
+                        forceReship: Boolean(forceReship),
+                    }, {
+                        headers: { Authorization: `Bearer ${token}` },
+                    });
+                    if (data?.success) {
+                        succeeded += 1;
+                        applyNextDropShipResult(data);
+                    } else {
+                        failed += 1;
+                        if (!firstError) firstError = data?.error || 'Ship failed';
+                    }
+                } catch (error) {
+                    failed += 1;
+                    if (!firstError) {
+                        firstError = error?.response?.data?.error || error?.message || 'Ship failed';
+                    }
+                }
+            }
+            setCenterProgress(null);
+            await fetchOrders();
+            if (succeeded > 0) {
+                showCenterNotice({
+                    title: 'Next Drop AWB created',
+                    message: failed
+                        ? `${succeeded} shipped, ${failed} failed.${firstError ? ` First error: ${firstError}` : ''} Download labels for the shipped orders.`
+                        : `${succeeded} Next Drop airway bill(s) created. Download the label PDF next.`,
+                    tone: failed ? 'warning' : 'success',
+                    icon: 'check',
+                    primaryLabel: 'Download Next Drop labels',
+                    secondaryLabel: 'Close',
+                    onPrimary: () => {
+                        const ready = getSelectedNextDropLabelReadyOrders();
+                        downloadBulkNextDropLabels(ready.length ? ready : eligible);
+                    },
+                });
+            } else if (failed) {
+                toast.error(firstError || `Next Drop: ${failed} failed`);
+            }
+        } finally {
+            setShippingWithNextDrop(false);
+            setCenterProgress(null);
+        }
+    };
+
+    const shipSelectedOrdersWithNextDrop = async () => {
+        const eligible = getSelectedNextDropShipEligibleOrders();
+        if (eligible.length) {
+            await runBulkNextDropShip(eligible, { forceReship: false });
+            return;
+        }
+        const alreadyNextDrop = getSelectedOrders().filter(isNextDropLabelReadyOrder);
+        if (alreadyNextDrop.length) {
+            await runBulkNextDropShip(alreadyNextDrop, { forceReship: true });
+            return;
+        }
+        toast.error('Select orders with a shipping address to ship with Next Drop');
+    };
+
+    const exportSelectedManifestExcel = async () => {
+        const selected = getSelectedOrders();
+        if (!selected.length) {
+            toast.error('Select orders first, then export the manifest');
+            return;
+        }
+        try {
+            const result = await downloadSelectedManifestExcel(selected);
+            toast.success(
+                `Manifest Excel: ${result.rowCount} product line(s) from ${result.orderCount} order(s)`,
+            );
+        } catch (error) {
+            console.error('Manifest Excel export failed:', error);
+            toast.error(error?.message || 'Failed to export manifest Excel');
+        }
+    };
+
+    const exportNextDropManifestExcel = async () => {
+        // When rows are selected, never fall back to today’s list — only selected Next Drop sends.
+        const exportOrders = hasSelectedOrders
+            ? getSelectedOrders().filter(isSentToNextDropOrder)
+            : nextDropSentOrders;
+        if (!exportOrders.length) {
+            toast.error(hasSelectedOrders
+                ? 'None of the selected orders were sent to Next Drop'
+                : datePreset === 'LAST_4_HOURS'
+                    ? 'No Next Drop shipments in the last 4 hours'
+                    : 'No Next Drop shipments today yet');
+            return;
+        }
+        try {
+            setDownloadingNextDropManifest(true);
+            const result = await downloadSelectedManifestExcel(exportOrders, {
+                fileName: `nextdrop-manifest-${exportOrders.length}-orders-${new Date().toISOString().slice(0, 10)}.xlsx`,
+            });
+            const extraLines = Math.max(0, Number(result.rowCount || 0) - Number(result.orderCount || 0));
+            toast.success(
+                extraLines > 0
+                    ? `Next Drop manifest: ${result.orderCount} order(s) → ${result.rowCount} product rows (${extraLines} extra from multi-item orders)`
+                    : `Next Drop manifest: ${result.orderCount} order(s) · ${result.rowCount} product row(s)`,
+                { duration: 6000 },
+            );
+        } catch (error) {
+            console.error('Next Drop manifest export failed:', error);
+            toast.error(error?.message || 'Failed to export Next Drop manifest');
+        } finally {
+            setDownloadingNextDropManifest(false);
+        }
+    };
+
+    const shipOrderWithWaslah = async ({ skipChoice = false } = {}) => {
         if (!selectedOrder) return;
 
         if (!waslahConfig.configured) {
@@ -3869,6 +4377,24 @@ export default function StoreOrders() {
         if (!selectedOrder.shippingAddress?.street && !selectedOrder.shippingAddress?.city) {
             toast.error('Complete shipping address is required for Waslah');
             return;
+        }
+
+        if (getNextDropAwb(selectedOrder)) {
+            toast.error('This order is already booked on Next Drop. Use Next Drop labels, or reship Next Drop.');
+            return;
+        }
+
+        if (!skipChoice && nextdropConfig.configured) {
+            const choice = await askShipCourierChoice({
+                allowWaslah: true,
+                allowNextDrop: true,
+                contextLabel: `Order #${selectedOrder.shortOrderNumber || selectedOrder._id}`,
+            });
+            if (choice === 'nextdrop') {
+                await shipOrderWithNextDrop({ skipChoice: true });
+                return;
+            }
+            if (choice !== 'waslah') return;
         }
 
         setShippingWithWaslah(true);
@@ -3908,13 +4434,53 @@ export default function StoreOrders() {
         }
     };
 
-    const shipSelectedOrdersWithWaslah = async () => {
+    const shipSelectedOrdersWithWaslah = async (maybeEventOrOptions = {}) => {
+        const forcedCourier = typeof maybeEventOrOptions?.forcedCourier === 'string'
+            ? maybeEventOrOptions.forcedCourier
+            : null;
+        const eligible = getSelectedShipEligibleOrders();
+        if (!eligible.length && !forcedCourier) {
+            const nextDropEligible = getSelectedNextDropShipEligibleOrders();
+            if (nextdropConfig.configured && nextDropEligible.length) {
+                const choice = await askShipCourierChoice({
+                    title: 'Bulk ship — which path?',
+                    message: 'Choose Waslah or Next Drop for the selected orders.',
+                    allowWaslah: waslahConfig.configured && getSelectedShipEligibleOrders().length > 0,
+                    allowNextDrop: true,
+                    contextLabel: `${nextDropEligible.length} order(s) ready to ship`,
+                });
+                if (choice === 'nextdrop') {
+                    await runBulkNextDropShip(nextDropEligible, { forceReship: false });
+                }
+                return;
+            }
+            toast.error('Select orders with a shipping address that are not already sent to EMX');
+            return;
+        }
+
+        if (!forcedCourier && nextdropConfig.configured && waslahConfig.configured) {
+            const choice = await askShipCourierChoice({
+                title: 'Bulk ship — which path?',
+                message: 'Choose Waslah or Next Drop for the selected orders.',
+                allowWaslah: true,
+                allowNextDrop: true,
+                contextLabel: `${eligible.length} order(s) ready to ship`,
+            });
+            if (!choice) return;
+            if (choice === 'nextdrop') {
+                await runBulkNextDropShip(
+                    getSelectedOrders().filter(canSendOrderToNextDrop),
+                    { forceReship: false },
+                );
+                return;
+            }
+        }
+
         if (!waslahConfig.configured) {
             toast.error('Waslah is not configured. Add WASLAH_API_TOKEN to server .env');
             return;
         }
 
-        const eligible = getSelectedShipEligibleOrders();
         if (!eligible.length) {
             toast.error('Select orders with a shipping address that are not already sent to EMX');
             return;
@@ -4442,6 +5008,7 @@ export default function StoreOrders() {
                             }` : null}
                             {filterPayment !== 'ALL' ? `${filterStatus !== 'ALL' ? ' · ' : ''}Payment: ${PAYMENT_FILTER_OPTIONS.find((o) => o.value === filterPayment)?.label || filterPayment}` : null}
                             {filterTrafficSource !== 'ALL' ? `${filterStatus !== 'ALL' || filterPayment !== 'ALL' ? ' · ' : ''}Source: ${TRAFFIC_SOURCE_FILTER_OPTIONS.find((o) => o.value === filterTrafficSource)?.label || filterTrafficSource}` : null}
+                            {filterCourier !== 'ALL' ? ` · Courier: ${COURIER_FILTER_OPTIONS.find((o) => o.value === filterCourier)?.label || filterCourier}` : null}
                         </p>
                     ) : null}
                 </div>
@@ -4553,6 +5120,35 @@ export default function StoreOrders() {
                     ))}
                 </div>
             </div>
+
+            {/* Courier filters */}
+            <div className="mb-6">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Courier</p>
+                <div className="flex flex-wrap gap-2">
+                    {COURIER_FILTER_OPTIONS.map((option) => (
+                        <button
+                            key={option.value}
+                            type="button"
+                            onClick={() => setFilterCourier(option.value)}
+                            className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all ${
+                                filterCourier === option.value
+                                    ? 'bg-emerald-800 text-white shadow-md'
+                                    : 'bg-gray-100 text-slate-700 hover:bg-gray-200'
+                            }`}
+                        >
+                            {option.brand ? (
+                                <OrderCourierBrandLogo brand={option.brand} />
+                            ) : null}
+                            <span>{option.label}</span>
+                            <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                                filterCourier === option.value ? 'bg-emerald-950 text-white' : 'bg-white text-slate-600'
+                            }`}>
+                                {courierStats[option.value] || 0}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            </div>
                 </>
                 ) : null}
 
@@ -4614,6 +5210,12 @@ export default function StoreOrders() {
                             Today
                         </button>
                         <button
+                            onClick={() => setDatePreset('LAST_4_HOURS')}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${datePreset === 'LAST_4_HOURS' ? 'bg-slate-900 text-white' : 'bg-gray-100 text-slate-700 hover:bg-gray-200'}`}
+                        >
+                            Last 4 Hours
+                        </button>
+                        <button
                             onClick={() => setDatePreset('LAST_7_DAYS')}
                             className={`px-4 py-2 rounded-lg text-sm font-medium transition ${datePreset === 'LAST_7_DAYS' ? 'bg-slate-900 text-white' : 'bg-gray-100 text-slate-700 hover:bg-gray-200'}`}
                         >
@@ -4660,6 +5262,22 @@ export default function StoreOrders() {
                             : hasSelectedOrders
                                 ? `Export selected pickup Excel (${pickupExcelOrders.length})`
                                 : `Export today pickup Excel (${todayEmxSentOrders.length})`}
+                    </button>
+                    <button
+                        type="button"
+                        onClick={exportNextDropManifestExcel}
+                        disabled={downloadingNextDropManifest}
+                        className="inline-flex items-center gap-2 rounded-lg border border-violet-200 bg-violet-50 px-4 py-2 text-sm font-semibold text-violet-900 transition hover:border-violet-300 hover:bg-violet-100 disabled:opacity-60"
+                        title="Re-download warehouse manifest for orders already sent to Next Drop"
+                    >
+                        <FileText size={16} />
+                        {downloadingNextDropManifest
+                            ? 'Preparing Next Drop manifest…'
+                            : hasSelectedOrders
+                                ? `Re-download Next Drop manifest (${nextDropManifestOrders.length})`
+                                : datePreset === 'LAST_4_HOURS'
+                                    ? `Re-download Next Drop manifest · 4h (${nextDropManifestOrders.length})`
+                                    : `Re-download Next Drop manifest (${nextDropManifestOrders.length})`}
                     </button>
                 </div>
 
@@ -4978,14 +5596,21 @@ export default function StoreOrders() {
                         <div className="text-sm font-medium text-blue-900">
                             {selectedOrderIds.length} order(s) selected
                             <span className="mt-0.5 block text-xs font-normal text-blue-700">
-                                Use checkboxes to choose orders, then change status, send to EMX, schedule pickup, or download labels.
-                                {waslahConfig.configured ? (
+                                Use checkboxes to choose orders, then change status, send to Waslah or Next Drop, schedule pickup, or download labels.
+                                {waslahConfig.configured || nextdropConfig.configured ? (
                                     <>
                                         {' '}
                                         {getSelectedShipEligibleOrders().length} ready to send ·{' '}
                                         {getSelectedOrders().filter((order) => String(order?.waslah?.orderId || '').trim()).length} already sent to EMX ·{' '}
                                         {getSelectedPickupEligibleOrders().length} ready for pickup ·{' '}
                                         {getSelectedLabelReadyOrders().length} with label ready
+                                        {nextdropConfig.configured ? (
+                                            <>
+                                                {' · '}
+                                                {getSelectedNextDropShipEligibleOrders().length} ready for Next Drop ·{' '}
+                                                {getSelectedNextDropLabelReadyOrders().length} Next Drop labels ready
+                                            </>
+                                        ) : null}
                                     </>
                                 ) : null}
                             </span>
@@ -5061,6 +5686,55 @@ export default function StoreOrders() {
                                     </button>
                                 </>
                             ) : null}
+                            {nextdropConfig.configured ? (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={shipSelectedOrdersWithNextDrop}
+                                        disabled={shippingWithNextDrop || shippingWithWaslah}
+                                        className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+                                    >
+                                        {shippingWithNextDrop ? (
+                                            <RefreshCw size={14} className="animate-spin" />
+                                        ) : (
+                                            <Truck size={14} />
+                                        )}
+                                        {shippingWithNextDrop
+                                            ? 'Sending to Next Drop…'
+                                            : `Ship Next Drop (${getSelectedNextDropShipEligibleOrders().length})`}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => downloadBulkNextDropLabels(getSelectedNextDropLabelReadyOrders())}
+                                        disabled={downloadingNextDropLabels || shippingWithNextDrop}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-emerald-300 bg-white px-3 py-2 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-50 disabled:opacity-60"
+                                    >
+                                        <Download size={14} />
+                                        {downloadingNextDropLabels
+                                            ? 'Preparing Next Drop PDF…'
+                                            : `Download Next Drop labels (${getSelectedNextDropLabelReadyOrders().length})`}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={exportNextDropManifestExcel}
+                                        disabled={downloadingNextDropManifest}
+                                        className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-800 transition hover:bg-slate-50 disabled:opacity-60"
+                                    >
+                                        <FileText size={14} />
+                                        {downloadingNextDropManifest
+                                            ? 'Preparing Excel…'
+                                            : `Re-download Next Drop manifest (${nextDropManifestOrders.length})`}
+                                    </button>
+                                </>
+                            ) : null}
+                            <button
+                                type="button"
+                                onClick={exportSelectedManifestExcel}
+                                className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white transition hover:bg-teal-800"
+                            >
+                                <Download size={14} />
+                                {`Export Manifest Excel (${selectedOrderIds.length})`}
+                            </button>
                             <button
                                 type="button"
                                 onClick={exportOrdersToCsv}
@@ -5592,6 +6266,7 @@ export default function StoreOrders() {
                                     <td className="px-4 py-3">
                                         {getDisplayAwb(order) ? (
                                             <div className="flex flex-col items-start gap-1">
+                                                <OrderCourierBrandLogo order={order} />
                                                 <a
                                                     href={buildTrackOrderPageUrl(order)}
                                                     target="_blank"
@@ -5613,7 +6288,12 @@ export default function StoreOrders() {
                                                 ) : null}
                                             </div>
                                         ) : (
-                                            <span className="text-slate-400 text-xs">Not shipped</span>
+                                            <div className="flex flex-col items-start gap-1">
+                                                <OrderCourierBrandLogo order={order} />
+                                                {!getOrderCourierBrand(order) ? (
+                                                    <span className="text-slate-400 text-xs">Not shipped</span>
+                                                ) : null}
+                                            </div>
                                         )}
                                     </td>
                                     <td className="px-4 py-3">
@@ -5817,7 +6497,8 @@ export default function StoreOrders() {
                                     </div>
                                     <div>
                                         <h3 className="text-lg font-semibold text-orange-900">Shipping &amp; Tracking</h3>
-                                        <p className="text-xs text-orange-800/80">Ship with EMX via Waslah, or enter tracking manually.</p>
+                                        <p className="text-xs text-orange-800/80">Ship with Waslah (EMX) or Next Drop, or enter tracking manually.</p>
+                                        <OrderCourierBrandLogo order={selectedOrder} className="mt-1" />
                                     </div>
                                 </div>
 
@@ -6377,6 +7058,77 @@ export default function StoreOrders() {
                                                 {cancellingWaslah ? 'Cancelling…' : 'Cancel Waslah shipment'}
                                             </button>
                                         ) : null}
+                                        </div>
+                                    </div>
+                                ) : null}
+
+                                {nextdropConfig.configured ? (
+                                    <div className="mb-4 space-y-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <OrderCourierBrandLogo brand="nextdrop" />
+                                                <p className="text-sm font-semibold text-emerald-900">Next Drop</p>
+                                            </div>
+                                            {getNextDropAwb(selectedOrder) ? (
+                                                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                                                    {selectedOrder?.nextdrop?.currentStatus || selectedOrder?.nextdrop?.appStatus || 'AWB created'}
+                                                </span>
+                                            ) : (
+                                                <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">
+                                                    Ready to ship
+                                                </span>
+                                            )}
+                                        </div>
+                                        {getNextDropAwb(selectedOrder) ? (
+                                            <div className="rounded-lg border border-emerald-200 bg-white/70 px-3 py-2">
+                                                <p className="text-[11px] font-medium uppercase tracking-wide text-emerald-700">Next Drop AWB</p>
+                                                <p className="mt-0.5 font-mono text-sm font-semibold text-slate-900">{getNextDropAwb(selectedOrder)}</p>
+                                                {selectedOrder?.nextdrop?.lastLocation ? (
+                                                    <p className="mt-1 text-xs text-slate-600">{selectedOrder.nextdrop.lastLocation}</p>
+                                                ) : null}
+                                            </div>
+                                        ) : null}
+                                        {(Array.isArray(selectedOrder?.nextdrop?.events) && selectedOrder.nextdrop.events.length > 0) ? (
+                                            <div className="rounded-lg border border-emerald-100 bg-white p-3">
+                                                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-emerald-700">
+                                                    Next Drop tracking events
+                                                </p>
+                                                <TrackingTimeline events={[...selectedOrder.nextdrop.events].reverse()} type="waslah" />
+                                            </div>
+                                        ) : null}
+                                        <div className="flex flex-wrap gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() => shipOrderWithNextDrop({
+                                                    skipChoice: true,
+                                                    forceReship: Boolean(getNextDropAwb(selectedOrder)),
+                                                })}
+                                                disabled={shippingWithNextDrop || shippingWithWaslah}
+                                                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:bg-slate-300"
+                                            >
+                                                {shippingWithNextDrop ? (
+                                                    <>
+                                                        <RefreshCw size={14} className="animate-spin" />
+                                                        Creating AWB…
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Truck size={14} />
+                                                        {getNextDropAwb(selectedOrder) ? 'Reship Next Drop (SKU on label)' : 'Ship with Next Drop'}
+                                                    </>
+                                                )}
+                                            </button>
+                                            {getNextDropAwb(selectedOrder) ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={downloadNextDropLabel}
+                                                    disabled={downloadingNextDropLabels}
+                                                    className="inline-flex items-center gap-2 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900 disabled:opacity-60"
+                                                >
+                                                    <Download size={14} />
+                                                    Download Next Drop label
+                                                </button>
+                                            ) : null}
                                         </div>
                                     </div>
                                 ) : null}
@@ -8088,6 +8840,63 @@ export default function StoreOrders() {
                                     {centerNotice.primaryLabel || 'OK'}
                                 </button>
                             </motion.div>
+                        </div>
+                    </>
+                ) : null}
+            </StoreCenterPopupShell>
+
+            <StoreCenterPopupShell
+                open={Boolean(shipCourierChoice)}
+                zIndex={121}
+                onBackdropClick={() => closeShipCourierChoice(null)}
+                labelledBy="store-orders-ship-courier-title"
+            >
+                {shipCourierChoice ? (
+                    <>
+                        <div className="absolute -left-10 -top-14 h-40 w-40 bg-orange-400/15 blur-3xl" />
+                        <div className="absolute -right-8 -bottom-12 h-36 w-36 bg-sky-300/15 blur-3xl" />
+                        <div className="relative p-6">
+                            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-orange-700">
+                                <Truck size={22} />
+                            </div>
+                            <h3
+                                id="store-orders-ship-courier-title"
+                                className="text-center text-lg font-semibold text-slate-900"
+                            >
+                                {shipCourierChoice.title}
+                            </h3>
+                            <p className="mt-2 whitespace-pre-line text-center text-sm leading-relaxed text-slate-600">
+                                {shipCourierChoice.message}
+                            </p>
+                            <div className="mt-5 grid grid-cols-1 gap-3">
+                                {shipCourierChoice.allowWaslah !== false ? (
+                                    <button
+                                        type="button"
+                                        className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-violet-700 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-violet-200/50 transition hover:brightness-105 active:scale-[0.98]"
+                                        onClick={() => closeShipCourierChoice('waslah')}
+                                    >
+                                        <OrderCourierBrandLogo brand="waslah" />
+                                        Waslah (EMX via Waslah)
+                                    </button>
+                                ) : null}
+                                {shipCourierChoice.allowNextDrop !== false ? (
+                                    <button
+                                        type="button"
+                                        className="inline-flex w-full items-center justify-center gap-3 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-200/50 transition hover:brightness-105 active:scale-[0.98]"
+                                        onClick={() => closeShipCourierChoice('nextdrop')}
+                                    >
+                                        <OrderCourierBrandLogo brand="nextdrop" />
+                                        Next Drop
+                                    </button>
+                                ) : null}
+                                <button
+                                    type="button"
+                                    className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 active:scale-[0.98]"
+                                    onClick={() => closeShipCourierChoice(null)}
+                                >
+                                    Cancel
+                                </button>
+                            </div>
                         </div>
                     </>
                 ) : null}
