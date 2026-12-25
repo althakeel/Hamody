@@ -199,27 +199,35 @@ function ShowcaseDeviceImages({
     { key: 'wide', src: sources.wide, className: 'hidden min-[1401px]:block', width: widths.wide || 2560, naturalWidth: intrinsicWidth || 1920, naturalHeight: intrinsicHeight || 400 },
   ];
 
-  return images.map((image) => {
-    if (!image.src) return null;
-    const displaySrc = getDisplayImageUrl(image.src, image.width, displayQuality, keepOriginal);
-    return (
+  const mobile = images.find((image) => image.key === 'mobile' && image.src) || images.find((image) => image.src);
+  const tablet = images.find((image) => image.key === 'tablet' && image.src) || mobile;
+  const desktop = images.find((image) => image.key === 'desktop' && image.src) || tablet;
+  const wide = images.find((image) => image.key === 'wide' && image.src) || desktop;
+  if (!mobile?.src) return null;
+
+  const imgClass = natural
+    ? 'pointer-events-none block h-auto w-full max-w-none'
+    : `pointer-events-none h-full w-full max-w-none object-center ${fit === 'contain' ? 'object-contain' : fit === 'fill' ? 'object-fill' : 'object-cover'} ${bleed ? 'scale-[1.03]' : ''}`;
+
+  return (
+    <picture className={natural ? 'block w-full' : 'absolute inset-0 block h-full w-full'}>
+      <source media="(max-width: 767px)" srcSet={getDisplayImageUrl(mobile.src, mobile.width, displayQuality, keepOriginal)} />
+      <source media="(min-width: 768px) and (max-width: 1023px)" srcSet={getDisplayImageUrl(tablet.src, tablet.width, displayQuality, keepOriginal)} />
+      <source media="(min-width: 1024px) and (max-width: 1400px)" srcSet={getDisplayImageUrl(desktop.src, desktop.width, displayQuality, keepOriginal)} />
       <img
-        key={image.key}
-        src={displaySrc}
+        src={getDisplayImageUrl(wide.src, wide.width, displayQuality, keepOriginal)}
         alt={alt}
-        width={natural ? undefined : image.naturalWidth}
-        height={natural ? undefined : image.naturalHeight}
+        width={natural ? undefined : wide.naturalWidth}
+        height={natural ? undefined : wide.naturalHeight}
         loading={loading}
         fetchPriority={fetchPriority}
         decoding="async"
         draggable={false}
-        onError={() => onError(image.src)}
-        className={natural
-          ? `pointer-events-none block h-auto w-full max-w-none ${image.className}`
-          : `pointer-events-none absolute inset-0 h-full w-full max-w-none object-center ${fit === 'contain' ? 'object-contain' : fit === 'fill' ? 'object-fill' : 'object-cover'} ${bleed ? 'scale-[1.03]' : ''} ${image.className}`}
+        onError={() => onError(wide.src || mobile.src)}
+        className={imgClass}
       />
-    );
-  });
+    </picture>
+  );
 }
 
 export default function ShowcaseLargeBannerSlider({
@@ -349,7 +357,7 @@ export default function ShowcaseLargeBannerSlider({
       if (cancelled || !image.naturalWidth || !image.naturalHeight) return;
       setMobileRatio(`${image.naturalWidth} / ${image.naturalHeight}`);
     };
-    image.src = activeMobileSrc;
+    image.src = withImageKitDelivery(activeMobileSrc, { width: 128, quality: 40 });
     return () => {
       cancelled = true;
     };
@@ -366,7 +374,7 @@ export default function ShowcaseLargeBannerSlider({
       if (cancelled || !image.naturalWidth || !image.naturalHeight) return;
       setTabletRatio(`${image.naturalWidth} / ${image.naturalHeight}`);
     };
-    image.src = activeTabletSrc;
+    image.src = withImageKitDelivery(activeTabletSrc, { width: 128, quality: 40 });
     return () => {
       cancelled = true;
     };
@@ -383,7 +391,7 @@ export default function ShowcaseLargeBannerSlider({
       if (cancelled || !image.naturalWidth || !image.naturalHeight) return;
       setDesktopRatio(`${image.naturalWidth} / ${image.naturalHeight}`);
     };
-    image.src = activeDesktopSrc;
+    image.src = withImageKitDelivery(activeDesktopSrc, { width: 128, quality: 40 });
     return () => {
       cancelled = true;
     };
@@ -436,26 +444,32 @@ export default function ShowcaseLargeBannerSlider({
       <div className={`${bannerVariant === 'full' ? 'absolute inset-0 h-full w-full' : bannerVariant === 'lower' ? 'relative h-full w-full' : 'absolute inset-0'} overflow-hidden touch-pan-y`} dir="ltr" {...viewportHandlers}>
         {fadeHero ? (
           <div className="pointer-events-none absolute inset-0">
-            {visibleSlides.map((slide, index) => (
+            {visibleSlides.map((slide, index) => {
+              const nextIndex = visibleSlides.length > 1 ? (activeDotIndex + 1) % visibleSlides.length : activeDotIndex;
+              const showImage = index === activeDotIndex || index === nextIndex || index === 0;
+              return (
               <div
                 key={`fade-${slide.id || slide.sources?.desktop || slide.sources?.mobile || index}`}
                 className={`hamody-hero-fade-slide absolute inset-0 ${
                   index === activeDotIndex ? 'is-on' : ''
                 } ${resolveHeroCopy(slide, fallback, isArabic).hasCopy ? 'has-copy' : ''}`}
               >
+                {showImage ? (
                 <ShowcaseDeviceImages
                   sources={slide.sources}
                   alt={index === activeDotIndex ? (slide.alt || fallback?.title || 'Showcase banner') : ''}
-                  loading={index === 0 ? 'eager' : 'lazy'}
+                  loading={index === 0 || index === activeDotIndex ? 'eager' : 'lazy'}
                   fetchPriority={index === 0 ? 'high' : 'auto'}
                   widths={deviceWidths}
                   onError={handleImageError}
                   fit="cover"
-                  keepOriginal
+                  keepOriginal={false}
                 />
+                ) : null}
                 <HeroCopy {...resolveHeroCopy(slide, fallback, isArabic)} />
               </div>
-            ))}
+              );
+            })}
           </div>
         ) : null}
         <div
@@ -481,7 +495,7 @@ export default function ShowcaseLargeBannerSlider({
                   widths={deviceWidths}
                   onError={handleImageError}
                   fit="cover"
-                  keepOriginal
+                  keepOriginal={false}
                 />
                 )
               ) : (

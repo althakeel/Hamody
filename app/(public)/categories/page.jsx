@@ -104,6 +104,17 @@ async function productImagesForCategories(categories) {
   return images;
 }
 
+function findParentCategoryImage(category, childrenByParent) {
+  const own = String(category?.image || '').trim();
+  if (own) return own;
+  const children = childrenByParent[String(category?._id)] || [];
+  for (const child of children) {
+    const nested = findParentCategoryImage(child, childrenByParent);
+    if (nested) return nested;
+  }
+  return '';
+}
+
 function buildChildrenByParent(allCategories) {
   const childrenByParent = {};
 
@@ -124,6 +135,18 @@ function buildChildrenByParent(allCategories) {
 }
 
 export default async function CategoriesPage() {
+  const directoryCacheKey = 'public:categories-directory:v2';
+  const cachedDirectory = getCachedData(directoryCacheKey);
+  if (cachedDirectory) {
+    return (
+      <CategoriesDirectoryView
+        parentCategories={cachedDirectory}
+        childrenByParent={{}}
+        productImagesById={{}}
+      />
+    );
+  }
+
   const [activeCategories, productCounts] = await Promise.all([
     getAllActiveCategories(),
     getPublishedCategoryProductCounts(),
@@ -136,12 +159,26 @@ export default async function CategoriesPage() {
   const childrenByParent = buildChildrenByParent(allCategories);
   const missingImages = parentCategories.filter((category) => !categoryHasImage(category, childrenByParent));
   const productImagesById = await productImagesForCategories(missingImages);
+  const directoryCategories = parentCategories.map((category) => {
+    const image = findParentCategoryImage(category, childrenByParent)
+      || productImagesById[String(category._id)]
+      || '';
+    return {
+      _id: String(category._id),
+      name: category.name || '',
+      nameAr: category.nameAr || '',
+      slug: category.slug || '',
+      url: category.url || '',
+      image,
+    };
+  });
+  setCachedData(directoryCacheKey, directoryCategories, 600);
 
   return (
     <CategoriesDirectoryView
-      parentCategories={parentCategories}
-      childrenByParent={childrenByParent}
-      productImagesById={productImagesById}
+      parentCategories={directoryCategories}
+      childrenByParent={{}}
+      productImagesById={{}}
     />
   );
 }

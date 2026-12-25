@@ -11,8 +11,8 @@ import { pickOudBannerText } from '@/lib/oudBannerCopy';
 import { normalizeOudBannerImages, pickOudBannerImage } from '@/lib/oudBannerImages';
 import { useStorefrontDevice } from '@/lib/storefrontDevice';
 
-const STUDIO_SRC = '/banners/hamody-oud-studio.jpg';
-const COURTYARD_SRC = '/banners/hamody-oud-courtyard.jpg';
+const STUDIO_SRC = '/banners/hamody-oud-studio.webp';
+const COURTYARD_SRC = '/banners/hamody-oud-courtyard.webp';
 const IMAGE_W = 3840;
 const IMAGE_H = 1784;
 const BRAND = 'HAMODY';
@@ -739,6 +739,8 @@ function OudBannerDiveCinematic({ config = null }) {
                 width={IMAGE_W}
                 height={IMAGE_H}
                 className="oud-dive__bg oud-dive__bg--dry"
+                loading="lazy"
+                decoding="async"
                 draggable={false}
               />
             </div>
@@ -752,6 +754,8 @@ function OudBannerDiveCinematic({ config = null }) {
                 width={IMAGE_W}
                 height={IMAGE_H}
                 className="oud-dive__bg oud-dive__bg--alive"
+                loading="lazy"
+                decoding="async"
                 draggable={false}
               />
             </div>
@@ -904,6 +908,8 @@ function OudBannerSlider({ config = null }) {
                 height={IMAGE_H}
                 className="pointer-events-none h-full w-full object-cover"
                 style={{ objectPosition: slide.imagePosition || 'center' }}
+                loading="lazy"
+                decoding="async"
                 draggable={false}
               />
               <div className="oud-banner-slider__veil" aria-hidden="true" />

@@ -9,7 +9,10 @@ import authSeller from '@/middlewares/authSeller'
 import Store from '@/models/Store'
 import Product from '@/models/Product'
 import { attachProductRatings } from '@/lib/attachProductRatings'
+import { dedupeProductsBySku } from '@/lib/productSkuDedupe'
 import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER, filterStorefrontInStockProducts, isProductPublished } from '@/lib/productVisibility'
+
+const FEATURED_VIEW_ALL_MAX = 250
 
 const DEFAULT_FEATURED_RESPONSE = {
     productIds: [],
@@ -52,7 +55,7 @@ const normalizeId = (value) => {
     return null
 }
 
-const buildProductProjection = '_id name nameAr slug price mrp AED images category categories tags brand brandAr inStock stockQuantity published createdAt'
+const buildProductProjection = '_id name nameAr slug sku price mrp AED images category categories tags brand brandAr inStock stockQuantity fastDelivery freeShippingEligible useProductsPath imageAspectRatio imageBadgeIds published createdAt updatedAt'
 
 async function getSellerFromAuthHeader(request) {
     const authHeader = request.headers.get('authorization')
@@ -74,6 +77,7 @@ export async function GET(request) {
 
         const { searchParams } = new URL(request.url)
         const includeProducts = searchParams.get('includeProducts') === 'true'
+        const viewAll = searchParams.get('scope') === 'all'
         const limit = Number(searchParams.get('limit') || 0)
 
         // If authenticated, always return the caller's own store data.
@@ -118,7 +122,7 @@ export async function GET(request) {
             ? Math.floor(Date.now() / (manualRotateHours * 60 * 60 * 1000))
             : 0
         const cacheKey = isPublicRequest
-            ? `public:featured-products:api:v17-rail:${includeProducts}:${visibleCount}:${columns}:${rows}:${categoryIds.join(',')}:${tags.join(',')}:${excludedProductIds.join(',')}:${manualRotateHours}:${rotateWindow}`
+            ? `public:featured-products:api:v18-rail:${includeProducts}:${viewAll ? 'all' : 'rail'}:${visibleCount}:${columns}:${rows}:${categoryIds.join(',')}:${tags.join(',')}:${excludedProductIds.join(',')}:${manualRotateHours}:${rotateWindow}`
             : null
         if (cacheKey) {
             const cached = getCachedData(cacheKey)
@@ -154,7 +158,7 @@ export async function GET(request) {
             const productsRaw = await Product.find(query)
                 .sort(sort)
                 .select(buildProductProjection)
-                .limit(FEATURED_PRODUCT_MAX)
+                .limit(viewAll ? FEATURED_VIEW_ALL_MAX : FEATURED_PRODUCT_MAX)
                 .lean()
 
             return productsRaw
@@ -184,13 +188,18 @@ export async function GET(request) {
             products = filterStorefrontInStockProducts(products)
         }
 
-        if (isManualFeaturedSelection(sourceMode, productIds)) {
-            products = manualFeaturedWindow(products, {
-                rotateHours: manualRotateHours,
-                slotCount: manualRotateHours > 0 ? visibleCount : FEATURED_PRODUCT_MAX,
-            }).products
+        products = dedupeProductsBySku(products)
+        if (viewAll) {
+            products = products.slice(0, FEATURED_VIEW_ALL_MAX)
+        } else {
+            if (isManualFeaturedSelection(sourceMode, productIds)) {
+                products = manualFeaturedWindow(products, {
+                    rotateHours: manualRotateHours,
+                    slotCount: manualRotateHours > 0 ? visibleCount : FEATURED_PRODUCT_MAX,
+                }).products
+            }
+            products = products.slice(0, FEATURED_PRODUCT_MAX)
         }
-        products = products.slice(0, FEATURED_PRODUCT_MAX)
         products = await attachProductRatings(products)
 
         const resolvedProductIds = products.map((product) => normalizeId(product?._id || product?.id)).filter(Boolean)

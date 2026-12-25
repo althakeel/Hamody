@@ -129,7 +129,7 @@ async function navbarLogoBytes(bytes) {
   }
 }
 
-const BRAND_LOGO_HEIGHT = 256;
+const BRAND_LOGO_HEIGHT = 192;
 const logoCache = new Map();
 const CARD_WIDTHS = new Set([256, 384, 512, 768, 1280]);
 const cardCache = new Map();
@@ -175,7 +175,7 @@ async function cardImageBytes(key, bytes, width) {
 }
 
 async function brandLogoBytes(key, bytes) {
-  const cacheKey = `${key}:v2`;
+  const cacheKey = `${key}:v3`;
   const cached = logoCache.get(cacheKey);
   if (cached) return cached;
   const sharp = await loadSharp();
@@ -191,7 +191,7 @@ async function brandLogoBytes(key, bytes) {
     const output = await sharp(trimmed, { failOn: 'none' })
       .resize({
         height: BRAND_LOGO_HEIGHT,
-        width: 640,
+        width: 192,
         fit: 'inside',
         withoutEnlargement: true,
         kernel: 'lanczos3',
@@ -228,7 +228,8 @@ export async function GET(request, { params }) {
     const key = (Array.isArray(parts) ? parts : []).map((part) => decodeURIComponent(part)).join('/');
     if (isDocumentNavigation(request)) {
       const viewerParams = new URLSearchParams();
-      if (new URL(request.url).searchParams.get('logo') === '2') viewerParams.set('logo', '2');
+      const logoParam = new URL(request.url).searchParams.get('logo');
+      if (logoParam === '2' || logoParam === '3') viewerParams.set('logo', logoParam);
       const query = viewerParams.toString();
       const src = `/api/media/${key.split('/').map((part) => encodeURIComponent(part)).join('/')}${query ? `?${query}` : ''}`;
       return new NextResponse(imageViewerHtml(src), {
@@ -241,7 +242,7 @@ export async function GET(request, { params }) {
       });
     }
     const searchParams = new URL(request.url).searchParams;
-    const logo = searchParams.get('logo') === '2';
+    const logo = searchParams.get('logo') === '2' || searchParams.get('logo') === '3';
     const requestedWidth = Number(searchParams.get('w'));
     const cardWidth = (key.startsWith('products/') || key.startsWith('categories/')) && CARD_WIDTHS.has(requestedWidth)
       ? requestedWidth

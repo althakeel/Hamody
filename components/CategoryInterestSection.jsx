@@ -22,7 +22,7 @@ function brandMetrics(phone) {
 function sharpLogoSrc(src) {
   const value = String(src || '').trim();
   if (!value.includes('/api/media/')) return value;
-  return `${value}${value.includes('?') ? '&' : '?'}logo=2`;
+  return `${value}${value.includes('?') ? '&' : '?'}logo=3`;
 }
 
 function BrandLogo({ src, onEmpty }) {

@@ -523,7 +523,7 @@ const BestSelling = ({
               key={product._id || product.id || index}
               product={product}
               className={cardClassName}
-              priorityImages={index < desktopColumns}
+              priorityImages={false}
               deferImages={index >= desktopColumns}
             />
           ))}

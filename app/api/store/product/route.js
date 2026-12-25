@@ -1090,6 +1090,15 @@ export async function PUT(request) {
         console.log('VERIFY PUT from DB - categories length:', verifyUpdatedProduct.categories?.length);
 
         invalidateStorefrontProductCaches();
+        try {
+            const savedProduct = await Product.findById(product._id).select('slug published').lean();
+            if (savedProduct?.published !== false && savedProduct?.slug) {
+                const { clearProductGone } = await import('@/lib/urlRedirects');
+                await clearProductGone(savedProduct.slug);
+            }
+        } catch (redirectError) {
+            console.error('[url-redirects] product update', redirectError);
+        }
         if (updateData.slug && updateData.slug !== previousSlug) {
             try {
                 const { recordProductReplacement } = await import('@/lib/urlRedirects');

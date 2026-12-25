@@ -752,6 +752,7 @@ export async function POST(request) {
     let failedImageMirrors = 0;
     let variantsImported = 0;
     const failures = [];
+    const restoredSlugs = [];
 
     const supplierCache = { map: null };
 
@@ -871,6 +872,7 @@ export async function POST(request) {
             continue;
           }
           await Product.findByIdAndUpdate(existingProduct._id, { $set: variantPatch });
+          if (existingProduct.published !== false && existingProduct.slug) restoredSlugs.push(existingProduct.slug);
           updated += 1;
           continue;
         }
@@ -1024,6 +1026,7 @@ export async function POST(request) {
             category: categoryIds[0],
             published: productHasRealImages({ images: mirroredImageResult.finalUrls }),
           });
+          if (absorbInto.published !== false && absorbInto.slug) restoredSlugs.push(absorbInto.slug);
           updated += 1;
           continue;
         }
@@ -1213,19 +1216,22 @@ export async function POST(request) {
           const nextImages = mergedProductImages.length
             ? mergedProductImages
             : (mirroredImageResult.finalUrls.length ? mirroredImageResult.finalUrls : existingProduct.images || []);
+          const nextPublished = publishedForProductImages({
+            images: nextImages,
+            variants: updatePayload.variants || existingProduct.variants,
+          }, updatePayload.published);
           await Product.findByIdAndUpdate(existingProduct._id, {
             $set: {
               ...updatePayload,
               images: nextImages,
-              published: publishedForProductImages({
-                images: nextImages,
-                variants: updatePayload.variants || existingProduct.variants,
-              }, updatePayload.published),
+              published: nextPublished,
             },
           });
           updated += 1;
+          if (nextPublished !== false && slug) restoredSlugs.push(slug);
         } else {
           await Product.create(productPayload);
+          if (productPayload.published !== false && slug) restoredSlugs.push(slug);
           created += 1;
         }
       } catch (rowError) {
@@ -1235,6 +1241,13 @@ export async function POST(request) {
           reason: rowError?.message || 'Failed to import row',
         });
       }
+    }
+
+    try {
+      const { clearProductsGone } = await import('@/lib/urlRedirects');
+      await clearProductsGone(restoredSlugs);
+    } catch (redirectError) {
+      console.error('[url-redirects] bulk import', redirectError);
     }
 
     const summary = {

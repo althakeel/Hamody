@@ -104,7 +104,7 @@ export default function CategoriesDirectoryView({
         <div className="relative mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
           <CollectionsHero count={parentCategories.length} t={t} />
           <nav className="relative z-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4" aria-label={t('categories.title')}>
-            {parentCategories.map((parent) => {
+            {parentCategories.map((parent, index) => {
               const label = getCategoryLabel(parent, language);
               const image = cardImageSrc(
                 findCategoryImage(parent, childrenByParent)
@@ -122,6 +122,8 @@ export default function CategoriesDirectoryView({
                       <img
                         src={image}
                         alt=""
+                        loading={index < 6 ? 'eager' : 'lazy'}
+                        decoding="async"
                         className="h-full w-full object-contain object-center"
                       />
                     ) : (

@@ -130,7 +130,7 @@ export default function TopDeals({
           <div className={HOME_PRODUCT_GRID_CLASS}>
             {products.slice(0, 12).map((product, index) => (
               <div key={product._id || product.id || index} className={homepageTwoRowItemClass(index, 6)}>
-                <ProductCard product={product} priorityImages={index < 2} />
+                <ProductCard product={product} priorityImages={false} />
               </div>
             ))}
           </div>

@@ -272,7 +272,7 @@ export default function RecommendedProducts({ initialProducts = [] }) {
         <div className={PRODUCT_CARD_GRID_CLASS}>
           {productsToRender.slice(0, RECOMMENDED_COUNT).map((product, index) => (
             <div key={product._id || product.id || index} className={recommendedCardClass(index)}>
-              <ProductCard product={product} priorityImages={index < RECOMMENDED_COLUMNS} />
+              <ProductCard product={product} priorityImages={false} />
             </div>
           ))}
         </div>

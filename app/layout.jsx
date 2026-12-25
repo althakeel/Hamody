@@ -56,7 +56,7 @@ const hafferHeading = localFont({
   style: "italic",
   display: "swap",
   variable: "--font-haffer-heading",
-  preload: true,
+  preload: false,
 });
 
 export async function generateMetadata() {
