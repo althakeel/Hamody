@@ -1,37 +1,25 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
 import { useAuth } from '@/lib/useAuth';
 import axios from 'axios';
 import ProductCard from '@/components/ProductCard';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import { CatalogGridSkeleton } from '@/components/home/HomeSectionSkeletons';
-import { fetchProducts } from '@/lib/features/product/productSlice';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { filterStorefrontInStockProducts } from '@/lib/productVisibility';
 
 export default function RecentlyViewedPage() {
   const { t, isArabic } = useStorefrontI18n();
   const router = useRouter();
-  const dispatch = useDispatch();
-  const products = useSelector(state => state.product.list);
-  const productsLoading = useSelector(state => state.product.loading);
   const { user, getToken } = useAuth();
   const [recentProducts, setRecentProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
 
-  // Fetch products if not loaded
   useEffect(() => {
-    if (!products || products.length === 0) {
-      dispatch(fetchProducts({ limit: 200 }));
-    }
-  }, [dispatch, products]);
-
-  useEffect(() => {
-    // Wait for products to load and only run once
-    if (productsLoading || !products || products.length === 0 || initialized) {
+    if (initialized) {
       return;
     }
 
@@ -80,13 +68,19 @@ export default function RecentlyViewedPage() {
         }
       }
 
-      // Map IDs to products from Redux
       if (viewedProductIds.length > 0) {
-        const viewed = viewedProductIds
-          .map(id => products.find(p => (p._id || p.id) === id))
-          .filter(Boolean);
-        
-        setRecentProducts(viewed);
+        try {
+          const response = await axios.post('/api/products/batch', {
+            productIds: viewedProductIds.slice(0, 20),
+          });
+          const order = new Map(viewedProductIds.map((id, index) => [String(id), index]));
+          const viewed = filterStorefrontInStockProducts(
+            Array.isArray(response?.data?.products) ? response.data.products : [],
+          ).sort((a, b) => (order.get(String(a?._id || a?.id || '')) ?? 99) - (order.get(String(b?._id || b?.id || '')) ?? 99));
+          setRecentProducts(viewed);
+        } catch (error) {
+          console.error('Error loading recently viewed products:', error);
+        }
       }
       
       setLoading(false);
@@ -94,7 +88,7 @@ export default function RecentlyViewedPage() {
     };
 
     fetchRecentlyViewed();
-  }, [products, productsLoading, user, getToken, initialized]);
+  }, [user, getToken, initialized]);
 
   return (
     <div className="min-h-screen bg-gray-50" dir={isArabic ? 'rtl' : 'ltr'}>

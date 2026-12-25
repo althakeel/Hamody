@@ -8,8 +8,7 @@ import ClientLayout from "./ClientLayout";
 import StorefrontLanguageInitScript from "@/components/StorefrontLanguageInitScript";
 import EarlyHeadScripts from "@/components/EarlyHeadScripts";
 import {
-  DEFAULT_STOREFRONT_LANGUAGE,
-  STOREFRONT_LANGUAGE_COOKIE,
+  resolveStorefrontLanguageFromCookies,
 } from "@/lib/storefrontLanguage";
 import { META_PIXEL_ID, getMetaPixelNoscriptSrc } from "@/lib/metaPixelConfig";
 import { TIKTOK_PIXEL_ID, getTikTokPixelBootstrapScript } from "@/lib/tiktokPixelConfig";
@@ -107,14 +106,11 @@ export const viewport = {
 export default async function RootLayout({ children }) {
   const cookieStore = await cookies();
   const requestHeaders = await headers();
-  const cookieLanguage = cookieStore.get(STOREFRONT_LANGUAGE_COOKIE)?.value;
   const requestPath = String(requestHeaders.get('x-hamody-pathname') || '');
   const dashboardPath = requestPath === '/store' || requestPath.startsWith('/store/') || requestPath === '/admin' || requestPath.startsWith('/admin/');
   const storefrontLanguage = dashboardPath
     ? 'en'
-    : cookieLanguage === 'ar' || cookieLanguage === 'en'
-      ? cookieLanguage
-      : DEFAULT_STOREFRONT_LANGUAGE;
+    : resolveStorefrontLanguageFromCookies(cookieStore);
   const isArabic = storefrontLanguage === 'ar';
   const s3PublicUrl = process.env.AWS_S3_PUBLIC_URL || process.env.NEXT_PUBLIC_AWS_S3_PUBLIC_URL;
   let s3Origin = null;

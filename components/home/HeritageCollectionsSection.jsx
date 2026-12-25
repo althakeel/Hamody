@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import SafeNextImage from '@/components/SafeNextImage';
 import { HOME_SECTION_CLASS, HOME_SECTION_INNER_CLASS } from '@/lib/storefrontCarousel';
 import { getLocalizedCategorySliderSideImage } from '@/lib/categorySliderCopy';
@@ -119,6 +120,7 @@ function CollectionCard({ section, discoverLabel, language, isArabic }) {
 }
 
 export default function HeritageCollectionsSection({ initialCategories = [] }) {
+  const router = useRouter();
   const { t, language, isArabic } = useStorefrontI18n();
   const sectionCopy = useHomeSectionCopy();
   const seededCategories = Array.isArray(initialCategories) ? initialCategories : [];
@@ -148,6 +150,7 @@ export default function HeritageCollectionsSection({ initialCategories = [] }) {
     pointerId: null,
   });
   const suppressClickRef = useRef(false);
+  const pressedHrefRef = useRef('');
   const [held, setHeld] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -187,6 +190,8 @@ export default function HeritageCollectionsSection({ initialCategories = [] }) {
     if (drag.pointerId != null && viewportRef.current?.hasPointerCapture?.(drag.pointerId)) {
       viewportRef.current.releasePointerCapture(drag.pointerId);
     }
+    const href = pressedHrefRef.current;
+    const shouldOpen = !drag.moved && Boolean(href);
     if (drag.moved) {
       suppressClickRef.current = true;
       window.setTimeout(() => {
@@ -200,13 +205,23 @@ export default function HeritageCollectionsSection({ initialCategories = [] }) {
       startOffset: 0,
       pointerId: null,
     };
+    pressedHrefRef.current = '';
     setDragging(false);
     const stillHovered = event?.pointerType === 'mouse' && Boolean(viewportRef.current?.matches(':hover'));
     setHeld(stillHovered);
-  }, []);
+    if (!shouldOpen) return;
+    suppressClickRef.current = true;
+    window.setTimeout(() => {
+      suppressClickRef.current = false;
+    }, 250);
+    if (/^https?:\/\//i.test(href)) window.location.assign(href);
+    else router.push(href);
+  }, [router]);
 
   const onPointerDown = useCallback((event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const card = event.target instanceof Element ? event.target.closest('a.hm-col__card') : null;
+    pressedHrefRef.current = card?.getAttribute('href') || '';
     dragRef.current = {
       active: true,
       moved: false,
@@ -215,16 +230,16 @@ export default function HeritageCollectionsSection({ initialCategories = [] }) {
       pointerId: event.pointerId,
     };
     setHeld(true);
-    viewportRef.current?.setPointerCapture?.(event.pointerId);
   }, []);
 
   const onPointerMove = useCallback((event) => {
     const drag = dragRef.current;
     if (!drag.active || drag.pointerId !== event.pointerId) return;
     const dx = event.clientX - drag.startX;
-    if (!drag.moved && Math.abs(dx) > 6) {
+    if (!drag.moved && Math.abs(dx) > 8) {
       drag.moved = true;
       setDragging(true);
+      viewportRef.current?.setPointerCapture?.(event.pointerId);
     }
     if (!drag.moved) return;
     event.preventDefault();

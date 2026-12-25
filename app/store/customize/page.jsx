@@ -1,224 +1,137 @@
 'use client'
 
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   ArrowRight,
   ArrowUp,
+  Compass,
+  Gift,
+  Images,
+  LayoutGrid,
   LayoutList,
   LayoutTemplate,
-  Palette,
-  PanelsTopLeft,
-  Menu,
-  Rows3,
-  Images,
-  Sparkles,
-  Grid2x2,
-  Package,
-  Shapes,
-  Compass,
-  Search,
-  Truck,
-  MessageCircle,
-  MessageSquare,
   Megaphone,
-  Tag,
-  Gift,
+  MessageCircle,
+  Package,
+  Palette,
   Percent,
-  LayoutGrid,
+  Rows3,
+  Search,
+  Sparkles,
+  Tag,
+  Truck,
 } from 'lucide-react'
 
-const designPages = [
+const pageGroups = [
   {
-    title: 'Menu Management',
-    description: 'Navbar look, top bar, category bar links, hover menus, logo, and search.',
-    href: '/store/menu-management',
-    icon: LayoutList,
+    title: 'Store pages',
+    description: 'Header, footer, product page text, and search titles.',
+    items: [
+      {
+        title: 'Menu',
+        description: 'Logo, top bar, category links, and search.',
+        href: '/store/menu-management',
+        icon: LayoutList,
+      },
+      {
+        title: 'Footer',
+        description: 'Footer text, links, contact details, payments, and social icons.',
+        href: '/store/customize/footer',
+        icon: Rows3,
+      },
+      {
+        title: 'Product page text',
+        description: 'Delivery, returns, VAT, and rush-delivery labels.',
+        href: '/store/customize/product-page',
+        icon: Truck,
+      },
+      {
+        title: 'SEO titles',
+        description: 'Meta title, description, and keywords for each page.',
+        href: '/store/storefront/seo',
+        icon: Search,
+      },
+      {
+        title: "Today's deals",
+        description: 'Deals button, offers page title, and the products on /offers.',
+        href: '/store/customize/offers',
+        icon: Percent,
+      },
+    ],
   },
   {
-    title: 'Section 1 - home page',
-    description: 'Control homepage product blocks and design settings in one place.',
-    href: '/store/home-preferences',
-    icon: Sparkles,
-  },
-  {
-    title: 'Banner section - Home',
-    description: 'Homepage front banner, the banner before Top Brands, referral rewards, and Banner 2 slider.',
-    href: '/store/preferences',
-    icon: LayoutTemplate,
-  },
-  {
-    title: 'Appearance',
-    description: 'Toggle storefront sections and update display behavior.',
-    href: '/store/storefront/appearance',
-    icon: Palette,
-  },
-  {
-    title: 'Navbar Design',
-    description: 'Same as Menu Management — logo, colors, and navbar layout.',
-    href: '/store/menu-management',
-    icon: PanelsTopLeft,
-  },
-  {
-    title: 'Navbar Menu',
-    description: 'Configure navbar layout, sticky behavior, and menu visibility settings.',
-    href: '/store/storefront/navbar-menu',
-    icon: Menu,
-  },
-  {
-    title: 'Home Categories',
-    description: 'Design and configure category blocks shown on the homepage.',
-    href: '/store/storefront/home-menu-categories',
-    icon: Grid2x2,
-  },
-  {
-    title: 'Carousel Settings',
-    description: 'Adjust the homepage carousel display and slider behavior.',
-    href: '/store/storefront/carousel-slider',
-    icon: Images,
-  },
-  {
-    title: 'Sitemap Categories',
-    description: 'Edit the storefront sitemap category section layout.',
-    href: '/store/storefront/sitemap-categories',
-    icon: Shapes,
-  },
-  {
-    title: 'SEO Meta Tags',
-    description: 'Select a page and set meta title, description, and keywords.',
-    href: '/store/storefront/seo',
-    icon: Search,
-  },
-  {
-    title: 'Product Image Badges',
-    description: 'Choose when New, Sale, and other image badges show, then style each one.',
-    href: '/store/badges',
-    icon: Tag,
-  },
-  {
-    title: 'Product page labels',
-    description: 'Edit delivery, returns, VAT, and rush-delivery texts for the product page.',
-    href: '/store/customize/product-page',
-    icon: Truck,
-  },
-  {
-    title: 'Footer',
-    description: 'Edit the customer footer: text, columns, contact, payments, and social links.',
-    href: '/store/customize/footer',
-    icon: Rows3,
-  },
-  {
-    title: 'WhatsApp Product Widget',
-    description: 'Set the WhatsApp number and choose which product pages show a chat button.',
-    href: '/store/customize/whatsapp-widget',
-    icon: MessageCircle,
-  },
-  {
-    title: 'Tawk live chat',
-    description: 'Turn the purple Tawk chat button on or off for the storefront.',
-    href: '/store/customize/tawk',
-    icon: MessageSquare,
-  },
-  {
-    title: 'Related product ad',
-    description: 'Choose one product to advertise under the desktop buy box.',
-    href: '/store/customize/related-ad',
-    icon: Megaphone,
-  },
-  {
-    title: 'Mobile bottom button',
-    description: 'Phone circle: round image or text, link, background color, and animation.',
-    href: '/store/customize/bottom-button',
-    icon: Percent,
-  },
-  {
-    title: 'Scroll to Top',
-    description: 'Show a back-to-top button on the right above Tawk, or on the left bottom.',
-    href: '/store/customize/scroll-to-top',
-    icon: ArrowUp,
-  },
-  {
-    title: 'Homepage popup',
-    description: 'Welcome offer on the home page: logo, discount text, and email box.',
-    href: '/store/customize/home-popup',
-    icon: Gift,
-  },
-  {
-    title: 'Explore more cards',
-    description: 'Homepage New Arrivals and Special Offers cards: images, links, and titles.',
-    href: '/store/customize/explore-more',
-    icon: LayoutTemplate,
-  },
-  {
-    title: 'Homepage sections',
-    description: 'Open each homepage block and edit its text. Banner images cover mobile, tablet, desktop, English, and Arabic.',
-    href: '/store/customize/homepage-sections',
-    icon: LayoutGrid,
+    title: 'Buttons and offers',
+    description: 'Chat, popup, and the small buttons on the storefront.',
+    items: [
+      {
+        title: 'WhatsApp button',
+        description: 'WhatsApp number and which product pages show the chat button.',
+        href: '/store/customize/whatsapp-widget',
+        icon: MessageCircle,
+      },
+      {
+        title: 'Homepage popup',
+        description: 'Welcome offer, discount text, and email box.',
+        href: '/store/customize/home-popup',
+        icon: Gift,
+      },
+      {
+        title: 'Mobile bottom button',
+        description: 'Phone circle button: image or text, link, and color.',
+        href: '/store/customize/bottom-button',
+        icon: Percent,
+      },
+      {
+        title: 'Scroll to top',
+        description: 'Back-to-top button on the storefront.',
+        href: '/store/customize/scroll-to-top',
+        icon: ArrowUp,
+      },
+      {
+        title: 'Related product ad',
+        description: 'One product advertised under the desktop buy box.',
+        href: '/store/customize/related-ad',
+        icon: Megaphone,
+      },
+    ],
   },
 ]
 
-const selectionPages = [
-  {
-    title: 'Recommended Products',
-    description: 'Manually choose which products show in the Recommended tab under Explore your interests.',
-    href: '/store/explore-interests',
-    icon: Compass,
-  },
-  {
-    title: 'Featured Sections',
-    description: 'Select featured collections and section content.',
-    href: '/store/category-slider',
-    icon: Rows3,
-  },
-  {
-    title: 'Featured Products',
-    description: 'Edit the Top Picks section title and choose products manually, by category, or by tags.',
-    href: '/store/featured-products',
-    icon: Package,
-  },
-  {
-    title: 'Today\'s Deals / Offers',
-    description: 'Edit the header deals button text and style, /offers title, and choose products by discount, search, or category.',
-    href: '/store/customize/offers',
-    icon: Tag,
-  },
-  {
-    title: 'Top Deals',
-    description: 'Edit the Top Deals title and configure its source rules from the home sections editor.',
-    href: '/store/customize/top-deals',
-    icon: Sparkles,
-  },
-]
+function homeName(english, arabic) {
+  const en = String(english || '').trim()
+  const ar = String(arabic || '').trim()
+  if (ar && en && ar !== en) return `${ar} · ${en}`
+  return ar || en
+}
 
-function Section({ title, description, items }) {
+function Section({ title, description, items, numbered = false }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-      <div className="border-b border-slate-100 px-4 py-4 sm:px-6 sm:py-5">
-        <h2 className="text-lg font-semibold text-slate-900 sm:text-xl">{title}</h2>
+      <div className="border-b border-slate-100 px-4 py-4 sm:px-6">
+        <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
         <p className="mt-1 text-sm text-slate-500">{description}</p>
       </div>
-
-      <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:gap-4 sm:p-6 lg:grid-cols-3 xl:grid-cols-4">
-        {items.map((item) => {
+      <div className={`grid gap-3 p-4 sm:p-5 ${numbered ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'}`}>
+        {items.map((item, index) => {
           const Icon = item.icon
-
           return (
             <Link
-              key={item.title}
+              key={`${item.href}-${item.title}`}
               href={item.href}
-              className="group flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm sm:p-5"
+              className="group flex min-w-0 items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-slate-400"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:h-11 sm:w-11">
-                  <Icon size={20} />
-                </div>
-                <ArrowRight
-                  size={18}
-                  className="shrink-0 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-700"
-                />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-semibold text-slate-800">
+                {numbered ? index + 1 : <Icon size={18} />}
               </div>
-
-              <h3 className="mt-3 text-sm font-semibold text-slate-900 sm:text-base">{item.title}</h3>
-              <p className="mt-1.5 flex-1 text-xs leading-5 text-slate-500 sm:text-sm sm:leading-6">{item.description}</p>
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold text-slate-900">{item.title}</h3>
+                {item.homeTitle ? (
+                  <p className="mt-1 text-sm font-medium text-slate-700" dir="auto">{item.homeTitle}</p>
+                ) : null}
+                <p className="mt-1 text-sm leading-5 text-slate-500">{item.description}</p>
+              </div>
+              <ArrowRight size={16} className="mt-1 shrink-0 text-slate-400 group-hover:text-slate-800" />
             </Link>
           )
         })}
@@ -228,32 +141,145 @@ function Section({ title, description, items }) {
 }
 
 export default function CustomizePage() {
+  const [featured, setFeatured] = useState({})
+  const [showcase, setShowcase] = useState({})
+  const [copy, setCopy] = useState({})
+  const [promo, setPromo] = useState({})
+
+  useEffect(() => {
+    let cancelled = false
+    Promise.all([
+      fetch('/api/store/featured-products?limit=1').then((res) => res.json()).catch(() => ({})),
+      fetch('/api/public/shop-showcase').then((res) => res.json()).catch(() => ({})),
+      fetch('/api/store/appearance/sections/public').then((res) => res.json()).catch(() => ({})),
+    ]).then(([featuredData, showcaseData, appearanceData]) => {
+      if (cancelled) return
+      setFeatured(featuredData || {})
+      setShowcase(showcaseData?.config || {})
+      setCopy(appearanceData?.homeSectionCopy || {})
+      setPromo(appearanceData?.homePromoCards || {})
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const homepageItems = useMemo(() => {
+    const bakhoorTitle = showcase?.oudBannerCopy?.introTitleAr || showcase?.oudBannerCopy?.introTitle || 'تشكيلة مبخرة البخور'
+    return [
+      {
+        title: 'Front banner',
+        homeTitle: 'Top of the homepage',
+        description: 'The wide banner slider customers see first.',
+        href: '/store/preferences?tab=front',
+        icon: Images,
+      },
+      {
+        title: 'Top brands',
+        homeTitle: 'أفضل الماركات · Top Brands',
+        description: 'Brand logos in the row under the front banner.',
+        href: '/store/brands',
+        icon: Tag,
+      },
+      {
+        title: 'Featured products',
+        homeTitle: homeName(featured.sectionTitle || 'Craziest sale of the year!', featured.sectionTitleAr || 'استمتع بتجربة الهواء الطلق'),
+        description: 'The product row under Top Brands. Edit the title and choose the products.',
+        href: '/store/featured-products',
+        icon: Package,
+      },
+      {
+        title: 'Bakhoor banner',
+        homeTitle: bakhoorTitle,
+        description: 'The banner and story under the featured products row.',
+        href: '/store/preferences?tab=brands-banner',
+        icon: Images,
+      },
+      {
+        title: 'Best Picks',
+        homeTitle: homeName(showcase.brandsBannerProductsTitle || 'Best Picks!', showcase.brandsBannerProductsTitleAr || 'أفضل الاختيارات'),
+        description: 'The product row under the bakhoor banner.',
+        href: '/store/customize/best-picks',
+        icon: Sparkles,
+      },
+      {
+        title: 'Top deals',
+        homeTitle: 'Top deals row',
+        description: 'Shown on the homepage when this row has products.',
+        href: '/store/customize/top-deals',
+        icon: Tag,
+      },
+      {
+        title: 'Collections',
+        homeTitle: homeName(copy.collectionsTitle || 'Choose Your Adventure', copy.collectionsTitleAr || 'اختر مغامرتك'),
+        description: 'Category cards. Names and images come from Categories. Headings are in Homepage text.',
+        href: '/store/categories',
+        icon: LayoutGrid,
+      },
+      {
+        title: 'Explore more',
+        homeTitle: homeName(promo.title || 'Explore More', promo.titleAr || 'استكشف المزيد'),
+        description: 'New Arrivals and Special Offers cards.',
+        href: '/store/customize/explore-more',
+        icon: LayoutTemplate,
+      },
+      {
+        title: 'Banner 2',
+        homeTitle: 'Banner under Explore more',
+        description: 'The second banner slider.',
+        href: '/store/preferences?tab=banner2',
+        icon: Images,
+      },
+      {
+        title: 'Recently viewed',
+        homeTitle: homeName(copy.recentTitle || 'Recently Viewed', copy.recentTitleAr || 'شوهد مؤخرًا'),
+        description: 'Products the customer looked at recently. Edit the heading in Homepage text.',
+        href: '/store/customize/homepage-sections',
+        icon: LayoutGrid,
+      },
+      {
+        title: 'Recommended products',
+        homeTitle: homeName(copy.recommendedTitle || 'Recommended for You', copy.recommendedTitleAr || 'موصى به لك'),
+        description: 'Choose the products in this row. Edit the heading in Homepage text.',
+        href: '/store/explore-interests',
+        icon: Compass,
+      },
+      {
+        title: 'Homepage text',
+        homeTitle: 'Collections, recently viewed, and recommended headings',
+        description: 'Edit the English and Arabic headings for those homepage rows.',
+        href: '/store/customize/homepage-sections',
+        icon: LayoutGrid,
+      },
+    ]
+  }, [copy, featured, promo, showcase])
+
   return (
-    <div className="-mx-3 -mt-3 min-h-full w-full max-w-full overflow-x-hidden bg-white pb-12 sm:-mx-4 sm:-mt-4 lg:-mx-5 lg:-mt-5">
-      <div className="border-b border-emerald-100 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-500 px-4 py-6 text-white sm:px-6 lg:px-8 lg:py-8">
-        <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
+    <div lang="en" dir="ltr" className="mx-auto w-full max-w-5xl space-y-5 pb-10">
+      <div>
+        <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
           <Palette size={14} />
           Customize
         </div>
-        <h1 className="mt-3 text-2xl font-bold sm:text-3xl lg:text-4xl">Store Design Hub</h1>
-        <p className="mt-2 max-w-4xl text-sm leading-6 text-emerald-50 sm:text-base">
-          Open any design or selection page from here to customize the look of your storefront and choose the products, categories, and sections shown to customers.
+        <h1 className="mt-2 text-2xl font-bold text-slate-900">Store design</h1>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-slate-500">
+          Homepage sections are listed in the same order as the home page. The Arabic name is the title customers see.
         </p>
       </div>
-
-      <div className="space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 lg:px-8 lg:py-8">
+      <Section
+        title="Homepage, top to bottom"
+        description="Open a row to edit the same section on the homepage."
+        items={homepageItems}
+        numbered
+      />
+      {pageGroups.map((group) => (
         <Section
-          title="Design Pages"
-          description="These pages control the appearance, layout, and section behavior of your storefront."
-          items={designPages}
+          key={group.title}
+          title={group.title}
+          description={group.description}
+          items={group.items}
         />
-
-        <Section
-          title="Selection Pages"
-          description="These pages let you choose the products, categories, and content used in the storefront sections."
-          items={selectionPages}
-        />
-      </div>
+      ))}
     </div>
   )
 }

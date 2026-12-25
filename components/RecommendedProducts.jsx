@@ -125,7 +125,7 @@ export default function RecommendedProducts({ initialProducts = [] }) {
           .slice()
           .sort((a, b) => (order.get(String(a?._id || a?.id || '')) ?? 99) - (order.get(String(b?._id || b?.id || '')) ?? 99))
           .slice(0, RECOMMENDED_COUNT);
-        setManualRecommendedProducts(loaded);
+        setManualRecommendedProducts((current) => (loaded.length > 0 ? loaded : current));
       } catch {
         if (isMounted) {
           setManualRecommendedProducts([]);

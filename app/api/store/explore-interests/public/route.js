@@ -5,7 +5,7 @@ import { getCachedData, setCachedData } from '@/lib/cache'
 
 export const dynamic = 'force-dynamic'
 
-const CACHE_KEY = 'public:explore-interests:v3-approved-store'
+const CACHE_KEY = 'public:explore-interests:v4-approved-store'
 const CACHE_TTL = 120
 
 function normalizeIds(arr) {

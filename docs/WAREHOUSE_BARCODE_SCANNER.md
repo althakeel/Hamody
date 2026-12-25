@@ -3,7 +3,7 @@
 **Audience:** Warehouse Flutter / Android app, ops, backend  
 **Purpose:** Detailed guide to the **warehouse barcode scanner** — what is printed on the label, what the scan string contains, how HAMODY normalizes it, which APIs open, and what happens after a scan  
 **Base URL:** `https://www.hamody.com`  
-**Related:** [ORDER_TRACKING_SHIPPING.md](./ORDER_TRACKING_SHIPPING.md) (couriers), [APP_SCANNER_AI.md](./APP_SCANNER_AI.md) (shopper photo search — **different** scanner)  
+**Related:** [WAREHOUSE_APP.md](./WAREHOUSE_APP.md) (full warehouse app), [ORDER_TRACKING_SHIPPING.md](./ORDER_TRACKING_SHIPPING.md) (couriers), [APP_SCANNER_AI.md](./APP_SCANNER_AI.md) (shopper photo search — **different** scanner)  
 **Last updated:** 10 November 2026
 
 ---

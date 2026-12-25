@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSelector } from 'react-redux';
 import { useAuth } from '@/lib/useAuth';
 import axios from 'axios';
 import Link from 'next/link';
@@ -18,7 +17,7 @@ import {
   HOME_SECTION_GRID_INNER_CLASS,
   homepageTwoRowItemClass,
 } from '@/lib/storefrontCarousel';
-import { filterStorefrontInStockProducts, isStorefrontProductInStock } from '@/lib/productVisibility';
+import { filterStorefrontInStockProducts } from '@/lib/productVisibility';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { pickHomeSectionCopy } from '@/lib/homeSectionCopy';
 import { useHomeSectionCopy } from '@/lib/useHomeSectionCopy';
@@ -57,7 +56,6 @@ const normalizeImages = (images) => {
 };
 
 export default function RecentSearchProducts() {
-  const products = useSelector(state => state.product.list);
   const { user, getToken } = useAuth();
   const { t, isArabic } = useStorefrontI18n();
   const sectionCopy = useHomeSectionCopy();
@@ -131,37 +129,34 @@ export default function RecentSearchProducts() {
         }
       }
 
-      // Map IDs to products from Redux
-      if (viewedProductIds.length > 0 && products.length > 0) {
-        const viewed = viewedProductIds
-          .map(id => {
-            const p = products.find(p => (p._id || p.id) === id);
-            if (!p || !p.name || !p.slug) return null;
-            if (p.quantity !== undefined && typeof p.quantity === 'number' && !p.images) {
-              console.warn('[RecentSearchProducts] Skipping cart item:', p);
-              return null;
-            }
-            return p;
-          })
-          .filter((product) => product && isStorefrontProductInStock(product))
-          .slice(0, 8);
-        
-        if (viewed.length > 0) {
-          setIsNewCustomer(false);
-          setRecentProducts(viewed);
+      // Homepage no longer keeps the full catalog in Redux, so load the viewed IDs directly.
+      if (viewedProductIds.length > 0) {
+        try {
+          const response = await axios.post('/api/products/batch', {
+            productIds: viewedProductIds.slice(0, 8),
+          }, { timeout: 7000 });
+          const order = new Map(viewedProductIds.map((id, index) => [String(id), index]));
+          const viewed = filterStorefrontInStockProducts(
+            Array.isArray(response?.data?.products) ? response.data.products : [],
+          )
+            .filter((product) => product?.name && product?.slug)
+            .sort((a, b) => (order.get(String(a?._id || a?.id || '')) ?? 99) - (order.get(String(b?._id || b?.id || '')) ?? 99))
+            .slice(0, 8);
+
+          if (viewed.length > 0) {
+            setIsNewCustomer(false);
+            setRecentProducts(viewed);
+          }
+        } catch (error) {
+          console.error('[RecentSearchProducts] Failed to load viewed products:', error);
         }
       }
       
       setLoading(false);
     };
 
-    // Only fetch if products are loaded
-    if (products && products.length > 0) {
-      fetchRecentlyViewed();
-    } else {
-      setLoading(false);
-    }
-  }, [products, user, getToken]);
+    fetchRecentlyViewed();
+  }, [user, getToken]);
 
   // Show skeleton while loading
   if (loading) {

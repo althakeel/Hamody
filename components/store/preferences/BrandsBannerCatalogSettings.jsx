@@ -390,9 +390,9 @@ export default function BrandsBannerCatalogSettings({
   return (
     <div className="space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
       <div>
-        <h3 className="text-sm font-semibold text-slate-900">Categories and products</h3>
+        <h3 className="text-sm font-semibold text-slate-900">Best Picks categories and products</h3>
         <p className="mt-1 text-sm text-slate-600">
-          Checking a category selects every in-stock product in that category and its subcategories. The numbered list is the order customers see under the banner, before Top Brands.
+          Checking a category selects every in-stock product in that category and its subcategories. The numbered list is the order customers see in Best Picks.
         </p>
       </div>
 
@@ -435,23 +435,24 @@ export default function BrandsBannerCatalogSettings({
 
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Section title</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Best Picks title (English)</span>
           <input
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
             value={productsTitle}
             maxLength={80}
-            placeholder="Optional"
+            placeholder="Best Picks!"
             onChange={(event) => patch({ productsTitle: event.target.value })}
           />
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-slate-700">Arabic title</span>
+          <span className="mb-1 block text-sm font-medium text-slate-700">Best Picks title (Arabic)</span>
           <input
             dir="rtl"
+            lang="ar"
             className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
             value={productsTitleAr}
             maxLength={80}
-            placeholder="اختياري"
+            placeholder="أفضل الاختيارات"
             onChange={(event) => patch({ productsTitleAr: event.target.value })}
           />
         </label>

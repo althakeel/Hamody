@@ -4,59 +4,11 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { ArrowLeft, ArrowRight, Loader2, Save } from 'lucide-react';
+import { ArrowLeft, Loader2, Save } from 'lucide-react';
 import { useAuth } from '@/lib/useAuth';
 import { DEFAULT_HOME_SECTION_COPY, normalizeHomeSectionCopy } from '@/lib/homeSectionCopy';
 
 const inputClass = 'h-11 w-full rounded-xl border border-slate-200 px-3 text-sm text-slate-900 outline-none focus:border-slate-400';
-
-const SECTION_LINKS = [
-  {
-    title: 'Homepage banners',
-    detail: 'Hero and lower banners. Each slide has desktop, tablet, mobile, English, and Arabic images.',
-    href: '/store/preferences',
-  },
-  {
-    title: 'Bakhoor banner',
-    detail: 'Homepage bakhoor story images and text for desktop, tablet, mobile, English, and Arabic.',
-    href: '/store/preferences?tab=brands-banner',
-  },
-  {
-    title: 'Featured products',
-    detail: 'Top Picks title and subtitle in English and Arabic, plus the products shown.',
-    href: '/store/featured-products',
-  },
-  {
-    title: 'Top deals',
-    detail: 'Top Deals title in English and Arabic, and the products in that row.',
-    href: '/store/customize/top-deals',
-  },
-  {
-    title: 'Collections',
-    detail: 'Collection names and images come from Categories. Headings are edited below.',
-    href: '/store/categories',
-  },
-  {
-    title: 'Explore more cards',
-    detail: 'New Arrivals and Special Offers cards, with desktop, tablet, mobile, English, and Arabic images.',
-    href: '/store/customize/explore-more',
-  },
-  {
-    title: 'Banner 2',
-    detail: 'Second homepage banner slider, with desktop, tablet, mobile, English, and Arabic images.',
-    href: '/store/preferences?tab=banner2',
-  },
-  {
-    title: 'Recommended products',
-    detail: 'Choose the products. Headings are edited below.',
-    href: '/store/explore-interests',
-  },
-  {
-    title: 'Top brands',
-    detail: 'Brand logos and Arabic brand names.',
-    href: '/store/brands',
-  },
-];
 
 const COPY_GROUPS = [
   {
@@ -149,26 +101,10 @@ export default function HomepageSectionsPage() {
           <ArrowLeft size={16} />
           Back to Customize
         </Link>
-        <h1 className="mt-3 text-2xl font-bold text-slate-900">Homepage sections</h1>
+        <h1 className="mt-3 text-2xl font-bold text-slate-900">Homepage text</h1>
         <p className="mt-1 text-sm text-slate-500">
-          Open the editor for each homepage block. Banner images support mobile, tablet, desktop, English, and Arabic.
+          Edit the headings for collections, recommended products, and recently viewed.
         </p>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        {SECTION_LINKS.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300"
-          >
-            <div className="flex items-start justify-between gap-3">
-              <h2 className="text-sm font-semibold text-slate-900">{item.title}</h2>
-              <ArrowRight size={16} className="mt-0.5 shrink-0 text-slate-400" />
-            </div>
-            <p className="mt-1 text-sm text-slate-500">{item.detail}</p>
-          </Link>
-        ))}
       </div>
 
       {loading ? (

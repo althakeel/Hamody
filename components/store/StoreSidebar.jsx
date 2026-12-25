@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import { usePathname } from "next/navigation"
 
-import { ChevronDown, HomeIcon, LayoutListIcon, SquarePenIcon, SquarePlusIcon, StarIcon, FolderIcon, TicketIcon, TruckIcon, RefreshCw, Users as UsersIcon, MessageSquare, Sparkles, BellIcon, MailIcon, Image as ImageIcon, ShoppingCart, Wallet, BarChart3, Target, Gift, Palette, CircleDashed, PackagePlus, Package, Activity, Layers, LineChart, Warehouse, MousePointerClick, ShieldAlert, Zap, Trash2, Smartphone, FileText, CalendarClock, MessageCircle, AlertTriangle, Download, Tag as TagIcon, Tags, ArrowUp, Search, Factory, CircleDollarSign, Pin, PanelLeftClose, PanelLeftOpen, Percent, PanelTop, PanelBottom, Loader, Clapperboard, LayoutGrid, Megaphone, ArrowRightLeft } from "lucide-react"
+import { ChevronDown, HomeIcon, LayoutListIcon, SquarePenIcon, SquarePlusIcon, StarIcon, FolderIcon, TicketIcon, TruckIcon, RefreshCw, Users as UsersIcon, MessageSquare, Sparkles, BellIcon, MailIcon, Image as ImageIcon, ShoppingCart, Wallet, BarChart3, Target, Gift, Palette, CircleDashed, PackagePlus, Package, Activity, Layers, LineChart, Warehouse, MousePointerClick, ShieldAlert, Zap, Trash2, Smartphone, FileText, CalendarClock, MessageCircle, AlertTriangle, Download, Tag as TagIcon, Tags, Search, Factory, CircleDollarSign, Pin, PanelLeftClose, PanelLeftOpen, Percent, PanelTop, PanelBottom, Loader, Clapperboard, LayoutGrid, ArrowRightLeft } from "lucide-react"
 
 import StoreNavLink from "@/components/store/StoreNavLink"
 
@@ -84,17 +84,6 @@ const StoreSidebar = ({ storeInfo, isOwner = false, isSuperAdmin = false, permis
         { name: 'Partner import', href: '/store/customize/partner-import', icon: ArrowRightLeft },
 
         { name: 'Menu Management', href: '/store/menu-management', icon: LayoutListIcon },
-
-        { name: 'Mobile bottom button', href: '/store/customize/bottom-button', icon: Percent },
-        { name: 'WhatsApp Widget', href: '/store/customize/whatsapp-widget', icon: MessageCircle },
-        { name: 'Tawk live chat', href: '/store/customize/tawk', icon: MessageSquare },
-        { name: 'Related product ad', href: '/store/customize/related-ad', icon: Megaphone },
-        { name: 'Scroll to Top', href: '/store/customize/scroll-to-top', icon: ArrowUp },
-        { name: 'Homepage popup', href: '/store/customize/home-popup', icon: Gift },
-
-        { name: 'Homepage sections', href: '/store/customize/homepage-sections', icon: LayoutGrid },
-
-        { name: 'Explore more cards', href: '/store/customize/explore-more', icon: LayoutGrid },
 
         { name: 'Mobile', href: '/store/mobile-features', icon: Smartphone },
         { name: 'Navbar', href: '/store/mobile-features/navbar', icon: PanelTop },
@@ -230,22 +219,6 @@ const StoreSidebar = ({ storeInfo, isOwner = false, isSuperAdmin = false, permis
                 '/store/customize/partner-import',
 
                 '/store/menu-management',
-
-                '/store/customize/bottom-button',
-
-                '/store/customize/whatsapp-widget',
-
-                '/store/customize/tawk',
-
-                '/store/customize/related-ad',
-
-                '/store/customize/scroll-to-top',
-
-                '/store/customize/home-popup',
-
-                '/store/customize/homepage-sections',
-
-                '/store/customize/explore-more',
 
                 '/store/blogs',
 
@@ -424,6 +397,12 @@ const StoreSidebar = ({ storeInfo, isOwner = false, isSuperAdmin = false, permis
         if (href === '/store/email-marketing') {
 
             return pathname === '/store/email-marketing' || pathname === '/store/promotional-emails';
+
+        }
+
+        if (href === '/store/customize') {
+
+            return pathname === '/store/customize' || (pathname.startsWith('/store/customize/') && pathname !== '/store/customize/partner-import');
 
         }
 

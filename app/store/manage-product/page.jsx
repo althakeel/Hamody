@@ -17,6 +17,7 @@ import { ChevronDown } from 'lucide-react'
 import ProductDetailCompletenessDots from '@/components/store/ProductDetailCompletenessDots'
 import HideTawkOnWhatsAppToggle from '@/components/store/HideTawkOnWhatsAppToggle'
 import AiBulkEditPinModal from '@/components/store/AiBulkEditPinModal'
+import StoreDeleteConfirmDialog from '@/components/store/StoreDeleteConfirmDialog'
 import {
     buildCategoryLookup,
     getProductCategoryLabels,
@@ -367,6 +368,8 @@ export default function StoreManageProducts() {
     const [fbtSearchTotal, setFbtSearchTotal] = useState(0)
     const [selectedProductIds, setSelectedProductIds] = useState([])
     const [deletingBulkProducts, setDeletingBulkProducts] = useState(false)
+    const [deleteConfirm, setDeleteConfirm] = useState(null)
+    const [deletingProductId, setDeletingProductId] = useState('')
     const [removingFromCategory, setRemovingFromCategory] = useState(false)
     const [removeCategoryModal, setRemoveCategoryModal] = useState({ open: false, items: [] })
     const [showBulkEditModal, setShowBulkEditModal] = useState(false)
@@ -922,17 +925,31 @@ export default function StoreManageProducts() {
         const productId = product?._id
         const label = String(product?.name || 'this product').trim()
         if (!productId) return
-        if (!confirm(`Delete "${label}"? This cannot be undone.`)) return
-        
+        setDeleteConfirm({
+            type: 'single',
+            productId: String(productId),
+            label,
+        })
+    }
+
+    const confirmSingleDelete = async () => {
+        const productId = deleteConfirm?.productId
+        if (!productId) return
+
         try {
+            setDeletingProductId(productId)
             const token = await getToken()
             await axios.delete(`/api/store/product?productId=${productId}`, {
                 headers: { Authorization: `Bearer ${token}` }
             })
             setProducts(prevProducts => prevProducts.filter(p => p._id !== productId))
+            setSelectedProductIds((current) => current.filter((id) => id !== productId))
+            setDeleteConfirm(null)
             toast.success('Product deleted successfully')
         } catch (error) {
             toast.error(error?.response?.data?.error || error.message)
+        } finally {
+            setDeletingProductId('')
         }
     }
 
@@ -1475,7 +1492,17 @@ export default function StoreManageProducts() {
             return
         }
 
-        if (!confirm(`Delete ${selectedProductIds.length} selected product(s)? This cannot be undone.`)) return
+        setDeleteConfirm({
+            type: 'bulk',
+            count: selectedProductIds.length,
+        })
+    }
+
+    const confirmBulkDelete = async () => {
+        if (!selectedProductIds.length) {
+            setDeleteConfirm(null)
+            return
+        }
 
         try {
             setDeletingBulkProducts(true)
@@ -1488,6 +1515,7 @@ export default function StoreManageProducts() {
 
             toast.success(data?.message || 'Selected products deleted successfully')
             setSelectedProductIds([])
+            setDeleteConfirm(null)
             await fetchStoreProducts({ silent: true })
             dispatch(fetchProductsAction(STOREFRONT_CATALOG_FETCH))
         } catch (error) {
@@ -3431,6 +3459,21 @@ export default function StoreManageProducts() {
                 confirming={aiPinChecking}
                 onCancel={closeAiPinModal}
                 onConfirm={submitAiBulkPin}
+            />
+            <StoreDeleteConfirmDialog
+                open={Boolean(deleteConfirm)}
+                title={deleteConfirm?.type === 'bulk'
+                    ? `Delete ${deleteConfirm.count} selected product${deleteConfirm.count === 1 ? '' : 's'}?`
+                    : 'Delete this product?'}
+                message="This removes the product from the store. This cannot be undone."
+                detail={deleteConfirm?.type === 'single' ? deleteConfirm.label : `${deleteConfirm?.count || 0} products selected`}
+                confirmLabel={deleteConfirm?.type === 'bulk' ? `Delete ${deleteConfirm.count} products` : 'Delete product'}
+                busy={deletingBulkProducts || Boolean(deletingProductId)}
+                onCancel={() => {
+                    if (deletingBulkProducts || deletingProductId) return
+                    setDeleteConfirm(null)
+                }}
+                onConfirm={deleteConfirm?.type === 'bulk' ? confirmBulkDelete : confirmSingleDelete}
             />
             </>
             )}

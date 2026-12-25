@@ -53,7 +53,9 @@ export default function BrandsBannerProducts({
   viewAllHref = '/shop',
 }) {
   const { isArabic, t } = useStorefrontI18n();
-  const heading = isArabic && String(titleAr || '').trim() ? titleAr : title;
+  const heading = isArabic
+    ? (String(titleAr || '').trim() || 'أفضل الاختيارات')
+    : (String(title || '').trim() || 'Best Picks!');
   const columnCount = clampFeaturedColumns(columns, 6);
   const visible = Array.isArray(products) ? products : [];
   const trackRef = useRef(null);

@@ -1336,7 +1336,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <input
                       type={showPassword ? 'text' : 'password'}
                       placeholder={tx('New password', 'كلمة المرور الجديدة')}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 pr-10 text-sm outline-none focus:border-slate-400"
+                      className="w-full rounded-xl border border-slate-200 py-2.5 ps-3 pe-10 text-sm outline-none focus:border-slate-400"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -1344,7 +1344,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <button
                       type="button"
                       onClick={() => setShowPassword((value) => !value)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                      className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
                       aria-label={showPassword ? tx('Hide password', 'إخفاء كلمة المرور') : tx('Show password', 'إظهار كلمة المرور')}
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1354,7 +1354,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
                       placeholder={tx('Confirm new password', 'تأكيد كلمة المرور الجديدة')}
-                      className="w-full rounded-xl border border-slate-200 px-3 py-2.5 pr-10 text-sm outline-none focus:border-slate-400"
+                      className="w-full rounded-xl border border-slate-200 py-2.5 ps-3 pe-10 text-sm outline-none focus:border-slate-400"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
@@ -1362,7 +1362,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((value) => !value)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                      className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
                       aria-label={showConfirmPassword ? tx('Hide password', 'إخفاء كلمة المرور') : tx('Show password', 'إظهار كلمة المرور')}
                     >
                       {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1767,7 +1767,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   name={`login-password-${formNonce}`}
                   autoComplete="new-password"
                   placeholder={tx('Enter your password', 'أدخل كلمة المرور')}
-                  className={`border rounded-lg px-3 sm:px-4 py-2 sm:py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm w-full placeholder:text-gray-400 placeholder:opacity-100 ${
+                  className={`border rounded-lg py-2 ps-3 pe-10 sm:py-2.5 sm:ps-4 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm w-full placeholder:text-gray-400 placeholder:opacity-100 ${
                     fieldErrors.password ? 'border-red-500' : 'border-gray-300'
                   }`}
                   value={password}
@@ -1809,7 +1809,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
                   aria-label={showPassword ? tx('Hide password', 'إخفاء كلمة المرور') : tx('Show password', 'إظهار كلمة المرور')}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1830,7 +1830,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder={tx('Confirm your password', 'أكد كلمة المرور')}
-                    className={`border rounded-lg px-3 sm:px-4 py-2 sm:py-2.5 pr-10 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm w-full placeholder:text-gray-400 placeholder:opacity-100 ${
+                    className={`border rounded-lg py-2 ps-3 pe-10 sm:py-2.5 sm:ps-4 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm w-full placeholder:text-gray-400 placeholder:opacity-100 ${
                       fieldErrors.confirmPassword ? 'border-red-500' : 'border-gray-300'
                     }`}
                     value={confirmPassword}
@@ -1859,7 +1859,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
                     aria-label={showConfirmPassword ? tx('Hide password', 'إخفاء كلمة المرور') : tx('Show password', 'إظهار كلمة المرور')}
                   >
                     {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}

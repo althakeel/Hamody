@@ -67,7 +67,8 @@ This folder is the **full API documentation set** — from public storefront / m
 | 8 | [PAYMENT_SECURITY.md](./PAYMENT_SECURITY.md) | Payments | PCI / fraud / refunds |
 | 9 | [WHATSAPP_INTEGRATION_API.md](./WHATSAPP_INTEGRATION_API.md) | Messaging | WhatsApp abandoned cart & orders |
 | 10 | [HAMODY_API_AND_ZOHO_CRM.md](./HAMODY_API_AND_ZOHO_CRM.md) | CRM | Zoho sync |
-| 11 | **[WAREHOUSE_BARCODE_SCANNER.md](./WAREHOUSE_BARCODE_SCANNER.md)** | **Warehouse Flutter / ops** | **Full barcode scanner doc: what is inside the EMX `1000…` label, normalize, APIs, pack, return** |
+| 11 | **[WAREHOUSE_APP.md](./WAREHOUSE_APP.md)** | **Warehouse app / ops** | **Full warehouse app: sign-in, order list, scan, pack, tracking, returns, and stock** |
+| 11s | **[WAREHOUSE_BARCODE_SCANNER.md](./WAREHOUSE_BARCODE_SCANNER.md)** | **Warehouse Flutter / ops** | **Full barcode scanner doc: what is inside the EMX `1000…` label, normalize, APIs, pack, return** |
 | 11a | [warehouse-order-packing-api.md](./warehouse-order-packing-api.md) | Warehouse app | Packing |
 | 11b | [warehouse-app-emx-tracking-pickup.md](./warehouse-app-emx-tracking-pickup.md) | Warehouse app | EMX tracking, pickup, labels, details |
 | 11c | [warehouse-emx-label-scan.md](./warehouse-emx-label-scan.md) | Warehouse app | Door To Door barcode scan (short) |
@@ -77,6 +78,7 @@ This folder is the **full API documentation set** — from public storefront / m
 | 11g | [warehouse-return-collect-api.md](./warehouse-return-collect-api.md) | Warehouse Flutter | Legacy collect endpoint (`/returns/collect`) |
 | 12 | [warehouse-inventory-api.md](./warehouse-inventory-api.md) | Warehouse app | Inventory |
 | 12b | **[ERP_INTEGRATION_API.md](./ERP_INTEGRATION_API.md)** | **ERP dashboard** | **Zoho Inventory–style API: attributes, request/response examples for all 6 ERP routes** |
+| 12b2 | **[COMBINED_DASHBOARD_API_REQUIREMENTS.md](./COMBINED_DASHBOARD_API_REQUIREMENTS.md)** | **Hamody developer** | **Combined Hamody + Store1920 dashboard: read-only orders and products access** |
 | 12c | [ERP_API_LIST.json](./ERP_API_LIST.json) | ERP dashboard | Attribute schemas + endpoint list (JSON) |
 | 13 | [warehouse-android-firebase-setup.md](./warehouse-android-firebase-setup.md) | Warehouse setup | Firebase |
 | 14 | [GOOGLE_MERCHANT_CENTER_COMPLIANCE.md](./GOOGLE_MERCHANT_CENTER_COMPLIANCE.md) | Ads / Merchant Center | Compliance |

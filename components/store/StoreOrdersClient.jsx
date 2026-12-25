@@ -162,6 +162,7 @@ import {
 import { getOrderPickupWaitInfo } from '@/lib/storeOrderPickupWait';
 import { getDisplayOrderNumber, getOrderCustomerDisplayName, formatStoreOrderDateTime, formatStoreOrderDateParts, buildTrackOrderPageUrl } from '@/lib/orderDisplay';
 import { getOrderAppChannelDisplay, getOrderTrafficSourceDisplay, getOrderTrafficSourceKey, TRAFFIC_SOURCE_FILTER_OPTIONS } from '@/lib/orderAttributionDisplay';
+import { readableUploadUrl } from '@/lib/readableUploadUrl';
 import {
     getManualStoreOrderCreator,
     getOrderPaymentReferenceId,
@@ -7325,20 +7326,23 @@ export default function StoreOrders() {
                                                         <div>
                                                             <p className="text-slate-600 font-medium mb-2">Images:</p>
                                                             <div className="flex gap-2 flex-wrap">
-                                                                {returnRequest.images.map((img, imgIdx) => (
+                                                                {returnRequest.images.map((img, imgIdx) => {
+                                                                    const returnImage = readableUploadUrl(img) || img;
+                                                                    return (
                                                                     <a 
                                                                         key={imgIdx} 
-                                                                        href={img} 
+                                                                        href={returnImage} 
                                                                         target="_blank" 
                                                                         rel="noopener noreferrer"
                                                                     >
                                                                         <img 
-                                                                            src={img} 
+                                                                            src={returnImage} 
                                                                             alt={`Return ${imgIdx + 1}`}
                                                                             className="w-24 h-24 object-cover rounded-lg border-2 border-pink-200 hover:border-pink-400 transition cursor-pointer"
                                                                         />
                                                                     </a>
-                                                                ))}
+                                                                    );
+                                                                })}
                                                             </div>
                                                         </div>
                                                     )}
@@ -7593,7 +7597,8 @@ export default function StoreOrders() {
                                         return displayItems.map((item, i) => {
                                         const itemIndex = Number.isInteger(item.itemIndex) ? item.itemIndex : i;
                                         const itemName = item.name || item.productId?.name || item.product?.name || 'Product';
-                                        const itemImage = item.image || item.productId?.images?.[0] || item.product?.images?.[0] || null;
+                                        const rawItemImage = item.image || item.productId?.images?.[0] || item.product?.images?.[0] || null;
+                                        const itemImage = rawItemImage ? (readableUploadUrl(rawItemImage) || rawItemImage) : null;
                                         const unitPrice = Number(item.price || 0);
                                         const packQuantity = Number(item.packQuantity || 1);
                                         const bundleUnits = Number(item.bundleUnits || 0);

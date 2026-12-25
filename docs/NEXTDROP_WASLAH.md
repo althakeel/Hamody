@@ -14,7 +14,7 @@ This is the full company process for the two courier paths used on live UAE deli
 
 Keep API keys, tokens, and webhook secrets on the server only. Do not put them in the app, the website, or this document.
 
-Related: [ORDER_TRACKING_SHIPPING.md](./ORDER_TRACKING_SHIPPING.md), [WAREHOUSE_BARCODE_SCANNER.md](./WAREHOUSE_BARCODE_SCANNER.md), [STORE_DASHBOARD_USER_GUIDE.md](./STORE_DASHBOARD_USER_GUIDE.md).
+Related: [ORDER_TRACKING_SHIPPING.md](./ORDER_TRACKING_SHIPPING.md), [WAREHOUSE_APP.md](./WAREHOUSE_APP.md), [WAREHOUSE_BARCODE_SCANNER.md](./WAREHOUSE_BARCODE_SCANNER.md), [STORE_DASHBOARD_USER_GUIDE.md](./STORE_DASHBOARD_USER_GUIDE.md).
 
 ---
 

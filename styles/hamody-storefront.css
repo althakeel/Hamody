@@ -438,7 +438,7 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
 .hm-col__card {
   flex: 0 0 auto;
   width: min(62vw, 240px);
-  cursor: grab;
+  cursor: pointer;
 }
 
 @media (min-width: 768px) {
