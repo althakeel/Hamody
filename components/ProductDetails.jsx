@@ -62,6 +62,37 @@ import { cardImageSrc, GALLERY_IMAGE_WIDTH } from '@/lib/cardImage';
 import { useHorizontalCarouselDrag } from '@/lib/useHorizontalCarouselDrag';
 import { resolveCategoryHref } from '@/lib/categoryTreeUtils';
 import { slugifyCategory } from '@/lib/categorySlug';
+
+function parseDisplayedPriceAmount(label) {
+  const western = String(label || '')
+    .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/٫/g, '.')
+    .replace(/,/g, '')
+    .replace(/[^\d.]/g, '');
+  const value = Number(western);
+  return Number.isFinite(value) ? value : null;
+}
+
+function arabicPriceLabelMatches(label, amount) {
+  const parsed = parseDisplayedPriceAmount(label);
+  if (parsed == null) return false;
+  return Math.abs(parsed - Number(amount || 0)) < 0.021;
+}
+
+function scrollCarouselToIndex(carousel, index, behavior = 'smooth') {
+  if (!carousel) return;
+  const offset = Math.max(0, index) * carousel.clientWidth;
+  const rtl = getComputedStyle(carousel).direction === 'rtl';
+  carousel.scrollTo({
+    left: rtl ? -offset : offset,
+    behavior,
+  });
+}
+
+function getCarouselIndexFromScroll(carousel) {
+  if (!carousel?.clientWidth) return 0;
+  return Math.round(Math.abs(carousel.scrollLeft) / carousel.clientWidth);
+}
 import { getProductPageHeading, resolveProductCategoryChainFromMap } from '@/lib/productSeo';
 import { PRODUCT_RICH_CONTENT_CLASS, sanitizeProductRichHtml } from '@/lib/productRichContent';
 import { useNavbarColor } from '@/lib/useNavbarColor';
@@ -477,9 +508,10 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     } = options;
 
     if (isArabic) {
-      const label = options.useRegular
-        ? (storedRegularPriceAr || formatMoney(amount, true))
-        : (storedSalePriceAr || formatMoney(amount, true));
+      const stored = options.useRegular ? storedRegularPriceAr : storedSalePriceAr;
+      const label = arabicPriceLabelMatches(stored, amount)
+        ? stored
+        : formatMoney(amount, true);
       return (
         <bdi dir="rtl" className={wrapperClass}>
           <span className={`${mainClass} text-slate-900`}>
@@ -1602,17 +1634,23 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
   const storedSalePriceAr = String(product?.attributes?.priceAr || '').trim();
   const storedRegularPriceAr = String(product?.attributes?.AEDAr || '').trim();
   const lineSavingsAmount = Math.max(0, convertedLineRegularTotal - convertedLineTotal);
-  const displaySalePrice = isArabic && storedSalePriceAr
+  const usableSalePriceAr = arabicPriceLabelMatches(storedSalePriceAr, convertedEffPrice)
     ? storedSalePriceAr
+    : '';
+  const usableRegularPriceAr = arabicPriceLabelMatches(storedRegularPriceAr, convertedEffAED)
+    ? storedRegularPriceAr
+    : '';
+  const displaySalePrice = isArabic && usableSalePriceAr
+    ? usableSalePriceAr
     : formatMoney(convertedEffPrice, true);
-  const displayRegularPrice = isArabic && storedRegularPriceAr
-    ? storedRegularPriceAr
+  const displayRegularPrice = isArabic && usableRegularPriceAr
+    ? usableRegularPriceAr
     : formatMoney(convertedEffAED, true);
-  const displayMobileSalePrice = (isArabic && storedSalePriceAr && pricingQuantity <= 1)
-    ? storedSalePriceAr
+  const displayMobileSalePrice = (isArabic && usableSalePriceAr && pricingQuantity <= 1)
+    ? usableSalePriceAr
     : formatMoney(buyBoxSalePrice, true);
-  const displayMobileRegularPrice = (isArabic && storedRegularPriceAr && pricingQuantity <= 1)
-    ? storedRegularPriceAr
+  const displayMobileRegularPrice = (isArabic && usableRegularPriceAr && pricingQuantity <= 1)
+    ? usableRegularPriceAr
     : formatMoney(buyBoxRegularPrice, true);
   const displaySavingsAmount = formatMoney(savingsAmount, true);
   const displayMobileSavingsAmount = formatMoney(
@@ -1939,10 +1977,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     setActiveMediaIndex(variantMediaIndex);
     const carousel = mobileCarouselRef.current;
     if (carousel) {
-      carousel.scrollTo({
-        left: variantMediaIndex * carousel.clientWidth,
-        behavior: 'auto',
-      });
+      scrollCarouselToIndex(carousel, variantMediaIndex, 'auto');
     }
   }, [variantMediaIndex]);
 
@@ -2484,10 +2519,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     setActiveMediaIndex(safeIndex);
     const carousel = mobileCarouselRef.current;
     if (carousel) {
-      carousel.scrollTo({
-        left: safeIndex * carousel.clientWidth,
-        behavior: smooth ? 'smooth' : 'auto',
-      });
+      scrollCarouselToIndex(carousel, safeIndex, smooth ? 'smooth' : 'auto');
     }
   };
 
@@ -2498,7 +2530,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     mobileCarouselScrollRaf.current = requestAnimationFrame(() => {
       const carousel = mobileCarouselRef.current;
       if (!carousel || !mediaGallery.length) return;
-      const index = Math.round(carousel.scrollLeft / carousel.clientWidth);
+      const index = getCarouselIndexFromScroll(carousel);
       const safeIndex = Math.max(0, Math.min(index, mediaGallery.length - 1));
       setActiveMediaIndex(safeIndex);
     });

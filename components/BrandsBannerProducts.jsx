@@ -47,6 +47,7 @@ function ArrowButton({ label, disabled, onClick, children }) {
 
 export default function BrandsBannerProducts({
   products = [],
+  productIds = [],
   title = '',
   titleAr = '',
   columns = 6,
@@ -57,7 +58,8 @@ export default function BrandsBannerProducts({
     ? (String(titleAr || '').trim() || 'أفضل الاختيارات')
     : (String(title || '').trim() || 'Best Picks!');
   const columnCount = clampFeaturedColumns(columns, 6);
-  const visible = Array.isArray(products) ? products : [];
+  const [loadedProducts, setLoadedProducts] = useState(Array.isArray(products) ? products : []);
+  const visible = loadedProducts;
   const trackRef = useRef(null);
   const glideRafRef = useRef(0);
   const dragRef = useRef({
@@ -73,6 +75,50 @@ export default function BrandsBannerProducts({
   const [canScrollNext, setCanScrollNext] = useState(visible.length > columnCount);
   const cardClassName = getCarouselProductCardClass(columnCount);
   const href = String(viewAllHref || '').trim() || '/shop';
+  const remainingIdsKey = (Array.isArray(productIds) ? productIds : [])
+    .map((id) => String(id || '').trim())
+    .filter(Boolean)
+    .join(',');
+
+  useEffect(() => {
+    const next = Array.isArray(products) ? products : [];
+    setLoadedProducts((current) => (current.length > next.length ? current : next));
+  }, [products]);
+
+  useEffect(() => {
+    const ids = remainingIdsKey ? remainingIdsKey.split(',') : [];
+    if (ids.length <= (Array.isArray(products) ? products.length : 0)) return undefined;
+
+    let cancelled = false;
+    const start = () => {
+      fetch('/api/products/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productIds: ids }),
+      })
+        .then((response) => (response.ok ? response.json() : { products: [] }))
+        .then((data) => {
+          if (cancelled) return;
+          const incoming = Array.isArray(data?.products) ? data.products : [];
+          if (incoming.length) setLoadedProducts(incoming);
+        })
+        .catch(() => {});
+    };
+
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(start, { timeout: 1800 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback(idleId);
+      };
+    }
+
+    const timer = window.setTimeout(start, 700);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [products, remainingIdsKey]);
 
   const updateArrowState = useCallback(() => {
     const track = trackRef.current;
@@ -301,7 +347,8 @@ export default function BrandsBannerProducts({
               key={product._id || product.id || index}
               product={product}
               className={cardClassName}
-              priorityImages
+              priorityImages={index < columnCount}
+              deferImages={index >= columnCount}
             />
           ))}
         </div>

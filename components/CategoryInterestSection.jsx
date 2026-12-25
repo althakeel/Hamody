@@ -34,6 +34,8 @@ function BrandLogo({ src, onEmpty }) {
         src={sharpLogoSrc(src)}
         alt=""
         draggable={false}
+        loading="lazy"
+        decoding="async"
         className="h-full w-full object-contain object-center"
         onError={() => onEmpty?.()}
       />

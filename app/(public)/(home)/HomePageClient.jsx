@@ -114,6 +114,7 @@ export default function HomePageClient({ initialData }) {
         {shopShowcaseConfig?.brandsBannerHidden !== true ? (
           <BrandsBannerProducts
             products={shopShowcase?.brandsBannerProducts || []}
+            productIds={shopShowcase?.brandsBannerProductIds || []}
             title={shopShowcaseConfig?.brandsBannerProductsTitle || ''}
             titleAr={shopShowcaseConfig?.brandsBannerProductsTitleAr || ''}
             columns={shopShowcaseConfig?.brandsBannerColumns}
