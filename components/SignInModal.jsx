@@ -549,7 +549,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
       email: emailOverride || user.email,
       success: true,
       idToken: token,
-    });
+    }).catch(() => ({}));
 
     if (loginMeta.twoFactorRequired) {
       setPendingMfaToken(token);

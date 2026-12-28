@@ -2,10 +2,11 @@
 
 import { useEffect, useRef, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
-import { auth } from '@/lib/firebase';
+import { auth, waitForAuthReady } from '@/lib/firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import {
   getStoredSessionId,
+  reportLoginResult,
   setStoredSessionId,
   setMfaVerified,
 } from '@/lib/authClient';
@@ -103,8 +104,19 @@ export default function AuthSessionGuard() {
       }
 
       try {
-        const token = await user.getIdToken();
-        const sessionId = getStoredSessionId();
+        await waitForAuthReady();
+        const current = auth.currentUser;
+        if (!current) return;
+        const token = await current.getIdToken();
+        let sessionId = getStoredSessionId();
+        if (!sessionId) {
+          const restored = await reportLoginResult({
+            email: current.email,
+            success: true,
+            idToken: token,
+          }).catch(() => ({}));
+          sessionId = restored.sessionId || getStoredSessionId();
+        }
         const qs = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : '';
         const res = await fetch(`/api/auth/sessions${qs}`, {
           headers: { Authorization: `Bearer ${token}` },
@@ -114,7 +126,7 @@ export default function AuthSessionGuard() {
           if (data.idleMs) idleMsRef.current = data.idleMs;
         }
       } catch {
-        // ignore
+        // Keep the Firebase session even if the device-session API is unavailable.
       }
 
       resetIdle();

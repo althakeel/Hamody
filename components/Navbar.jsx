@@ -94,7 +94,7 @@ const getNavbarContainerStyle = (maxWidth = 1400) => ({
   maxWidth: Math.min(1400, Number(maxWidth) || 1400),
 });
 const NAVBAR_CONTAINER_CLASS = 'mx-auto w-full px-4 sm:px-6';
-const DESKTOP_HEADER_CONTAINER_CLASS = 'mx-auto w-full max-w-[1780px] px-8 lg:px-20';
+const DESKTOP_HEADER_CONTAINER_CLASS = 'mx-auto w-full max-w-[1780px] px-4 sm:px-6 lg:px-8 xl:px-16';
 
 const HEADER_LOGO_PATH = '/logo/hamody-lockup.png';
 const DEFAULT_HEADER_LOGO_PATHS = new Set([
@@ -386,11 +386,12 @@ const Navbar = () => {
           aria-label={signedIn ? t('navbar.account') : t('navbar.signInRegister')}
         >
           {signedIn && firebaseUser?.photoURL ? (
-            <Image
+            <img
               src={firebaseUser.photoURL}
               alt=""
               width={22}
               height={22}
+              referrerPolicy="no-referrer"
               className="h-[22px] w-[22px] rounded-full object-cover"
             />
           ) : (
@@ -2288,7 +2289,7 @@ const Navbar = () => {
       {/* Mobile Header */}
       <nav
         data-storefront-navbar
-        className={`relative sticky top-0 z-50 border-b-0 bg-white transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.08)]' : ''}`}
+        className={`relative sticky top-0 z-50 min-h-[3.25rem] border-b-0 bg-white transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.08)]' : ''}`}
         style={{
           backgroundColor: mobileNavbarBackgroundColor,
         }}
@@ -2454,7 +2455,7 @@ const Navbar = () => {
           <div className="flex min-w-0 items-center justify-self-start">{renderDesktopNavbarItem('logo')}</div>
           <nav
             aria-label="Primary"
-            className="flex h-full max-w-[min(62vw,860px)] items-center justify-center gap-6 overflow-x-auto xl:gap-8"
+            className="flex h-full max-w-[min(70vw,860px)] items-center justify-center gap-3 overflow-x-auto lg:gap-5 xl:gap-8"
           >
             {headerTabs.map((tab) => {
               const tabId = tab.id || tab.href;
@@ -2685,7 +2686,14 @@ const Navbar = () => {
                 ) : (
                   <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5">
                     {firebaseUser.photoURL ? (
-                      <Image src={firebaseUser.photoURL} alt="User" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
+                      <img
+                        src={firebaseUser.photoURL}
+                        alt=""
+                        width={40}
+                        height={40}
+                        referrerPolicy="no-referrer"
+                        className="h-10 w-10 rounded-full object-cover"
+                      />
                     ) : (
                       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C8F404] text-sm font-bold text-[#05090D]">
                         {firebaseUser.displayName?.[0]?.toUpperCase() || firebaseUser.email?.[0]?.toUpperCase() || 'U'}

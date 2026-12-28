@@ -23,7 +23,10 @@ const imageRemotePatterns = [
     { protocol: 'https', hostname: '**.ssl-images-amazon.com', pathname: '/**' },
     { protocol: 'https', hostname: '**.images-amazon.com', pathname: '/**' },
     { protocol: 'https', hostname: 'images.amazon.com', pathname: '/**' },
-    { protocol: 'https', hostname: 'lh3.googleusercontent.com', pathname: '/**' },
+    { protocol: 'https', hostname: '**.googleusercontent.com', pathname: '/**' },
+    { protocol: 'https', hostname: 'graph.facebook.com', pathname: '/**' },
+    { protocol: 'https', hostname: '**.fbsbx.com', pathname: '/**' },
+    { protocol: 'https', hostname: 'platform-lookaside.fbsbx.com', pathname: '/**' },
     // Shopify / VIP Home Gallery imports (often http)
     { protocol: 'https', hostname: 'cdn.shopify.com', pathname: '/**' },
     { protocol: 'http', hostname: 'cdn.shopify.com', pathname: '/**' },

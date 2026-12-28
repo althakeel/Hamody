@@ -16,7 +16,9 @@ const OPTIMIZED_HOSTS = [
   'www.hamody.com',
   'hamody.com',
   'placehold.co',
-  'lh3.googleusercontent.com',
+  'googleusercontent.com',
+  'graph.facebook.com',
+  'fbsbx.com',
 ];
 
 const DIRECT_IMG_HOSTS = [

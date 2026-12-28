@@ -4,6 +4,11 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { getContentDirection } from '@/lib/storefrontLanguage';
 
+const COLUMN_TITLE_CLASS =
+  'mb-2 flex min-h-[2rem] items-end text-start text-[11px] font-semibold uppercase leading-4 tracking-[0.12em] text-[#6F6F6F] transition hover:text-black sm:mb-3 sm:min-h-[2.5rem] sm:text-[12px] rtl:tracking-normal';
+const COLUMN_LINK_CLASS =
+  'block text-start text-[13px] leading-5 text-[#2A2A2A] transition hover:text-black sm:text-[14px] sm:leading-6 lg:text-[15px]';
+
 export default function NavbarHeaderMegaMenu({
   menu,
   shopAllLabel,
@@ -30,42 +35,56 @@ export default function NavbarHeaderMegaMenu({
   if (!menu) return null;
 
   const slide = slides[slideIndex] || slides[0] || null;
+  const columns = Array.isArray(menu.columns) ? menu.columns : [];
+  const columnFlowClass = columns.length <= 1
+    ? 'columns-1'
+    : columns.length === 2
+      ? 'columns-1 sm:columns-2'
+      : columns.length === 3
+        ? 'columns-1 sm:columns-2 lg:columns-3'
+        : 'columns-1 sm:columns-2 lg:columns-3 xl:columns-4';
 
   return (
     <div
-      className="absolute inset-x-0 top-full z-[80] border-t border-[#E8E8E8] bg-white shadow-[0_28px_48px_rgba(15,23,42,0.12)]"
+      className="absolute inset-x-0 top-full z-[80] max-h-[calc(100dvh-7.25rem)] overflow-y-auto overscroll-contain border-t border-[#E8E8E8] bg-white shadow-[0_28px_48px_rgba(15,23,42,0.12)]"
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <div className="mx-auto grid w-full max-w-[1780px] grid-cols-1 gap-8 px-8 py-8 lg:grid-cols-[minmax(0,1fr)_minmax(420px,46%)] lg:items-stretch lg:px-20">
+      <div className="mx-auto grid w-full max-w-[1780px] grid-cols-1 items-start gap-5 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,32%)] lg:gap-6 lg:px-8 lg:py-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,38%)] xl:gap-8 xl:px-16 xl:py-7">
         <div className="flex min-w-0 flex-col">
-          <div className="flex flex-wrap gap-x-14 gap-y-8">
-            {menu.columns.map((column) => (
-              <div key={column.id} className="min-w-[148px]">
+          <div className={`${columnFlowClass} [column-gap:1.25rem] sm:[column-gap:1.5rem] xl:[column-gap:2rem]`}>
+            {columns.map((column) => (
+              <div key={column.id} className="mb-5 min-w-0 break-inside-avoid sm:mb-6">
                 {column.title ? (
                   column.href ? (
                     <Link
                       href={column.href}
                       onClick={onNavigate}
-                      className="mb-4 block text-[11px] font-medium uppercase tracking-[0.16em] text-[#9A9A9A] transition hover:text-black"
+                      className={COLUMN_TITLE_CLASS}
                     >
-                      <bdi dir={getContentDirection(column.title)}>{column.title}</bdi>
+                      <bdi dir={getContentDirection(column.title)} className="break-words">
+                        {column.title}
+                      </bdi>
                     </Link>
                   ) : (
-                    <p className="mb-4 text-[11px] font-medium uppercase tracking-[0.16em] text-[#9A9A9A]">
-                      <bdi dir={getContentDirection(column.title)}>{column.title}</bdi>
+                    <p className={COLUMN_TITLE_CLASS}>
+                      <bdi dir={getContentDirection(column.title)} className="break-words">
+                        {column.title}
+                      </bdi>
                     </p>
                   )
                 ) : null}
-                <div className="flex flex-col gap-2.5">
+                <div className="flex flex-col gap-1 sm:gap-1.5">
                   {column.links.map((link) => (
                     <Link
                       key={link.id || link.href}
                       href={link.href}
                       onClick={onNavigate}
-                      className="text-[15px] leading-5 text-[#2A2A2A] transition hover:text-black"
+                      className={COLUMN_LINK_CLASS}
                     >
-                      <bdi dir={getContentDirection(link.label)}>{link.label}</bdi>
+                      <bdi dir={getContentDirection(link.label)} className="break-words">
+                        {link.label}
+                      </bdi>
                     </Link>
                   ))}
                 </div>
@@ -75,14 +94,14 @@ export default function NavbarHeaderMegaMenu({
           <Link
             href={menu.shopAllHref}
             onClick={onNavigate}
-            className="mt-8 inline-block w-fit text-[11px] font-medium uppercase tracking-[0.16em] text-[#1A1A1A] underline underline-offset-[6px] transition hover:text-black"
+            className="mt-1 inline-flex w-fit shrink-0 items-center text-start text-[12px] font-semibold uppercase tracking-[0.12em] text-[#1A1A1A] underline underline-offset-[6px] transition hover:text-black sm:mt-2 rtl:tracking-normal"
           >
             {shopAllLabel}
           </Link>
         </div>
 
         {slide ? (
-          <div className="min-w-0">
+          <div className="hidden min-h-0 min-w-0 lg:block">
             <div className="relative overflow-hidden bg-[#F3EBDD]">
               <div
                 className="flex transition-transform duration-500 ease-out"
@@ -93,9 +112,9 @@ export default function NavbarHeaderMegaMenu({
                     key={entry.id || entry.href}
                     href={entry.href}
                     onClick={onNavigate}
-                    className="grid min-h-[240px] w-full shrink-0 bg-[#F3EBDD] md:grid-cols-2"
+                    className="grid min-h-[180px] w-full shrink-0 bg-[#F3EBDD] sm:grid-cols-2 lg:min-h-[200px] xl:min-h-[220px]"
                   >
-                    <div className="relative min-h-[220px] bg-[#F7F1E7]">
+                    <div className="relative min-h-[160px] bg-[#F7F1E7] sm:min-h-[180px] xl:min-h-[220px]">
                       {entry.image ? (
                         <img
                           src={entry.image}
@@ -104,14 +123,18 @@ export default function NavbarHeaderMegaMenu({
                         />
                       ) : null}
                     </div>
-                    <div className="flex flex-col justify-center px-7 py-8">
-                      <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#8A8176]">
-                        <bdi dir={getContentDirection(entry.eyebrow)}>{entry.eyebrow}</bdi>
+                    <div className="flex min-w-0 flex-col justify-center px-4 py-5 sm:px-5 lg:px-5 lg:py-6 xl:px-7 xl:py-8">
+                      <p className="text-start text-[11px] font-semibold uppercase leading-4 tracking-[0.12em] text-[#8A8176] rtl:tracking-normal">
+                        <bdi dir={getContentDirection(entry.eyebrow)} className="break-words">
+                          {entry.eyebrow}
+                        </bdi>
                       </p>
-                      <p className="mt-3 text-[28px] font-medium leading-tight tracking-[-0.02em] text-[#1A1A1A]">
-                        <bdi dir={getContentDirection(entry.title)}>{entry.title}</bdi>
+                      <p className="mt-3 text-start text-[20px] font-medium leading-snug tracking-[-0.02em] text-[#1A1A1A] sm:text-[22px] xl:text-[28px]">
+                        <bdi dir={getContentDirection(entry.title)} className="break-words">
+                          {entry.title}
+                        </bdi>
                       </p>
-                      <span className="mt-5 inline-flex items-center gap-1 text-[12px] font-medium uppercase tracking-[0.14em] text-[#1A1A1A]">
+                      <span className="mt-4 inline-flex items-center gap-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#1A1A1A] xl:mt-5 rtl:tracking-normal">
                         {exploreLabel}
                         <span aria-hidden="true">→</span>
                       </span>

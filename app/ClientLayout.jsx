@@ -2,6 +2,7 @@
 import { Component, useEffect, useState, Suspense } from "react";
 import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import ReduxProvider from "@/lib/ReduxProvider";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -106,6 +107,25 @@ class StorefrontChromeErrorBoundary extends Component {
   }
 }
 
+function StorefrontNavbarFallback() {
+  return (
+    <div
+      data-storefront-navbar
+      className="sticky top-0 z-[60] border-b border-[#E8E8E8] bg-white"
+    >
+      <div className="mx-auto flex h-14 w-full max-w-[1780px] items-center px-4 sm:px-6 lg:h-[4.5rem] lg:px-8">
+        <Link href="/" className="flex items-center">
+          <img
+            src="/logo/hamody-lockup.png"
+            alt="Hamody"
+            className="h-8 w-auto object-contain lg:h-10"
+          />
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 const STOREFRONT_HIDDEN_PREFIXES = ["/store", "/admin"];
 
 function shouldHideStorefrontChrome(pathname) {
@@ -173,7 +193,7 @@ export default function ClientLayout({ children, initialStorefrontLanguage = 'ar
         className={hideStorefrontChrome ? 'h-dvh max-h-dvh min-w-0 overflow-hidden bg-slate-50' : 'min-w-0'}
       >
         {!hideStorefrontChrome ? (
-          <StorefrontChromeErrorBoundary>
+          <StorefrontChromeErrorBoundary fallback={<StorefrontNavbarFallback />}>
             <Navbar />
           </StorefrontChromeErrorBoundary>
         ) : null}

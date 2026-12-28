@@ -2,7 +2,7 @@
 
 Last updated: 2026-05-11  
 App version target: 1.0.0+1  
-Android app id: com.quickfynd.v1
+Android app id: com.hamody
 
 ## 1. Purpose
 
