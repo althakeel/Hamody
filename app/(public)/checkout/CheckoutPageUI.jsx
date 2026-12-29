@@ -199,7 +199,7 @@ function CheckoutFormSkeleton() {
 function CheckoutPageSkeleton({ title, isArabic = false, loadingLabel = '' }) {
   return (
     <div className="min-h-[70vh] flex-1 bg-[#FBF7F0] pb-16 pt-6" dir={isArabic ? 'rtl' : 'ltr'} role="status" aria-live="polite">
-      <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
+      <div className="storefront-navbar-inner">
         <HeritageCartBanner title={title} dir={isArabic ? 'rtl' : 'ltr'} />
         {loadingLabel ? <span className="sr-only">{loadingLabel}</span> : null}
         <CheckoutFormSkeleton />
@@ -2523,7 +2523,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     const cartIsEmpty = checkoutProductsLoaded;
     return (
       <div className="min-h-[70vh] flex-1 bg-[#FBF7F0] pb-16 pt-6" dir={isArabic ? 'rtl' : 'ltr'}>
-        <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6">
+        <div className="storefront-navbar-inner">
           <HeritageCartBanner title={t('checkout.pageTitle')} dir={isArabic ? 'rtl' : 'ltr'} />
           {cartIsEmpty ? (
             <div className="mb-5 flex items-end justify-between gap-3">
@@ -2822,7 +2822,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   return (
     <>
       <div className="flex-1 overflow-x-clip bg-[#FBF7F0] pb-28 pt-4 md:pb-12 md:pt-8">
-      <div className="mx-auto w-full max-w-[1400px] px-4 sm:px-6" dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className="storefront-navbar-inner" dir={isArabic ? 'rtl' : 'ltr'}>
         <HeritageCartBanner title={t('checkout.pageTitle')} dir={isArabic ? 'rtl' : 'ltr'} />
         {activeCheckoutAlert ? (
           <div className="mb-4">
@@ -3885,7 +3885,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
 
       {/* Sticky Footer - Only Total and Place Order on Mobile */}
       <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-[#E2E7E8] bg-white p-3 md:hidden">
-        <div className="mx-auto max-w-6xl">
+        <div className="storefront-navbar-inner">
           {sidebarPayError ? (
             <p
               role="alert"

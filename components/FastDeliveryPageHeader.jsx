@@ -32,7 +32,7 @@ export default function FastDeliveryPageHeader({ settings }) {
   }, [slides.length, pageSettings.headerBannerSliderInterval]);
 
   const overlayContent = headerText.showOverlay ? (
-    <div className="relative z-10 max-w-[1400px] mx-auto">
+    <div className="storefront-navbar-inner relative z-10">
       <div className="flex items-center justify-center gap-3 mb-4">
         <TruckIcon size={40} className="animate-bounce" />
         <ZapIcon size={32} className="text-yellow-300" />

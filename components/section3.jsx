@@ -7,7 +7,7 @@ import { HOME_PRODUCT_GRID_CLASS, HOME_SECTION_CLASS, HOME_SECTION_GRID_INNER_CL
 import { localizeField } from '@/lib/storefrontLanguage'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 import { findTopDealsSection, isTopDealsVisibleOnWebsite } from '@/lib/homeTopDeals'
-import { filterStorefrontInStockProducts } from '@/lib/productVisibility'
+import { filterStorefrontInStockProducts, sortTraditionalFirst } from '@/lib/productVisibility'
 
 function TopDealsSkeleton() {
   return (
@@ -77,7 +77,7 @@ export default function TopDeals({
           const { data } = await axios.post('/api/products/batch', {
             productIds: section.productIds.slice(0, 12),
           })
-          if (!cancelled) setProducts(filterStorefrontInStockProducts(data.products || []))
+          if (!cancelled) setProducts(sortTraditionalFirst(filterStorefrontInStockProducts(data.products || [])))
           return
         }
 
@@ -85,7 +85,7 @@ export default function TopDeals({
           const { data } = await axios.get('/api/products', {
             params: { category: section.category, limit: 12, inStockOnly: true },
           })
-          if (!cancelled) setProducts(filterStorefrontInStockProducts(data.products || []))
+          if (!cancelled) setProducts(sortTraditionalFirst(filterStorefrontInStockProducts(data.products || [])))
           return
         }
 

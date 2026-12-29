@@ -111,9 +111,9 @@ function StorefrontNavbarFallback() {
   return (
     <div
       data-storefront-navbar
-      className="sticky top-0 z-[60] border-b border-[#E8E8E8] bg-white"
+      className="fixed inset-x-0 top-0 z-[60] border-b border-[#E8E8E8] bg-white"
     >
-      <div className="mx-auto flex h-14 w-full max-w-[1780px] items-center px-4 sm:px-6 lg:h-[4.5rem] lg:px-8">
+      <div className="storefront-navbar-inner flex h-14 items-center lg:h-[4.5rem]">
         <Link href="/" className="flex items-center">
           <img
             src="/logo/hamody-lockup.png"
@@ -197,6 +197,7 @@ export default function ClientLayout({ children, initialStorefrontLanguage = 'ar
             <Navbar />
           </StorefrontChromeErrorBoundary>
         ) : null}
+        {!hideStorefrontChrome ? <div className="storefront-header-spacer" aria-hidden="true" /> : null}
         {children}
         {!hideStorefrontChrome ? <AddToCartPopup /> : null}
         <DeferredWidgets />

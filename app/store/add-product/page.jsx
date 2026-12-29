@@ -28,6 +28,7 @@ import { canChangeProductPricing, explicitVariantStock, getMinPositiveVariantPri
 import { Trash2, X } from 'lucide-react';
 import { formatStorefrontMoney } from '@/lib/storefrontMarket';
 import { getProductImageAspectRatioClass } from '@/lib/productMedia';
+import { readableBadgeTextColor } from '@/lib/productBadgeContrast';
 import { readableUploadUrl } from '@/lib/readableUploadUrl';
 import { compressImageForUpload, getUploadErrorMessage } from '@/lib/compressImageForUpload';
 import { uploadStoreImage } from '@/lib/uploadStoreImage';
@@ -387,7 +388,10 @@ const normalizeProductBadge = (badge, colorLookup = {}) => {
     return {
         label,
         backgroundColor: normalizeHexColor(fromBadge.backgroundColor || lookup.backgroundColor, '#565959'),
-        textColor: normalizeHexColor(fromBadge.textColor || lookup.textColor, '#ffffff'),
+        textColor: readableBadgeTextColor(
+            normalizeHexColor(fromBadge.backgroundColor || lookup.backgroundColor, '#565959'),
+            normalizeHexColor(fromBadge.textColor || lookup.textColor, '#ffffff'),
+        ),
     }
 }
 
@@ -2582,7 +2586,14 @@ export default function ProductForm({ product = null, onClose, onSubmitSuccess, 
             ...prev,
             badges: (prev.badges || []).map((badge, idx) => (
                 idx === index
-                    ? { ...normalizeProductBadge(badge, storeBadgeColorMap), backgroundColor: normalizeHexColor(color) }
+                    ? (() => {
+                        const backgroundColor = normalizeHexColor(color)
+                        return {
+                            ...normalizeProductBadge(badge, storeBadgeColorMap),
+                            backgroundColor,
+                            textColor: readableBadgeTextColor(backgroundColor, badge?.textColor),
+                        }
+                    })()
                     : normalizeProductBadge(badge, storeBadgeColorMap)
             )).filter(Boolean),
         }))
@@ -3600,9 +3611,9 @@ export default function ProductForm({ product = null, onClose, onSubmitSuccess, 
                           type="button"
                           onClick={() => toggleBadge(badge)}
                           className={`px-3 py-1.5 rounded-full text-xs font-semibold transition-all border ${
-                            selected ? 'text-white border-transparent shadow-sm' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
+                            selected ? 'border-transparent shadow-sm' : 'bg-white text-gray-500 border-gray-200 hover:border-gray-300'
                           }`}
-                          style={selected ? { backgroundColor: selectedColor } : undefined}
+                          style={selected ? { backgroundColor: selectedColor, color: readableBadgeTextColor(selectedColor, '#ffffff') } : undefined}
                         >
                           {selected ? '✓ ' : ''}{badge.label}
                         </button>
@@ -3645,7 +3656,7 @@ export default function ProductForm({ product = null, onClose, onSubmitSuccess, 
                         if (!normalized) return null
                         return (
                           <span key={`${normalized.label}-${idx}`} className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1">
-                            <span className="px-2 py-0.5 text-xs font-semibold text-white" style={{ backgroundColor: normalized.backgroundColor }}>
+                            <span className="px-2 py-0.5 text-xs font-semibold" style={{ backgroundColor: normalized.backgroundColor, color: readableBadgeTextColor(normalized.backgroundColor, normalized.textColor) }}>
                               {normalized.label}
                             </span>
                             <input

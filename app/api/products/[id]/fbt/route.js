@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Product from '@/models/Product';
 import { getCachedData, setCachedData } from '@/lib/cache';
+import { sortTraditionalFirst } from '@/lib/productVisibility';
 import { localizeRecord, resolveStorefrontLanguage } from '@/lib/storefrontLanguage';
 
 const MAX_FBT_PRODUCTS = 10;
@@ -71,7 +72,7 @@ export async function GET(request, { params }) {
       _id: { $in: product.fbtProductIds },
       published: { $ne: false },
     })
-      .select('name nameAr price images slug hasVariants variants inStock stockQuantity')
+      .select('name nameAr price images slug hasVariants variants inStock stockQuantity traditionalProduct')
       .lean();
 
     const byId = new Map(rawFbtProducts.map((p) => [String(p._id), p]));
@@ -83,7 +84,7 @@ export async function GET(request, { params }) {
 
     const payload = {
       enableFBT: product.enableFBT && fbtProducts.length > 0,
-      products: fbtProducts.map((fbtProduct) => localizeRecord(fbtProduct, language, ['name'])),
+      products: sortTraditionalFirst(fbtProducts).map((fbtProduct) => localizeRecord(fbtProduct, language, ['name'])),
       bundlePrice: product.fbtBundlePrice,
       bundleDiscount: product.fbtBundleDiscount || 0,
     };

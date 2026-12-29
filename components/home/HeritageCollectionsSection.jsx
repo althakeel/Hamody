@@ -93,7 +93,6 @@ function CollectionCard({ section, discoverLabel, language, isArabic }) {
       >
         <p
           className="text-[15px] font-semibold text-[#1C3A2A] sm:text-base"
-          style={isArabic ? undefined : { fontFamily: 'Georgia, "Times New Roman", serif' }}
         >
           {title}
         </p>

@@ -1,7 +1,7 @@
 export default function WalletDetailsPage() {
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-10">
-      <div className="max-w-5xl mx-auto">
+    <div className="min-h-screen bg-slate-50 py-10">
+      <div className="storefront-navbar-inner">
         <div className="bg-white border border-slate-200 rounded-xl p-6 mb-6">
           <h1 className="text-2xl font-semibold text-slate-900 mb-2">Wallet Details</h1>
           <p className="text-slate-600 text-sm">

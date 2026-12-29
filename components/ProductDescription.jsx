@@ -1,9 +1,10 @@
 'use client'
-import { ArrowRight, ChevronDown, ChevronUp, StarIcon } from "lucide-react"
+import { ArrowRight, Minus, Plus, StarIcon } from "lucide-react"
 import Image from "@/components/SafeNextImage"
 import Link from "next/link"
 import { useState, useEffect, useMemo } from "react"
 import { useRouter } from "next/navigation"
+import { sortTraditionalFirst } from "@/lib/productVisibility"
 import ProductCard from "./ProductCard"
 import { useSelector } from "react-redux"
 import { PRODUCT_RICH_CONTENT_CLASS, sanitizeProductRichHtml } from "@/lib/productRichContent"
@@ -57,6 +58,7 @@ const ProductDescription = ({
     showSuggestedProducts = true,
     showMainDescription = true,
     showOverviewSections = true,
+    showAPlusContent = true,
     compactMobile = false,
     compactOverview = false,
     aPlusViewport = 'auto',
@@ -107,7 +109,7 @@ const ProductDescription = ({
     const [showAllReviewsModal, setShowAllReviewsModal] = useState(false)
     const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
     const [isAboutExpanded, setIsAboutExpanded] = useState(false)
-    const [infoTab, setInfoTab] = useState('details')
+    const [isSpecsExpanded, setIsSpecsExpanded] = useState(false)
     const rawDescription = (isArabic && product?.descriptionAr) ? product.descriptionAr : (product?.description || '')
     const normalizedDescription = useMemo(
         () => sanitizeProductRichHtml(rawDescription),
@@ -329,16 +331,11 @@ const ProductDescription = ({
         
         // Shuffle and take first 8 products
         const shuffled = related.sort(() => 0.5 - Math.random())
-        setSuggestedProducts(shuffled.slice(0, 8))
+        setSuggestedProducts(sortTraditionalFirst(shuffled).slice(0, 8))
     }
 
     // Remove fetchReviews and handleReviewAdded, use parent handler
 
-    const specTableTitle = (
-        isArabic
-            ? (product?.attributes?.specTableTitleAr || product?.specTableTitleAr)
-            : (product?.attributes?.specTableTitle || product?.specTableTitle)
-    ) || t('product.productSpecifications')
     const aboutThisItemTitle = (
         isArabic
             ? (product?.attributes?.aboutThisItemTitleAr || product?.aboutThisItemTitleAr)
@@ -349,207 +346,184 @@ const ProductDescription = ({
             ? (product?.attributes?.descriptionTabTitleAr || product?.descriptionTabTitleAr)
             : (product?.attributes?.descriptionTabTitle || product?.descriptionTabTitle)
     ) || t('product.productDetails')
-    const specsTabTitle = (
+    const canShowSpecTab = Boolean(showOverviewSections && showSpecTable)
+    const canShowDetailsTab = Boolean(showMainDescription)
+    const shouldCollapseSpecs = specTableRows.length > 8
+    const customSpecificationsTitle = (
         isArabic
             ? (product?.attributes?.specificationTabTitleAr || product?.specificationTabTitleAr)
             : (product?.attributes?.specificationTabTitle || product?.specificationTabTitle)
-    ) || t('product.productSpecifications')
-    const canShowSpecTab = Boolean(showOverviewSections && showSpecTable)
-    const canShowDetailsTab = Boolean(showMainDescription)
-    const useInfoTabs = canShowDetailsTab && canShowSpecTab
-    const activeInfoTab = useInfoTabs ? infoTab : (canShowSpecTab && !canShowDetailsTab ? 'specs' : 'details')
+    )
+    const specificationsTitle = (
+        customSpecificationsTitle && !/^(specification|specifications|المواصفات)$/i.test(String(customSpecificationsTitle).trim())
+            ? customSpecificationsTitle
+            : t('product.specificationsTitle')
+    )
+
+    const renderSpecValue = (row, colIdx) => {
+        const value = row[colIdx]
+        if (!value) return '-'
+        if (!isBrandSpecLabel(row[0])) return value
+        const slug = slugifyCategory(value) || slugifyCategory(product?.brand || '')
+        if (!slug) return value
+        return (
+            <Link
+                href={`/brand/${slug}`}
+                className="underline decoration-slate-300 underline-offset-2"
+            >
+                {value}
+            </Link>
+        )
+    }
 
     const specTableBlock = canShowSpecTab ? (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
-            <table className="w-full border-collapse table-fixed">
-                <tbody>
-                    {specTableRows.map((row, rowIdx) => (
-                        <tr key={`spec-row-${rowIdx}`} className={`${rowIdx !== specTableRows.length - 1 ? 'border-b border-gray-200' : ''}`}>
-                            {specTableColumns.map((_, colIdx) => (
-                                colIdx === 0 ? (
-                                    <th
-                                        key={`spec-cell-${rowIdx}-${colIdx}`}
-                                        scope="row"
-                                        className="w-[42%] bg-gray-50 px-4 py-3 text-left text-[14px] font-semibold text-gray-900 align-top"
-                                    >
-                                        {row[colIdx] || '-'}
-                                    </th>
-                                ) : (
-                                    <td
-                                        key={`spec-cell-${rowIdx}-${colIdx}`}
-                                        className="px-4 py-3 text-[14px] text-gray-700 leading-6 align-top break-words border-l border-gray-100"
-                                    >
-                                        {(() => {
-                                            const value = row[colIdx]
-                                            if (!value) return '-'
-                                            if (!isBrandSpecLabel(row[0])) return value
-                                            const slug = slugifyCategory(value) || slugifyCategory(product?.brand || '')
-                                            if (!slug) return value
-                                            return (
-                                                <Link
-                                                    href={`/brand/${slug}`}
-                                                    className="font-medium text-slate-900 underline decoration-slate-300 underline-offset-2 hover:text-[#E52721] hover:decoration-[#E52721]"
-                                                >
-                                                    {value}
-                                                </Link>
-                                            )
-                                        })()}
-                                    </td>
-                                )
-                            ))}
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        specTableColumns.length > 2 ? (
+            <div className="overflow-x-auto">
+                <table className="w-full border-collapse">
+                    <tbody>
+                        {specTableRows.map((row, rowIdx) => (
+                            <tr key={`spec-row-${rowIdx}`}>
+                                {specTableColumns.map((_, colIdx) => (
+                                    colIdx === 0 ? (
+                                        <th key={`spec-cell-${rowIdx}-${colIdx}`} scope="row" className="hm-pdp-spec-label py-2 pe-3 text-start align-top">
+                                            {row[colIdx] || '-'}
+                                        </th>
+                                    ) : (
+                                        <td key={`spec-cell-${rowIdx}-${colIdx}`} className="hm-pdp-spec-value py-2 align-top break-words">
+                                            {renderSpecValue(row, colIdx)}
+                                        </td>
+                                    )
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        ) : (
+            <dl className="hm-pdp-spec-grid">
+                {specTableRows.map((row, rowIdx) => (
+                    <div key={`spec-row-${rowIdx}`} className="hm-pdp-spec-item">
+                        <dt className="hm-pdp-spec-label">{row[0] || '-'}</dt>
+                        <dd className="hm-pdp-spec-value">{renderSpecValue(row, 1)}</dd>
+                    </div>
+                ))}
+            </dl>
+        )
     ) : null
+
+    const readMoreButton = (expanded, onToggle) => (
+        <button
+            type="button"
+            onClick={onToggle}
+            className="hm-pdp-readmore"
+            aria-expanded={expanded}
+        >
+            {expanded ? <Minus size={20} strokeWidth={2.25} /> : <Plus size={20} strokeWidth={2.25} />}
+            <span>{expanded ? t('product.readLess') : t('product.readMore')}</span>
+        </button>
+    )
 
     return (
         <div className={compactMobile ? 'flex flex-col' : 'mt-3 flex flex-col gap-2 sm:gap-3'} dir={isArabic ? 'rtl' : 'ltr'}>
 
             {(canShowDetailsTab || canShowSpecTab) ? (
-                <div className={`${compactMobile ? 'order-1' : 'order-3'} bg-white ${compactMobile ? 'px-4 py-2.5' : 'pt-4'}`} dir={isArabic ? 'rtl' : 'ltr'}>
-                    <div className={`${compactMobile ? 'mb-2' : 'mb-3'} flex flex-wrap items-center justify-between gap-3`}>
-                        {useInfoTabs ? (
-                            <div className="flex min-w-0 items-center gap-1 border-b border-gray-200">
-                                <button
-                                    type="button"
-                                    onClick={() => setInfoTab('details')}
-                                    className={`-mb-px border-b-2 px-3 py-2 text-[15px] font-semibold transition ${
-                                        activeInfoTab === 'details'
-                                            ? 'border-slate-900 text-slate-900'
-                                            : 'border-transparent text-gray-500 hover:text-gray-800'
-                                    }`}
-                                >
-                                    {detailsTabTitle}
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setInfoTab('specs')}
-                                    className={`-mb-px border-b-2 px-3 py-2 text-[15px] font-semibold transition ${
-                                        activeInfoTab === 'specs'
-                                            ? 'border-slate-900 text-slate-900'
-                                            : 'border-transparent text-gray-500 hover:text-gray-800'
-                                    }`}
-                                >
-                                    {specsTabTitle}
-                                </button>
-                            </div>
-                        ) : (
-                            <h2 className={`${compactMobile ? 'text-[15px] font-bold' : 'text-[18px] font-semibold'} leading-none text-gray-900`}>
-                                {canShowSpecTab && !canShowDetailsTab ? specsTabTitle : detailsTabTitle}
-                            </h2>
-                        )}
+                <section className={`hm-pdp-overview ${compactMobile ? 'order-1 py-3' : 'order-3 pt-2'}`} dir={isArabic ? 'rtl' : 'ltr'}>
+                    <div className="hm-pdp-overview__head">
+                        <h2 className="hm-pdp-overview__title">{t('product.productOverview')}</h2>
                         {canShowDetailsTab ? (
-                            <div className="flex shrink-0 items-center gap-2 text-[13px] text-gray-800">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowReportModal(true)}
-                                    className="hover:underline"
-                                >
-                                    {t('product.reportItem')}
-                                </button>
-                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShowReportModal(true)}
+                                className="hm-pdp-overview__report"
+                            >
+                                {t('product.reportItem')}
+                            </button>
                         ) : null}
                     </div>
 
-                    {activeInfoTab === 'details' && canShowDetailsTab ? (
-                        <div>
-                            {hasShortDescription2 && !compactMobile ? (
-                                <div className="mb-4">
-                                    <h3 className="mb-2 text-base font-semibold text-gray-900">{aboutThisItemTitle}</h3>
+                    {canShowDetailsTab ? (
+                        <div className="hm-pdp-info-card">
+                            <h3 className="hm-pdp-info-card__title">{detailsTabTitle}</h3>
+                            <div className="relative">
+                                <div
+                                    className={`${PRODUCT_RICH_CONTENT_CLASS} hm-pdp-info-card__body ${
+                                        shouldCollapseDescription && !isDescriptionExpanded ? 'hm-pdp-info-card__body--collapsed' : ''
+                                    }`}
+                                    dir={isArabic ? 'rtl' : 'ltr'}
+                                    dangerouslySetInnerHTML={{ __html: descriptionForDisplay }}
+                                />
+                                {shouldCollapseDescription && !isDescriptionExpanded ? (
+                                    <div className="hm-pdp-info-card__fade" />
+                                ) : null}
+                            </div>
+                            {shouldCollapseDescription ? readMoreButton(isDescriptionExpanded, () => setIsDescriptionExpanded((prev) => !prev)) : null}
+
+                            {hasShortDescription2 ? (
+                                <div className="hm-pdp-info-card__highlights">
+                                    <h3 className="hm-pdp-info-card__title">{aboutThisItemTitle}</h3>
                                     <div className="relative">
                                         <div
-                                            className={`${PRODUCT_RICH_CONTENT_CLASS} text-[16px] leading-7 ${
-                                                shouldCollapseAbout && !isAboutExpanded ? 'max-h-[7.5rem] overflow-hidden' : ''
+                                            className={`${PRODUCT_RICH_CONTENT_CLASS} hm-pdp-info-card__body ${
+                                                shouldCollapseAbout && !isAboutExpanded ? 'hm-pdp-info-card__body--collapsed-sm' : ''
                                             }`}
                                             dir={isArabic ? 'rtl' : 'ltr'}
                                             dangerouslySetInnerHTML={{ __html: normalizedShortDescription2 }}
                                         />
                                         {shouldCollapseAbout && !isAboutExpanded ? (
-                                            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white to-transparent" />
+                                            <div className="hm-pdp-info-card__fade" />
                                         ) : null}
                                     </div>
-                                    {shouldCollapseAbout ? (
-                                        <div className="mt-2">
-                                            <button
-                                                type="button"
-                                                onClick={() => setIsAboutExpanded((prev) => !prev)}
-                                                className="text-[12px] text-gray-600 hover:text-gray-900 hover:underline"
-                                            >
-                                                {isAboutExpanded ? t('product.viewLess') : t('common.viewMore')}
-                                            </button>
-                                        </div>
-                                    ) : null}
+                                    {shouldCollapseAbout ? readMoreButton(isAboutExpanded, () => setIsAboutExpanded((prev) => !prev)) : null}
                                 </div>
                             ) : null}
+                        </div>
+                    ) : null}
 
+                    {canShowSpecTab && specTableBlock ? (
+                        <div className="hm-pdp-info-card">
+                            <h3 className="hm-pdp-info-card__title">{specificationsTitle}</h3>
                             <div className="relative">
-                                <div
-                                    className={`${PRODUCT_RICH_CONTENT_CLASS} ${shouldCollapseDescription && !isDescriptionExpanded ? 'max-h-[12.5rem] overflow-hidden' : ''}`}
-                                    dir={isArabic ? 'rtl' : 'ltr'}
-                                    dangerouslySetInnerHTML={{ __html: descriptionForDisplay }}
-                                />
-
-                                {shouldCollapseDescription && !isDescriptionExpanded ? (
-                                    <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent" />
+                                <div className={shouldCollapseSpecs && !isSpecsExpanded ? 'hm-pdp-spec-viewport hm-pdp-spec-viewport--collapsed' : 'hm-pdp-spec-viewport'}>
+                                    {specTableBlock}
+                                </div>
+                                {shouldCollapseSpecs && !isSpecsExpanded ? (
+                                    <div className="hm-pdp-info-card__fade" />
                                 ) : null}
                             </div>
-
-                            {shouldCollapseDescription ? (
-                                <div className={`${compactMobile ? 'mt-2' : 'mt-3'} text-center`}>
-                                    <button
-                                        type="button"
-                                        onClick={() => setIsDescriptionExpanded((prev) => !prev)}
-                                        className="inline-flex items-center gap-1 text-[13px] text-gray-800 hover:text-gray-900"
-                                    >
-                                        {isDescriptionExpanded ? t('product.seeLess') : t('product.seeMore')}
-                                        {isDescriptionExpanded ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-                                    </button>
-                                </div>
-                            ) : null}
+                            {shouldCollapseSpecs ? readMoreButton(isSpecsExpanded, () => setIsSpecsExpanded((prev) => !prev)) : null}
                         </div>
                     ) : null}
-
-                    {activeInfoTab === 'specs' && specTableBlock ? (
-                        <div>
-                            {useInfoTabs ? null : (
-                                <h3 className={`${compactMobile ? 'text-[15px] font-semibold mb-2' : 'text-[18px] font-semibold mb-3'} text-gray-900`}>
-                                    {specTableTitle}
-                                </h3>
-                            )}
-                            {specTableBlock}
-                        </div>
-                    ) : null}
-                </div>
+                </section>
             ) : null}
 
-            {showMainDescription && hasAPlusContent ? (
-                <div
-                    className={`${compactMobile ? 'order-1' : 'order-3'} bg-white ${compactMobile ? 'border-t border-gray-100 py-3' : 'border-t border-gray-200 pt-6 mt-2'}`}
+            {showAPlusContent && hasAPlusContent ? (
+                <section
+                    className={`hm-aplus ${compactMobile ? 'order-1 hm-aplus--compact' : 'order-3'}`}
                     dir={isArabic ? 'rtl' : 'ltr'}
                 >
-                    {aPlusModules.images.length > 0 ? (
-                        <div className={compactMobile ? '' : 'space-y-0'}>
-                            {aPlusModules.images.map((src, index) => (
-                                <img
-                                    key={`${src}-${index}`}
-                                    src={src}
-                                    alt=""
-                                    className="block h-auto w-full"
-                                    loading="lazy"
-                                />
-                            ))}
-                        </div>
-                    ) : null}
-                    {aPlusHtml ? (
-                        <div
-                            className={`${PRODUCT_RICH_CONTENT_CLASS} ${compactMobile ? 'px-4 pt-3' : aPlusModules.images.length ? 'pt-4' : ''}`}
-                            dir={isArabic ? 'rtl' : 'ltr'}
-                            dangerouslySetInnerHTML={{ __html: aPlusHtml }}
-                        />
-                    ) : null}
-                </div>
+                    <h2 className="hm-aplus__title">{t('product.productDescription')}</h2>
+                    <div className="hm-aplus__modules">
+                        {aPlusModules.images.length > 0 ? (
+                            aPlusModules.images.map((src, index) => (
+                                <figure key={`${src}-${index}`} className="hm-aplus__module">
+                                    <img
+                                        src={src}
+                                        alt=""
+                                        className="hm-aplus__image"
+                                        loading="lazy"
+                                    />
+                                </figure>
+                            ))
+                        ) : null}
+                        {aPlusHtml ? (
+                            <div
+                                className={`hm-aplus__html ${PRODUCT_RICH_CONTENT_CLASS}`}
+                                dir={isArabic ? 'rtl' : 'ltr'}
+                                dangerouslySetInnerHTML={{ __html: aPlusHtml }}
+                            />
+                        ) : null}
+                    </div>
+                </section>
             ) : null}
 
             {/* Suggested Products Section */}

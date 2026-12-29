@@ -144,7 +144,7 @@ export default function DashboardWishlistPage() {
 
     if (user === null) {
         return (
-            <div className="max-w-4xl mx-auto px-4 py-10 min-h-[50dvh]">
+            <div className="storefront-navbar-inner py-10 min-h-[50dvh]">
                 <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('My Wishlist', 'مفضلتي')}</h1>
                 <p className="text-slate-600 mb-6">{tx('Please sign in to view your wishlist.', 'يرجى تسجيل الدخول لعرض مفضلتك.')}</p>
                 <Link href="/" className="inline-block rounded-lg bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-4 py-2 text-white hover:brightness-105">{tx('Go to Home', 'العودة للرئيسية')}</Link>
@@ -153,7 +153,7 @@ export default function DashboardWishlistPage() {
     }
 
     return (
-        <div className="max-w-7xl mx-auto px-4 py-8 min-h-[50dvh] grid grid-cols-1 md:grid-cols-4 gap-6" dir={isArabic ? 'rtl' : 'ltr'}>
+        <div className="storefront-navbar-inner py-8 min-h-[50dvh] grid grid-cols-1 md:grid-cols-4 gap-6" dir={isArabic ? 'rtl' : 'ltr'}>
             <DashboardSidebar />
             <main className="md:col-span-3">
                     <h1 className="text-2xl font-semibold text-slate-800 mb-6">{tx('My Wishlist', 'مفضلتي')}</h1>

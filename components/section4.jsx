@@ -22,6 +22,7 @@ import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 import { getContentDirection } from '@/lib/storefrontLanguage'
 import { getLocalizedCategorySliderSideImage, getLocalizedCategorySliderSubtitle, getLocalizedCategorySliderTitle } from '@/lib/categorySliderCopy'
 import { capCarouselProducts } from '@/lib/categorySliderAutoSlide'
+import { sortTraditionalFirst } from '@/lib/productVisibility'
 
 const Section4 = ({ sections: initialSections = null, loading: loadingProp = false, collections = [] }) => {
   const shouldSelfFetch = initialSections == null
@@ -161,10 +162,10 @@ const HorizontalSlider = ({ section, priority = false }) => {
         if (response.ok) {
           const data = await response.json()
           if (!cancelled) {
-            setSectionProducts(capCarouselProducts(filterCategorySliderProducts(
+            setSectionProducts(capCarouselProducts(sortTraditionalFirst(filterCategorySliderProducts(
               Array.isArray(data?.products) ? data.products : [],
               section.showOutOfStock,
-            )))
+            ))))
             setLoading(false)
           }
           return

@@ -108,10 +108,11 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
+    <div className="min-h-screen bg-gray-50 py-8">
       <PageTitle title={tx('Account Settings', 'إعدادات الحساب')} />
       
-      <div className="max-w-2xl mx-auto">
+      <div className="storefront-navbar-inner">
+      <div className="max-w-2xl">
         <h1 className="text-3xl font-bold text-gray-900 mb-8">{tx('Account Settings', 'إعدادات الحساب')}</h1>
 
         {/* Notification Preferences */}
@@ -282,6 +283,7 @@ export default function SettingsPage() {
             {tx('Cancel', 'إلغاء')}
           </button>
         </div>
+      </div>
       </div>
     </div>
   );

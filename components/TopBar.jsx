@@ -123,7 +123,7 @@ export default function TopBar({ initialLanguage = 'en' }) {
       className="relative z-[1000] flex w-full items-center border-b border-[#E2E7E8] bg-white"
       style={{ minHeight: barMetrics.minHeight, fontSize: barMetrics.fontSize }}
     >
-      <div className="mx-auto flex w-full max-w-[1400px] items-center justify-center px-3 sm:px-5">
+      <div className="storefront-navbar-inner flex items-center justify-center">
         <div
           key={activeBnplPartner.key}
           className="flex min-w-0 items-center justify-center gap-2 animate-[bnplFlip_560ms_ease-out]"

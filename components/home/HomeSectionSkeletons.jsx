@@ -77,7 +77,7 @@ export function CatalogGridSkeleton({ count = 10 }) {
 
 export function CatalogPageSkeleton({ titleWidth = 'w-48' } = {}) {
   return (
-    <div className="mx-auto w-full max-w-[1400px] px-4 py-6 sm:px-6" aria-busy="true">
+    <div className="storefront-navbar-inner py-6" aria-busy="true">
       <div className={`mb-5 h-8 animate-pulse rounded bg-slate-200 ${titleWidth}`} />
       <div className="mb-4 h-4 w-64 max-w-full animate-pulse rounded bg-slate-100" />
       <CatalogGridSkeleton />
@@ -87,7 +87,7 @@ export function CatalogPageSkeleton({ titleWidth = 'w-48' } = {}) {
 
 export function CartPageSkeleton() {
   return (
-    <div className="mx-auto grid w-full max-w-[1400px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px]" aria-busy="true">
+    <div className="storefront-navbar-inner grid gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_320px]" aria-busy="true">
       <div className="space-y-3">
         <div className="h-8 w-32 animate-pulse rounded bg-slate-200" />
         {Array.from({ length: 3 }).map((_, index) => (
@@ -138,7 +138,7 @@ export function BlogArticleSkeleton() {
 
 export function OrderListSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-[1400px] space-y-3 px-4 py-6 sm:px-6" aria-busy="true">
+    <div className="storefront-navbar-inner space-y-3 py-6" aria-busy="true">
       <div className="h-8 w-40 animate-pulse rounded bg-slate-200" />
       {Array.from({ length: 4 }).map((_, index) => (
         <div key={`order-skeleton-${index}`} className="rounded-[2px] border border-slate-200 bg-white p-4">

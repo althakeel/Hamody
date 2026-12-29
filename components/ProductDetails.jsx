@@ -3,7 +3,7 @@
 import { StarIcon, HeartIcon, MinusIcon, PlusIcon, ShoppingCartIcon, Trash2, Check, ChevronLeft, ChevronRight, X, Truck } from "lucide-react";
 import Image from "@/components/SafeNextImage";
 import Link from "next/link";
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 
@@ -41,8 +41,10 @@ import ProductReviewsSection from "./ProductReviewsSection";
 import StorefrontActionToast from "./StorefrontActionToast";
 import { openAddToCartPopup } from "@/lib/addToCartPopup";
 import FastDeliveryInfoPopup from "./FastDeliveryInfoPopup";
+import BnplLogo from "./BnplLogo";
 import { useAuth } from '@/lib/useAuth';
-import { sortOutOfStockLast } from '@/lib/productVisibility';
+import { sortStorefrontListing } from '@/lib/productVisibility';
+import { readableBadgeTextColor } from '@/lib/productBadgeContrast';
 import { trackMetaEvent } from "@/lib/metaPixelClient";
 import { trackViewContentDual, trackProductAddToCart } from "@/lib/ecommerceTracking";
 import { productToGa4Item } from "@/lib/ga4Item";
@@ -57,6 +59,8 @@ import { GTM_EVENTS } from '@/lib/gtmEvents';
 import {
   buildProductMediaGallery,
   getProductImageAspectRatioClass,
+  getProductImageAspectRatioValue,
+  getProductImageAspectRatioFactor,
 } from '@/lib/productMedia';
 import { cardImageSrc, GALLERY_IMAGE_WIDTH } from '@/lib/cardImage';
 import { useHorizontalCarouselDrag } from '@/lib/useHorizontalCarouselDrag';
@@ -241,6 +245,103 @@ function CrossfadeProductMedia({
       </motion.div>
     </>
   );
+}
+
+const MOBILE_THUMB_GAP = 8;
+const MOBILE_THUMB_MIN = 56;
+const MOBILE_THUMB_MAX = 72;
+
+function getMobileThumbAvailableWidth(strip) {
+  const wrap = strip?.closest?.('.hm-product-mobile-thumbs');
+  const frame = wrap?.parentElement?.querySelector?.('.product-mobile-frame')
+    || document.querySelector('.product-mobile-frame');
+  const available = frame?.clientWidth || wrap?.clientWidth || strip?.clientWidth || 0;
+  if (!available) return 0;
+  const arrowCount = wrap ? wrap.querySelectorAll('button[aria-label]').length : 0;
+  const arrowSpace = arrowCount ? arrowCount * 28 + arrowCount * 8 : 0;
+  return Math.max(0, available - arrowSpace);
+}
+
+function getMobileThumbLayout(stripWidth, thumbCount) {
+  if (!stripWidth || thumbCount < 1) {
+    return { size: MOBILE_THUMB_MIN, fit: false, visibleCount: 1 };
+  }
+  const fitCount = Math.max(
+    1,
+    Math.floor((stripWidth + MOBILE_THUMB_GAP) / (MOBILE_THUMB_MIN + MOBILE_THUMB_GAP)),
+  );
+  const visibleCount = Math.min(thumbCount, fitCount);
+  const fillSize = (stripWidth - (visibleCount - 1) * MOBILE_THUMB_GAP) / visibleCount;
+  if (thumbCount <= fitCount) {
+    return {
+      size: Math.min(MOBILE_THUMB_MAX, Math.max(MOBILE_THUMB_MIN, fillSize)),
+      fit: true,
+      visibleCount: thumbCount,
+    };
+  }
+  return {
+    size: Math.max(MOBILE_THUMB_MIN, fillSize),
+    fit: false,
+    visibleCount,
+  };
+}
+
+function getMobileThumbStartIndex(container, visibleCount) {
+  const thumbs = [...(container?.children || [])];
+  if (!thumbs.length) return 0;
+  const containerRect = container.getBoundingClientRect();
+  const rtl = getComputedStyle(container).direction === 'rtl';
+  let bestIndex = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  thumbs.forEach((thumb, index) => {
+    const rect = thumb.getBoundingClientRect();
+    const distance = rtl
+      ? Math.abs(rect.right - containerRect.right)
+      : Math.abs(rect.left - containerRect.left);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      bestIndex = index;
+    }
+  });
+  return Math.max(0, Math.min(bestIndex, Math.max(0, thumbs.length - visibleCount)));
+}
+
+function alignMobileThumbStrip(container, activeIndex, visibleCount, smooth = true) {
+  const thumbs = [...(container?.children || [])];
+  if (!container || !thumbs.length) return;
+  const safeVisible = Math.max(1, visibleCount);
+  const maxStart = Math.max(0, thumbs.length - safeVisible);
+  let startIndex = getMobileThumbStartIndex(container, safeVisible);
+  if (activeIndex < startIndex) startIndex = activeIndex;
+  if (activeIndex > startIndex + safeVisible - 1) startIndex = activeIndex - safeVisible + 1;
+  startIndex = Math.max(0, Math.min(startIndex, maxStart));
+  const startThumb = thumbs[startIndex];
+  if (!startThumb) return;
+  const containerRect = container.getBoundingClientRect();
+  const startRect = startThumb.getBoundingClientRect();
+  const rtl = getComputedStyle(container).direction === 'rtl';
+  const delta = rtl
+    ? startRect.right - containerRect.right
+    : startRect.left - containerRect.left;
+  if (Math.abs(delta) < 1) return;
+  container.scrollBy({ left: delta, behavior: smooth ? 'smooth' : 'auto' });
+}
+
+function scrollThumbnailInStrip(container, thumb, smooth = true) {
+  if (!container || !thumb) return;
+  const containerRect = container.getBoundingClientRect();
+  const thumbRect = thumb.getBoundingClientRect();
+  const vertical = container.scrollHeight > container.clientHeight + 1
+    && container.scrollWidth <= container.clientWidth + 1;
+  if (vertical) {
+    const delta = (thumbRect.top + thumbRect.height / 2) - (containerRect.top + containerRect.height / 2);
+    if (Math.abs(delta) < 1) return;
+    container.scrollBy({ top: delta, behavior: smooth ? 'smooth' : 'auto' });
+    return;
+  }
+  const delta = (thumbRect.left + thumbRect.width / 2) - (containerRect.left + containerRect.width / 2);
+  if (Math.abs(delta) < 1) return;
+  container.scrollBy({ left: delta, behavior: smooth ? 'smooth' : 'auto' });
 }
 
 const sanitizeDisplayText = (value) => String(value ?? '')
@@ -447,11 +548,11 @@ function ProductQuantitySelector({
   const { anchorRef, showStockNotice, noticeNode } = useStockLimitPopup(stockLimitMessage);
 
   return (
-      <div className={`relative mt-3 ${className}`.trim()} dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className={`relative mt-3 w-full ${className}`.trim()} dir={isArabic ? 'rtl' : 'ltr'}>
       <label className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
         {quantityLabel}
       </label>
-      <div ref={anchorRef} className="flex h-9 items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white">
+      <div ref={anchorRef} className="flex h-9 w-full items-stretch overflow-hidden rounded-lg border border-slate-300 bg-white">
         <button
           type="button"
           onClick={() => canDecrease && onChange(currentQty - 1)}
@@ -570,9 +671,17 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
   const activeMedia = mediaGallery[activeMediaIndex] || mediaGallery[0] || null;
   const mainImage = activeMedia?.type === 'image' ? activeMedia.src : (activeMedia?.poster || null);
   const mobileCarouselRef = useRef(null);
+  const desktopCarouselRef = useRef(null);
   const mobileThumbnailsRef = useRef(null);
   const desktopThumbnailsRef = useRef(null);
+  const mobileThumbVisibleCountRef = useRef(1);
+  const [mobileThumbSize, setMobileThumbSize] = useState(MOBILE_THUMB_MIN);
+  const [mobileThumbFit, setMobileThumbFit] = useState(false);
+  const productBreadcrumbRef = useRef(null);
   const mobileCarouselScrollRaf = useRef(null);
+  const desktopCarouselScrollRaf = useRef(null);
+  const desktopCarouselLockRef = useRef(false);
+  const desktopCarouselLockTimer = useRef(null);
   const [quantity, setQuantity] = useState(1);
   const prevSelectedOptionsKeyRef = useRef(null);
   const [isInWishlist, setIsInWishlist] = useState(false);
@@ -582,8 +691,11 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
   const [isOrderingNow, setIsOrderingNow] = useState(false);
   const [showRatingBreakdown, setShowRatingBreakdown] = useState(false);
   const [deliveryInfoOpen, setDeliveryInfoOpen] = useState(false);
+  const [bnplModal, setBnplModal] = useState(null);
   const [noonOfferOpen, setNoonOfferOpen] = useState(true);
   const [noonCodeCopied, setNoonCodeCopied] = useState(false);
+  const buyBoxRef = useRef(null);
+  const [showDesktopBuyBar, setShowDesktopBuyBar] = useState(false);
 
   const mansoryNoonOffer = isMansoryNoonProduct(product);
   const amazonOrderHref = mansoryNoonOffer
@@ -598,7 +710,56 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     }, 5000);
     return () => window.clearTimeout(timer);
   }, [mansoryNoonOffer, noonOfferOpen]);
+
+  useEffect(() => {
+    const breadcrumb = productBreadcrumbRef.current;
+    if (!breadcrumb || typeof window === 'undefined') return undefined;
+
+    const publishBreadcrumbHeight = () => {
+      const height = Math.round(breadcrumb.getBoundingClientRect().height);
+      if (height > 0) {
+        document.documentElement.style.setProperty('--product-breadcrumb-height', `${height}px`);
+      }
+    };
+
+    publishBreadcrumbHeight();
+    const observer = new ResizeObserver(publishBreadcrumbHeight);
+    observer.observe(breadcrumb);
+    window.addEventListener('resize', publishBreadcrumbHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', publishBreadcrumbHeight);
+    };
+  }, [product?._id, isArabic]);
   const noonCodeCopyTimerRef = useRef(null);
+
+  useEffect(() => {
+    const node = buyBoxRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const media = window.matchMedia('(min-width: 1024px)');
+    const update = () => {
+      if (!media.matches) {
+        setShowDesktopBuyBar(false);
+        return;
+      }
+      const rect = node.getBoundingClientRect();
+      setShowDesktopBuyBar(rect.bottom < 120);
+    };
+
+    const observer = new IntersectionObserver(() => update(), { threshold: [0, 0.01, 1] });
+    observer.observe(node);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    media.addEventListener?.('change', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+      media.removeEventListener?.('change', update);
+    };
+  }, [product?._id]);
 
   const copyNoonCoupon = useCallback(async () => {
     let copied = false;
@@ -985,7 +1146,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
   const relatedProducts = useMemo(() => {
     if (Array.isArray(recommendedProducts) && recommendedProducts.length > 0) {
-      return sortOutOfStockLast(
+      return sortStorefrontListing(
         recommendedProducts.filter((candidate) => candidate && candidate.name && candidate.slug && normalizeImages(candidate.images).length > 0),
       ).slice(0, 12);
     }
@@ -993,7 +1154,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     const currentProductId = String(product?._id || '');
     const productTags = Array.isArray(product?.tags) ? product.tags : [];
 
-    return sortOutOfStockLast(allProducts.filter((candidate) => {
+    return sortStorefrontListing(allProducts.filter((candidate) => {
       if (!candidate || String(candidate._id || '') === currentProductId) return false;
       if (!candidate.name || !candidate.slug || normalizeImages(candidate.images).length === 0) return false;
       if (product?.category && candidate.category && String(candidate.category) === String(product.category)) return true;
@@ -1843,6 +2004,39 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     </div>
   ) : null;
 
+  const productBadgeItems = Array.isArray(product.attributes?.badges) ? product.attributes.badges : [];
+  const productBadgesBlock = productBadgeItems.length > 0 ? (
+    <div className="flex flex-wrap gap-2">
+      {productBadgeItems.map((badge, index) => {
+        const badgeLabel = typeof badge === 'string'
+          ? badge.trim()
+          : String(badge?.label || '').trim();
+        if (!badgeLabel) return null;
+        const mappedStyle = badgeStyleMap[badgeLabel.toLowerCase()] || {};
+        const backgroundColor = badge?.backgroundColor || mappedStyle.backgroundColor || '#565959';
+        const textColor = readableBadgeTextColor(
+          backgroundColor,
+          badge?.textColor || mappedStyle.color || '#ffffff',
+        );
+        const badgeStyle = {
+          backgroundColor,
+          color: textColor,
+          borderRadius: mappedStyle.borderRadius || '0px',
+          '--product-page-badge-color': textColor,
+        };
+        return (
+          <span
+            key={`${badgeLabel}-${index}`}
+            className="product-page-badge inline-flex items-center px-2.5 py-[3px] text-[12px] font-bold tracking-normal"
+            style={badgeStyle}
+          >
+            {badgeLabel}
+          </span>
+        );
+      })}
+    </div>
+  ) : null;
+
   const openBuyboxInfo = () => setDeliveryInfoOpen(true);
 
   const renderBuyboxInfoTrigger = (className = '') => (
@@ -1850,7 +2044,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
       type="button"
       onClick={openBuyboxInfo}
       dir={isArabic ? 'rtl' : 'ltr'}
-      className={`flex w-full items-center justify-between gap-3 rounded-lg border border-slate-100 bg-slate-50 px-3 py-3 text-start transition hover:border-slate-200 hover:bg-white ${className}`.trim()}
+      className={`flex w-full items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2.5 text-start transition hover:border-slate-200 hover:bg-white md:gap-2 md:px-2 md:py-2 lg:gap-3 lg:px-3 lg:py-3 ${className}`.trim()}
     >
       <span className="min-w-0">
         <span className="block text-sm font-semibold text-slate-900">
@@ -1978,6 +2172,11 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     const carousel = mobileCarouselRef.current;
     if (carousel) {
       scrollCarouselToIndex(carousel, variantMediaIndex, 'auto');
+    }
+    const desktopCarousel = desktopCarouselRef.current;
+    if (desktopCarousel?.clientWidth) {
+      lockDesktopCarouselScroll();
+      scrollCarouselToIndex(desktopCarousel, variantMediaIndex, 'smooth');
     }
   }, [variantMediaIndex]);
 
@@ -2421,7 +2620,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
           )}
 
           {mediaGallery.length > 1 ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden flex-col items-center bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 pb-4 pt-14 lg:flex">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden flex-col items-center bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 pb-4 pt-14 md:flex">
               <div className="pointer-events-auto mb-3 rounded-full bg-black/45 px-4 py-1 text-sm font-medium text-white">
                 {fullViewIndex + 1} / {mediaGallery.length}
               </div>
@@ -2463,10 +2662,10 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
         {mediaGallery.length > 1 ? (
           <>
-            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-4 py-1.5 text-sm font-medium text-white lg:hidden">
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-black/55 px-4 py-1.5 text-sm font-medium text-white md:hidden">
               {fullViewIndex + 1} / {mediaGallery.length}
             </div>
-            <div className="absolute bottom-16 left-1/2 flex max-w-[min(90vw,640px)] -translate-x-1/2 gap-2 overflow-x-auto px-2 py-1 scrollbar-hide lg:hidden">
+            <div className="absolute bottom-16 left-1/2 flex max-w-[min(90vw,640px)] -translate-x-1/2 gap-2 overflow-x-auto px-2 py-1 scrollbar-hide md:hidden">
               {mediaGallery.map((item, index) => (
                 <button
                   key={`fullview-thumb-mobile-${item.src}-${index}`}
@@ -2506,6 +2705,8 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
   };
 
   const aspectRatioClass = getProductImageAspectRatioClass(product.imageAspectRatio);
+  const aspectRatioValue = getProductImageAspectRatioValue(product.imageAspectRatio);
+  const aspectRatioFactor = getProductImageAspectRatioFactor(product.imageAspectRatio);
 
   const activeImageIndex = useMemo(() => {
     if (!mediaGallery.length) return 0;
@@ -2538,18 +2739,50 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
   useEffect(() => {
     setActiveMediaIndex(0);
-    const carousel = mobileCarouselRef.current;
-    if (carousel) {
-      carousel.scrollLeft = 0;
+    const mobileCarousel = mobileCarouselRef.current;
+    if (mobileCarousel) {
+      mobileCarousel.scrollLeft = 0;
+    }
+    const desktopCarousel = desktopCarouselRef.current;
+    if (desktopCarousel) {
+      desktopCarousel.scrollLeft = 0;
     }
   }, [product._id]);
 
-  const selectGalleryIndex = useCallback((index) => {
+  const lockDesktopCarouselScroll = useCallback(() => {
+    desktopCarouselLockRef.current = true;
+    if (desktopCarouselLockTimer.current) clearTimeout(desktopCarouselLockTimer.current);
+    desktopCarouselLockTimer.current = setTimeout(() => {
+      desktopCarouselLockRef.current = false;
+    }, 700);
+  }, []);
+
+  const selectGalleryIndex = useCallback((index, smooth = true) => {
     if (!mediaGallery.length) return;
     const safeIndex = Math.max(0, Math.min(index, mediaGallery.length - 1));
     setShowZoom(false);
     setActiveMediaIndex(safeIndex);
-  }, [mediaGallery.length]);
+    const carousel = desktopCarouselRef.current;
+    if (carousel?.clientWidth) {
+      lockDesktopCarouselScroll();
+      scrollCarouselToIndex(carousel, safeIndex, smooth ? 'smooth' : 'auto');
+    }
+  }, [lockDesktopCarouselScroll, mediaGallery.length]);
+
+  const handleDesktopCarouselScroll = () => {
+    if (desktopCarouselLockRef.current) return;
+    if (desktopCarouselScrollRaf.current) {
+      cancelAnimationFrame(desktopCarouselScrollRaf.current);
+    }
+    desktopCarouselScrollRaf.current = requestAnimationFrame(() => {
+      if (desktopCarouselLockRef.current) return;
+      const carousel = desktopCarouselRef.current;
+      if (!carousel?.clientWidth || !mediaGallery.length) return;
+      const index = getCarouselIndexFromScroll(carousel);
+      const safeIndex = Math.max(0, Math.min(index, mediaGallery.length - 1));
+      setActiveMediaIndex(safeIndex);
+    });
+  };
 
   const goToPreviousDesktopImage = useCallback(() => {
     if (mediaGallery.length <= 1) return;
@@ -2560,6 +2793,16 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     if (mediaGallery.length <= 1) return;
     selectGalleryIndex((activeMediaIndex + 1) % mediaGallery.length);
   }, [activeMediaIndex, mediaGallery.length, selectGalleryIndex]);
+
+  const goToPreviousMobileImage = () => {
+    if (mediaGallery.length <= 1) return;
+    goToMobileImage((activeMediaIndex - 1 + mediaGallery.length) % mediaGallery.length);
+  };
+
+  const goToNextMobileImage = () => {
+    if (mediaGallery.length <= 1) return;
+    goToMobileImage((activeMediaIndex + 1) % mediaGallery.length);
+  };
 
   useEffect(() => {
     if (showFullViewGallery || mediaGallery.length <= 1) return undefined;
@@ -2581,27 +2824,78 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showFullViewGallery, mediaGallery.length, goToPreviousDesktopImage, goToNextDesktopImage]);
 
+  useLayoutEffect(() => {
+    const strip = mobileThumbnailsRef.current;
+    if (!strip || typeof ResizeObserver === 'undefined') return undefined;
+
+    const update = () => {
+      if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) return;
+      const layout = getMobileThumbLayout(getMobileThumbAvailableWidth(strip), mediaGallery.length);
+      mobileThumbVisibleCountRef.current = layout.visibleCount;
+      setMobileThumbSize((current) => (Math.abs(current - layout.size) < 0.5 ? current : layout.size));
+      setMobileThumbFit(layout.fit);
+    };
+
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(strip);
+    const frame = strip.parentElement?.parentElement?.querySelector('.product-mobile-frame');
+    if (frame) observer.observe(frame);
+    window.addEventListener('resize', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [mediaGallery.length]);
+
   useEffect(() => {
     const container = mobileThumbnailsRef.current;
     if (!container) return;
-    const thumb = container.children[activeImageIndex];
-    if (thumb) {
-      thumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
-  }, [activeImageIndex]);
+    alignMobileThumbStrip(
+      container,
+      activeImageIndex,
+      mobileThumbVisibleCountRef.current,
+    );
+  }, [activeImageIndex, mobileThumbSize, mobileThumbFit, isArabic]);
 
   useEffect(() => {
     const container = desktopThumbnailsRef.current;
     if (!container) return;
-    const thumb = container.children[activeMediaIndex];
-    if (thumb) {
-      thumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    }
+    scrollThumbnailInStrip(container, container.children[activeMediaIndex]);
   }, [activeMediaIndex]);
+
+  useEffect(() => {
+    const carousel = desktopCarouselRef.current;
+    if (!carousel?.clientWidth || !mediaGallery.length) return;
+    if (getCarouselIndexFromScroll(carousel) === activeMediaIndex) return;
+    lockDesktopCarouselScroll();
+    scrollCarouselToIndex(carousel, activeMediaIndex, 'smooth');
+  }, [activeMediaIndex, lockDesktopCarouselScroll, mediaGallery.length]);
+
+  useEffect(() => {
+    const carousel = desktopCarouselRef.current;
+    if (!carousel || typeof ResizeObserver === 'undefined') return undefined;
+    let lastWidth = carousel.clientWidth;
+    const syncCarouselSize = () => {
+      if (!carousel.clientWidth || carousel.clientWidth === lastWidth) return;
+      lastWidth = carousel.clientWidth;
+      lockDesktopCarouselScroll();
+      scrollCarouselToIndex(carousel, activeMediaIndex, 'auto');
+    };
+    const observer = new ResizeObserver(syncCarouselSize);
+    observer.observe(carousel);
+    return () => observer.disconnect();
+  }, [activeMediaIndex, lockDesktopCarouselScroll, mediaGallery.length]);
 
   useEffect(() => () => {
     if (mobileCarouselScrollRaf.current) {
       cancelAnimationFrame(mobileCarouselScrollRaf.current);
+    }
+    if (desktopCarouselScrollRaf.current) {
+      cancelAnimationFrame(desktopCarouselScrollRaf.current);
+    }
+    if (desktopCarouselLockTimer.current) {
+      clearTimeout(desktopCarouselLockTimer.current);
     }
   }, []);
 
@@ -3250,12 +3544,21 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     );
   }
   return (
-    <div className="hm-product-page bg-white">
+    <div
+      className={`hm-product-page bg-white ${showDesktopBuyBar ? 'lg:pb-24' : ''}`}
+      style={{
+        '--product-image-ratio': aspectRatioValue,
+        '--product-image-ratio-factor': String(aspectRatioFactor),
+      }}
+    >
       {/* Breadcrumb */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-1.5 lg:py-2">
-          <nav className="flex items-center flex-wrap gap-x-1 gap-y-0.5 text-[11px] sm:text-xs text-gray-500 leading-tight" dir={isArabic ? 'rtl' : 'ltr'}>
-            <Link href="/" className="hover:underline hover:text-gray-800 whitespace-nowrap">{t('common.home')}</Link>
+      <div
+        ref={productBreadcrumbRef}
+        className="hm-product-breadcrumb sticky z-40 bg-white"
+      >
+        <div className="storefront-navbar-inner">
+          <nav className="hm-product-breadcrumb__nav" aria-label="Breadcrumb" dir={isArabic ? 'rtl' : 'ltr'}>
+            <Link href="/" className="hm-product-breadcrumb__link">{t('common.home')}</Link>
             {(() => {
               const breadcrumbSep = isArabic ? '‹' : '›';
               const getCategoryLabel = (category) => (
@@ -3277,37 +3580,81 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
               if (chain.length === 0) {
                 return (
                   <>
-                    <span className="text-gray-400">{breadcrumbSep}</span>
-                    <Link href="/shop" className="hover:underline hover:text-gray-800">{t('common.products')}</Link>
+                    <span className="hm-product-breadcrumb__sep" aria-hidden="true">{breadcrumbSep}</span>
+                    <Link href="/shop" className="hm-product-breadcrumb__link">{t('common.products')}</Link>
                   </>
                 );
               }
               return chain.map((c, index) => {
                 const href = resolveCategoryHref(chain.slice(0, index + 1));
                 return (
-                <span key={c.id || `${c.slug}-${index}`} className="flex items-center gap-x-1">
-                  <span className="text-gray-400">{breadcrumbSep}</span>
-                  <Link href={href} className="hover:underline hover:text-gray-800 whitespace-nowrap">{c.name}</Link>
+                <span key={c.id || `${c.slug}-${index}`} className="hm-product-breadcrumb__item">
+                  <span className="hm-product-breadcrumb__sep" aria-hidden="true">{breadcrumbSep}</span>
+                  <Link href={href} className="hm-product-breadcrumb__link">{c.name}</Link>
                 </span>
                 );
               });
             })()}
-            <span className="text-gray-400">{isArabic ? '‹' : '›'}</span>
-            <span className="min-w-0 max-w-[46vw] truncate text-gray-700 sm:max-w-xs md:max-w-sm lg:max-w-md">{productHeading}</span>
+            <span className="hm-product-breadcrumb__item">
+              <span className="hm-product-breadcrumb__sep" aria-hidden="true">{isArabic ? '‹' : '›'}</span>
+              <span className="hm-product-breadcrumb__current">{productHeading}</span>
+            </span>
           </nav>
         </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1400px] overflow-x-clip px-3 pt-0 max-lg:pb-28 sm:px-4 md:px-6 lg:py-6">
-        <div className="product-page-grid grid grid-cols-1 items-start gap-0 lg:grid-cols-2 lg:gap-x-[10px]">
-
+      <div className="storefront-navbar-inner pt-0 max-lg:pb-28 lg:py-6">
+        <div
+          className="product-page-grid grid grid-cols-1 items-start gap-0 lg:gap-x-[10px]"
+          dir={isArabic ? 'rtl' : 'ltr'}
+        >
           {/* LEFT: Media gallery */}
-          <div className="relative z-20 w-full min-w-0 space-y-3 lg:sticky lg:top-24 lg:space-y-4">
-            <div className="hidden w-full min-w-0 lg:flex lg:flex-col lg:gap-2.5">
-              <div className="min-w-0">
+          <div className="relative z-20 w-full min-w-0 lg:self-stretch">
+          <div className="hm-product-gallery-sticky space-y-3 lg:sticky lg:space-y-4">
+            <div className="hm-product-gallery-side hidden w-full min-w-0 lg:flex lg:items-stretch lg:gap-2">
+              {mediaGallery.length > 1 ? (
+                <div className="hm-product-thumb-rail flex w-[52px] shrink-0 flex-col items-center xl:w-[60px]">
+                  <div
+                    ref={desktopThumbnailsRef}
+                    className="hm-product-thumb-strip flex min-h-0 w-full flex-col gap-1.5 overflow-x-hidden overflow-y-auto overscroll-contain scrollbar-hide"
+                  >
+                    {mediaGallery.map((item, index) => (
+                      <button
+                        key={`${item.src}-${index}`}
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => selectGalleryIndex(index)}
+                        className={`relative h-[44px] w-[44px] flex-shrink-0 cursor-pointer overflow-hidden rounded border-2 bg-white transition-all duration-300 ease-out xl:h-[48px] xl:w-[48px] ${
+                          activeMediaIndex === index ? '' : 'border-gray-200 hover:border-gray-300'
+                        }`}
+                        style={activeMediaIndex === index ? { borderColor: navbarColor } : undefined}
+                      >
+                        <Image
+                          src={item.poster || PLACEHOLDER_IMAGE}
+                          alt={`${safeProductName} ${index + 1}`}
+                          fill
+                          unoptimized
+                          sizes="48px"
+                          className="object-cover"
+                          onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }}
+                        />
+                        {item.type === 'video' && (
+                          <span className="absolute inset-0 flex items-center justify-center bg-black/25">
+                            <svg className="h-5 w-5 text-white drop-shadow" fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M8 5v14l11-7z" />
+                            </svg>
+                          </span>
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              <div className="min-w-0 flex-1">
                 <div
                   data-wishlist-fly-source="true"
                   className={`product-main-frame relative w-full max-w-none overflow-hidden bg-white lg:rounded-none ${aspectRatioClass}`}
+                  style={{ aspectRatio: aspectRatioValue }}
                 >
                 <NewProductTagBadge product={product} size="page" />
                 {product.attributes?.condition === 'used' && (
@@ -3335,7 +3682,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                 <div
                   ref={imageContainerRef}
                   className={`absolute inset-0 overflow-hidden rounded ${activeMedia?.type === 'video' ? '' : 'cursor-crosshair'}`}
-                  onMouseEnter={(e) => {
+                  onMouseEnter={() => {
                     if (activeMedia?.type === 'video') return;
                     setShowZoom(true);
                     const rect = imageContainerRef.current?.getBoundingClientRect();
@@ -3344,7 +3691,44 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                   onMouseLeave={() => setShowZoom(false)}
                   onMouseMove={activeMedia?.type === 'video' ? undefined : handleImageMouseMove}
                 >
-                  {activeMedia?.type === 'video' ? (
+                  {mediaGallery.length > 1 ? (
+                    <div
+                      ref={desktopCarouselRef}
+                      onScroll={handleDesktopCarouselScroll}
+                      className="absolute inset-0 flex overflow-x-auto snap-x snap-mandatory scroll-smooth scrollbar-hide touch-pan-x"
+                    >
+                      {mediaGallery.map((item, index) => (
+                        <div
+                          key={`${item.src}-${index}-desktop`}
+                          className="relative h-full w-full flex-shrink-0 snap-center snap-always"
+                        >
+                          {item.type === 'video' ? (
+                            <video
+                              src={item.src}
+                              poster={item.poster || PLACEHOLDER_IMAGE}
+                              controls
+                              playsInline
+                              preload="metadata"
+                              className="absolute inset-0 h-full w-full object-contain bg-white"
+                            />
+                          ) : (
+                            <Image
+                              src={item.src || PLACEHOLDER_IMAGE}
+                              alt={`${safeProductName} ${index + 1}`}
+                              fill
+                              unoptimized
+                              sizes="(max-width: 1024px) 100vw, 50vw"
+                              quality={75}
+                              className="object-contain object-center bg-white pointer-events-none"
+                              priority={index === 0}
+                              draggable={false}
+                              onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }}
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : activeMedia?.type === 'video' ? (
                     <CrossfadeProductMedia
                       mediaKey={`${activeMediaIndex}-${activeMedia.src}`}
                       type="video"
@@ -3397,46 +3781,14 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                 ) : null}
               </div>
               </div>
-
-              <div
-                ref={desktopThumbnailsRef}
-                className="flex w-full gap-1.5 overflow-x-auto overflow-y-hidden overscroll-contain scrollbar-hide"
-              >
-                {mediaGallery.map((item, index) => (
-                  <button
-                    key={`${item.src}-${index}`}
-                    onClick={() => selectGalleryIndex(index)}
-                    className={`relative w-[44px] h-[44px] xl:w-[48px] xl:h-[48px] border-2 rounded overflow-hidden transition-all duration-300 ease-out bg-white flex-shrink-0 cursor-pointer ${
-                      activeMediaIndex === index ? '' : 'border-gray-200 hover:border-gray-300'
-                    }`}
-                    style={activeMediaIndex === index ? { borderColor: navbarColor } : undefined}
-                  >
-                    <Image
-                      src={item.poster || PLACEHOLDER_IMAGE}
-                      alt={`${safeProductName} ${index + 1}`}
-                      fill
-                      unoptimized
-                      sizes="48px"
-                      className="object-cover"
-                      onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }}
-                    />
-                    {item.type === 'video' && (
-                      <span className="absolute inset-0 flex items-center justify-center bg-black/25">
-                        <svg className="w-5 h-5 text-white drop-shadow" fill="currentColor" viewBox="0 0 24 24">
-                          <path d="M8 5v14l11-7z" />
-                        </svg>
-                      </span>
-                    )}
-                  </button>
-                ))}
-              </div>
             </div>
 
             {/* Mobile: Swipeable image slider */}
-            <div className="relative -mx-3 overflow-x-clip sm:mx-0 lg:hidden">
+            <div className="relative overflow-x-clip lg:hidden">
               <div
                 data-wishlist-fly-source="true"
                 className={`product-mobile-frame relative w-full ${aspectRatioClass} overflow-hidden rounded-none border border-gray-200 bg-white sm:rounded-lg`}
+                style={{ aspectRatio: aspectRatioValue }}
               >
                 <NewProductTagBadge product={product} size="page" />
                 {product.attributes?.condition === 'used' && (
@@ -3521,29 +3873,46 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
             </div>
 
             {/* Mobile Thumbnail Gallery */}
-            <div className="-mx-3 overflow-x-clip sm:mx-0 lg:hidden">
+            <div className={`hm-product-mobile-thumbs overflow-x-clip lg:hidden${mobileThumbFit ? ' hm-product-mobile-thumbs--fit' : ''}`}>
+            {mediaGallery.length > 1 ? (
+              <button
+                type="button"
+                onClick={goToPreviousMobileImage}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-sm"
+                aria-label="Previous image"
+              >
+                {isArabic ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+              </button>
+            ) : null}
             <div
               ref={mobileThumbnailsRef}
-              className="px-4 sm:px-0 flex gap-2 overflow-x-auto overflow-y-hidden pb-2 scrollbar-hide scroll-smooth"
+              className={`flex min-w-0 gap-2 overflow-x-auto overflow-y-hidden pb-2 scrollbar-hide scroll-smooth snap-x snap-mandatory ${
+                mobileThumbFit ? 'flex-none' : 'flex-1'
+              }`}
             >
               {mediaGallery.map((item, index) => (
                 <button
                   key={`${item.src}-${index}-thumb`}
                   type="button"
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => goToMobileImage(index)}
-                  className={`relative flex-shrink-0 w-14 h-14 border-2 rounded overflow-hidden transition-all duration-300 ease-out bg-white cursor-pointer ${
+                  className={`relative flex-shrink-0 snap-start border-2 rounded overflow-hidden transition-all duration-300 ease-out bg-white cursor-pointer ${
                     activeImageIndex === index
                       ? ''
                       : 'border-gray-200 opacity-80 hover:opacity-100'
                   }`}
-                  style={activeImageIndex === index ? { borderColor: navbarColor } : undefined}
+                  style={{
+                    width: mobileThumbSize,
+                    height: mobileThumbSize,
+                    ...(activeImageIndex === index ? { borderColor: navbarColor } : {}),
+                  }}
                 >
                   <Image
                     src={item.poster || PLACEHOLDER_IMAGE}
                     alt={`${safeProductName} ${index + 1}`}
                     fill
                     unoptimized
-                    sizes="56px"
+                    sizes={`${Math.round(mobileThumbSize)}px`}
                     className="object-cover"
                     onError={(e) => { e.currentTarget.src = PLACEHOLDER_IMAGE; }}
                   />
@@ -3557,10 +3926,23 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                 </button>
               ))}
             </div>
+            {mediaGallery.length > 1 ? (
+              <button
+                type="button"
+                onClick={goToNextMobileImage}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-700 shadow-sm"
+                aria-label="Next image"
+              >
+                {isArabic ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+              </button>
+            ) : null}
             </div>
 
-            {/* Mobile: title, price, brand card, services */}
-            <div className="lg:hidden relative z-30 mt-3 w-full min-w-0 max-w-full space-y-2" dir={isArabic ? 'rtl' : 'ltr'}>
+          </div>
+          </div>
+
+            {/* Phone and tablet: title, price, brand card, services */}
+            <div className="hm-product-phone-info lg:hidden relative z-30 mt-3 w-full min-w-0 max-w-full space-y-2" dir={isArabic ? 'rtl' : 'ltr'}>
               <div className="space-y-1.5">
                 <ExpandableProductName
                   as="p"
@@ -3592,11 +3974,12 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                     <span className="font-medium text-gray-800" dir="ltr">{displaySku}</span>
                   </p>
                 ) : null}
+                {productBadgesBlock}
               </div>
 
               <div className="space-y-2">
                 <div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                  <bdi dir={isArabic ? 'rtl' : 'ltr'} className="min-w-0 text-[clamp(22px,6.4vw,32px)] font-semibold leading-none text-[#E52721]">
+                  <bdi dir={isArabic ? 'rtl' : 'ltr'} className="hm-pdp-sale min-w-0 text-[clamp(22px,6.4vw,32px)] font-semibold leading-none text-[#E52721]">
                     {displayMobileSalePrice}
                   </bdi>
                   {effAED > effPrice ? (
@@ -3606,7 +3989,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                           {displayMobileRegularPrice}
                         </bdi>
                       </StruckPrice>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-semibold text-[#E52721]">
+                      <span className="hm-pdp-sale hm-pdp-save-pill inline-flex items-center gap-1 rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-semibold text-[#E52721]">
                         <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                           <path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41 0-.55-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z" />
                         </svg>
@@ -3621,12 +4004,47 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                   </p>
                 ) : null}
                 {(pricingQuantity > 1 ? lineSavingsAmount : savingsAmount) > 0 ? (
-                  <p className="flex items-center gap-1.5 text-[13px] font-semibold text-[#E52721]">
+                  <p className="hm-pdp-sale flex items-center gap-1.5 text-[13px] font-semibold text-[#E52721]">
                     <span aria-hidden="true">🔥</span>
                     {t('product.mobile.saveAmount', { amount: displayMobileSavingsAmount })}
                   </p>
                 ) : null}
               </div>
+
+              {buyBoxSalePrice > 0 ? (
+                <div className="space-y-2">
+                  <div className="rounded-xl border border-gray-200 bg-white px-3 py-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 text-[13px] leading-snug text-gray-800">
+                        {t('product.bnpl.tabbyLead', { amount: formatMoney(buyBoxSalePrice / 12, true) })}{' '}
+                        <button
+                          type="button"
+                          className="hm-pdp-bnpl__link font-medium underline underline-offset-2"
+                          onClick={() => setBnplModal('tabby')}
+                        >
+                          {t('product.mobile.learnMore')}
+                        </button>
+                      </p>
+                      <BnplLogo provider="tabby" size="md" />
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-gray-200 bg-white px-3 py-2.5">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="min-w-0 text-[13px] leading-snug text-gray-800">
+                        {t('product.bnpl.tamaraLead', { amount: formatMoney(buyBoxSalePrice / 4, true) })}{' '}
+                        <button
+                          type="button"
+                          className="hm-pdp-bnpl__link font-medium underline underline-offset-2"
+                          onClick={() => setBnplModal('tamara')}
+                        >
+                          {t('product.bnpl.moreOptions')}
+                        </button>
+                      </p>
+                      <BnplLogo provider="tamara" size="md" />
+                    </div>
+                  </div>
+                </div>
+              ) : null}
 
               {aboutThisItemBlock}
 
@@ -3706,7 +4124,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
               {renderFbtSection('mobile')}
 
-              <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
+              <div className="bg-white">
                 <ProductDescription
                   product={product}
                   reviews={reviews}
@@ -3715,6 +4133,22 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                   showSuggestedProducts={false}
                   showMainDescription={true}
                   showOverviewSections={true}
+                  compactMobile={true}
+                  aPlusViewport="mobile"
+                  showAPlusContent={false}
+                />
+              </div>
+
+              <div className="hm-aplus-band lg:hidden">
+                <ProductDescription
+                  product={product}
+                  reviews={reviews}
+                  loadingReviews={loadingReviewsLocal || loadingReviews}
+                  onReviewAdded={onReviewAdded}
+                  showSuggestedProducts={false}
+                  showMainDescription={false}
+                  showOverviewSections={false}
+                  showAPlusContent={true}
                   compactMobile={true}
                   aPlusViewport="mobile"
                 />
@@ -3732,10 +4166,6 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
             </div>
 
-          </div>
-
-          {/* RIGHT: details and buy box */}
-          <div className="flex min-w-0 flex-col gap-6">
           {/* MIDDLE: Product details — desktop only */}
           <div className="relative z-0 hidden min-w-0 lg:block">
             <div className="hidden lg:block bg-white space-y-4" dir={isArabic ? 'rtl' : 'ltr'}>
@@ -3868,31 +4298,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
               ) : null}
 
               {/* Product Badges (middle column) */}
-              {product.attributes?.badges && product.attributes.badges.length > 0 && (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {product.attributes.badges.map((badge, index) => {
-                    const badgeLabel = typeof badge === 'string'
-                      ? badge.trim()
-                      : String(badge?.label || '').trim();
-                    if (!badgeLabel) return null;
-                    const mappedStyle = badgeStyleMap[badgeLabel.toLowerCase()] || {};
-                    const badgeStyle = {
-                      backgroundColor: badge?.backgroundColor || mappedStyle.backgroundColor || '#565959',
-                      color: badge?.textColor || mappedStyle.color || '#ffffff',
-                      borderRadius: mappedStyle.borderRadius || '0px'
-                    };
-                    return (
-                      <span
-                        key={`${badgeLabel}-${index}`}
-                        className="inline-flex items-center px-2.5 py-[3px] text-[12px] font-bold tracking-normal"
-                        style={badgeStyle}
-                      >
-                        {badgeLabel}
-                      </span>
-                    );
-                  })}
-                </div>
-              )}
+              {productBadgesBlock}
 
               {aboutThisItemBlock}
 
@@ -3914,24 +4320,28 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                   {bundleOptionsPanel}
                 </div>
               ) : null}
+            </div>
 
+            {renderFbtSection('desktop')}
+
+            <div className="mt-6 hidden lg:block" dir={isArabic ? 'rtl' : 'ltr'}>
               <ProductDescription
                 product={product}
                 reviews={reviews}
                 loadingReviews={loadingReviewsLocal || loadingReviews}
                 onReviewAdded={onReviewAdded}
                 showSuggestedProducts={false}
-                showMainDescription={false}
-                showOverviewSections={false}
+                showMainDescription={true}
+                showOverviewSections={true}
+                showAPlusContent={false}
+                aPlusViewport="desktop"
               />
             </div>
-
-            {renderFbtSection('desktop')}
           </div>
 
           {/* RIGHT: Product Info (buy box) — desktop/tablet only; mobile uses fixed bar below */}
-          <div className="min-w-0 w-full self-start overflow-hidden max-lg:hidden">
-          <div className="relative z-0 min-w-0 w-full rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4 xl:p-5" dir={isArabic ? 'rtl' : 'ltr'}>
+          <div ref={buyBoxRef} className="hm-product-buybox min-w-0 w-full self-start max-lg:hidden">
+          <div className="relative z-0 min-w-0 w-full rounded-xl border border-slate-200 bg-white p-3 shadow-sm lg:p-4 xl:p-5" dir={isArabic ? 'rtl' : 'ltr'}>
 
             {/* Special Offer - Countdown Timer */}
             {offerData?.countdownTimer && (
@@ -4299,29 +4709,26 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
             </div>
           ) : null}
           </div>
-          </div>
         </div>
       </div>
 
-      {/* Full product description below the grid — desktop only; mobile uses inline card above */}
-      <div className="hidden lg:block w-full max-w-[1400px] mx-auto px-4 sm:px-6 pb-8">
-        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none" dir={isArabic ? 'rtl' : 'ltr'}>
-          <div className="px-4 py-4 lg:p-0">
-            <ProductDescription
-              product={product}
-              reviews={reviews}
-              loadingReviews={loadingReviewsLocal || loadingReviews}
-              onReviewAdded={onReviewAdded}
-              showSuggestedProducts={false}
-              showMainDescription={true}
-              showOverviewSections={true}
-              aPlusViewport="desktop"
-            />
-          </div>
+      <div className="hm-aplus-band hidden lg:block">
+        <div className="storefront-navbar-inner" dir={isArabic ? 'rtl' : 'ltr'}>
+          <ProductDescription
+            product={product}
+            reviews={reviews}
+            loadingReviews={loadingReviewsLocal || loadingReviews}
+            onReviewAdded={onReviewAdded}
+            showSuggestedProducts={false}
+            showMainDescription={false}
+            showOverviewSections={false}
+            showAPlusContent={true}
+            aPlusViewport="desktop"
+          />
         </div>
       </div>
 
-      <div className="hidden w-full max-w-[1400px] mx-auto px-4 sm:px-6 pb-8 lg:block lg:pt-0">
+      <div className="storefront-navbar-inner hidden pb-8 lg:block lg:pt-0">
         <ProductReviewsSection
           product={product}
           reviews={reviewsToUse}
@@ -4366,6 +4773,34 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
           {buyboxCopy.vatText}
         </p>
       </FastDeliveryInfoPopup>
+
+      {bnplModal ? (
+        <div className="fixed inset-0 z-[95] flex items-end justify-center bg-black/40 p-4 sm:items-center" role="dialog" aria-modal="true">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl" dir={isArabic ? 'rtl' : 'ltr'}>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-base font-semibold text-gray-900">{t(`bnpl.modal.${bnplModal}.title`)}</p>
+                <p className="mt-1 text-sm text-gray-600">{t(`bnpl.modal.${bnplModal}.subtitle`)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBnplModal(null)}
+                aria-label={t('bnpl.modal.close')}
+                className="flex h-8 w-8 items-center justify-center rounded-full text-gray-500 hover:bg-gray-100"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <p className="mt-3 text-sm leading-relaxed text-gray-700">{t(`bnpl.modal.${bnplModal}.intro`)}</p>
+            <p className="mt-2 text-sm font-medium text-gray-900">
+              {t(`bnpl.modal.${bnplModal}.line`, {
+                amount: formatMoney(bnplModal === 'tabby' ? buyBoxSalePrice / 12 : buyBoxSalePrice / 4, true),
+              })}
+            </p>
+            <p className="mt-3 text-xs leading-relaxed text-gray-500">{t(`bnpl.modal.${bnplModal}.terms`)}</p>
+          </div>
+        </div>
+      ) : null}
 
       {isMansoryNoonProduct(product) && noonOfferOpen ? (
         <div className="hidden lg:block">
@@ -4435,6 +4870,61 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
 
       {renderFullViewGallery()}
       {renderFbtPopup()}
+
+      {showDesktopBuyBar ? (
+        <div className="hm-product-desktop-buybar fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur" dir={isArabic ? 'rtl' : 'ltr'}>
+          <div className="storefront-navbar-inner flex items-center gap-4 py-3">
+            <div className="relative h-12 w-12 shrink-0 overflow-hidden border border-slate-200 bg-white">
+              <Image
+                src={mainImage || PLACEHOLDER_IMAGE}
+                alt=""
+                fill
+                unoptimized
+                sizes="48px"
+                className="object-contain"
+              />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-gray-900">{productHeading}</p>
+              <p className="mt-0.5 text-sm font-semibold text-gray-900">
+                {renderSplitPrice(buyBoxSalePrice, {
+                  currencyClass: 'text-[12px] font-medium text-gray-900',
+                  mainClass: 'text-[18px] font-semibold leading-none text-gray-900',
+                  decimalClass: 'text-[11px] font-semibold leading-none text-gray-900',
+                  wrapperClass: 'inline-flex max-w-full items-start leading-none',
+                })}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {!isSelectionInStock ? (
+                <ProductNotifyMeForm
+                  productId={product._id}
+                  sku={String(selectedVariant?.sku || product.sku || '').trim()}
+                  defaultEmail={user?.email || ''}
+                />
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={handleAddToCart}
+                    className="h-10 rounded-lg bg-[#F8FEE6] px-4 text-[13px] font-semibold text-[#05090D] shadow-sm hover:bg-[#E5FA94]"
+                  >
+                    {t('common.addToCart')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleOrderNow}
+                    disabled={isOrderingNow}
+                    className="h-10 rounded-lg bg-[#C8F404] px-4 text-[13px] font-semibold text-[#05090D] shadow-sm hover:bg-[#ADD300] disabled:cursor-not-allowed disabled:bg-slate-200"
+                  >
+                    {t('common.buyNow')}
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Mobile Actions Bar */}
       <MobileProductActions
@@ -4549,19 +5039,32 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
           grid-template-columns: minmax(0, 1fr);
           column-gap: 0;
           row-gap: 12px;
+          align-items: start;
         }
         .product-mobile-frame {
-          width: min(100%, 72dvh);
+          width: min(100%, calc(72dvh * var(--product-image-ratio-factor, 1)));
           max-width: 100%;
           margin-inline: auto;
         }
+        @media (min-width: 768px) and (max-width: 1023px) {
+          .product-mobile-frame,
+          .hm-product-mobile-thumbs {
+            width: min(100%, calc(72dvh * var(--product-image-ratio-factor, 1)));
+            max-width: 100%;
+            margin-inline: auto;
+          }
+          .hm-product-mobile-thumbs--fit {
+            width: max-content;
+            max-width: 100%;
+          }
+        }
         @media (min-width: 1024px) {
           .product-page-grid {
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
-            align-items: start;
-            column-gap: 10px !important;
+            grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr) minmax(190px, 0.68fr) !important;
+            align-items: stretch;
+            column-gap: 16px !important;
             row-gap: 0 !important;
-            gap: 0 10px !important;
+            gap: 0 16px !important;
           }
           .product-page-grid > * {
             width: 100%;
@@ -4571,9 +5074,9 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
             padding-right: 0;
           }
           .product-main-frame {
-            width: min(100%, calc(100dvh - 8.5rem));
+            width: min(100%, calc((100dvh - 8.5rem) * var(--product-image-ratio-factor, 1)));
             max-width: 100%;
-            margin-inline: auto;
+            margin-inline: 0;
           }
         }
       `}</style>

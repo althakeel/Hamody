@@ -34,7 +34,7 @@ html:has([data-store-language-scope]) #Hamody-root {
 
 :root {
   --hm-font-body: var(--font-haffer-regular), "Haffer", "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif;
-  --hm-font-heading: var(--font-haffer-heading), "Haffer", "Segoe UI", Tahoma, "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif;
+  --hm-font-heading: var(--hm-font-body);
 }
 
 body,
@@ -57,8 +57,8 @@ h4,
 h5,
 h6,
 [role="heading"] {
-  font-family: var(--hm-font-heading);
-  font-style: italic;
+  font-family: var(--hm-font-body);
+  font-style: normal;
   font-weight: 500;
 }
 
@@ -93,6 +93,12 @@ html:not(:has([data-store-language-scope])) :is(
 ) :is(h1, h2, h3, h4, h5, h6, [role="heading"], a, button, p, span, li, bdi, label, input) {
   font-family: var(--hm-font-body);
   font-style: normal;
+}
+
+/* Public storefront uses one Haffer Regular face everywhere. */
+html:not(:has([data-store-language-scope])) body,
+html:not(:has([data-store-language-scope])) body *:not(svg):not(path):not(circle):not(rect):not(line):not(polyline):not(polygon):not(.navbar-deals-emoji):not(.navbar-deals-emoji-img) {
+  font-family: var(--hm-font-body) !important;
 }
 
 @layer components {
@@ -560,7 +566,8 @@ html:not(:has([data-store-language-scope])) :is(
     --home-banner-side-gap: 10rem;
 }
 
-.home-banner-column {
+.home-banner-column,
+.storefront-navbar-inner {
     box-sizing: border-box;
     width: 100%;
     max-width: var(--home-banner-max-width);
@@ -572,14 +579,16 @@ html:not(:has([data-store-language-scope])) :is(
 }
 
 @media (min-width: 640px) {
-    .home-banner-column {
+    .home-banner-column,
+    .storefront-navbar-inner {
         padding-left: 1.5rem;
         padding-right: 1.5rem;
     }
 }
 
 @media (min-width: 1024px) {
-    .home-banner-column {
+    .home-banner-column,
+    .storefront-navbar-inner {
         width: min(calc(100% - var(--home-banner-side-gap)), var(--home-banner-max-width));
         max-width: var(--home-banner-max-width);
         padding-left: 0;
@@ -648,10 +657,6 @@ html:not(:has([data-store-language-scope])) :is(
 
     @media (min-width: 1024px) {
         .shop-showcase-banner-row--full {
-            width: min(calc(100% - var(--home-banner-side-gap)), var(--home-banner-max-width));
-            max-width: var(--home-banner-max-width);
-            margin-left: auto;
-            margin-right: auto;
             aspect-ratio: var(--full-banner-desktop-ratio, 2800 / 831);
         }
     }
@@ -1028,8 +1033,9 @@ html:not(:has([data-store-language-scope])) :is(
     .oud-dive__stage {
         position: relative;
         width: 100%;
-        height: min(72vw, 628px);
-        min-height: 280px;
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 3840 / 1784;
         overflow: hidden;
         background: #e6d6bd;
         contain: paint;
@@ -1078,8 +1084,9 @@ html:not(:has([data-store-language-scope])) :is(
         position: sticky;
         top: var(--oud-sticky-top, 0px);
         z-index: 2;
-        height: calc(100svh - var(--oud-sticky-top, 0px));
-        min-height: 560px;
+        height: auto;
+        min-height: 0;
+        aspect-ratio: 3840 / 1784;
     }
 
     .oud-dive.is-live .oud-dive__pan,
@@ -1320,6 +1327,10 @@ html:not(:has([data-store-language-scope])) :is(
         }
     }
 
+    .oud-dive-cinematic {
+        display: none;
+    }
+
     .oud-banner-slider {
         display: block;
         width: 100%;
@@ -1328,6 +1339,7 @@ html:not(:has([data-store-language-scope])) :is(
 
     .oud-banner-slider__viewport {
         width: 100%;
+        height: auto;
         aspect-ratio: 3840 / 1784;
         overflow: hidden;
     }
@@ -1429,6 +1441,43 @@ html:not(:has([data-store-language-scope])) :is(
             margin-top: 14px;
             padding: 0 16px;
             font-size: 13px;
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .oud-banner-slider__copy {
+            width: min(42%, 540px);
+            padding: 40px 28px 48px 48px;
+        }
+
+        .oud-banner-slider__copy[dir='rtl'] {
+            padding: 40px 48px 48px 28px;
+        }
+
+        .oud-banner-slider__title {
+            font-size: clamp(36px, 3vw, 50px);
+        }
+
+        .oud-banner-slider__sub {
+            margin-top: 12px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .oud-banner-slider__btn {
+            min-height: 48px;
+            margin-top: 22px;
+            padding: 0 26px;
+            font-size: 14.5px;
+        }
+
+        .oud-banner-slider__dots {
+            bottom: 18px;
+            gap: 8px;
+        }
+
+        .oud-banner-slider__dots button {
+            height: 8px;
         }
     }
 

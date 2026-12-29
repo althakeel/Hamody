@@ -275,8 +275,9 @@ export default function AccountSecurityPage() {
   const idleMinutes = Math.round(idleMs / 60000);
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
-      <div className="max-w-2xl mx-auto space-y-6">
+    <div className="min-h-screen bg-gray-50 py-8">
+      <div className="storefront-navbar-inner">
+      <div className="max-w-2xl space-y-6">
         <PageTitle title={tx('Account security', 'أمان الحساب')} />
         <p className="text-sm text-gray-600">
           {tx(
@@ -435,6 +436,7 @@ export default function AccountSecurityPage() {
             </ul>
           )}
         </section>
+      </div>
       </div>
     </div>
   );

@@ -37,7 +37,7 @@ export async function POST(req) {
             _id: { $in: validProductIds },
             published: { $ne: false },
         })
-            .select('name nameAr slug price mrp AED images externalImages brand brandAr category categories inStock stockQuantity fastDelivery freeShippingEligible useProductsPath imageAspectRatio imageBadgeIds shortDescription shortDescriptionAr shortDescription2 sku hasVariants variants allowReturn allowReplacement published createdAt legacySourceId specTableRows')
+            .select('name nameAr slug price mrp AED images externalImages brand brandAr category categories inStock stockQuantity traditionalProduct fastDelivery freeShippingEligible useProductsPath imageAspectRatio imageBadgeIds shortDescription shortDescriptionAr shortDescription2 sku hasVariants variants allowReturn allowReplacement published createdAt legacySourceId specTableRows')
             .lean();
 
         try {

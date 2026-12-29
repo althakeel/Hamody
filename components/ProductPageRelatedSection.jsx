@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCarousel from '@/components/ProductCarousel';
 import { useAuth } from '@/lib/useAuth';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
@@ -29,6 +30,8 @@ export default function ProductPageRelatedSection({
   const [tab, setTab] = useState('related');
   const [recentProducts, setRecentProducts] = useState([]);
   const [progress, setProgress] = useState(0);
+  const [canScrollPrev, setCanScrollPrev] = useState(false);
+  const [canScrollNext, setCanScrollNext] = useState(false);
 
   const related = useMemo(
     () => (Array.isArray(relatedProducts) ? relatedProducts : []).slice(0, DISPLAY_LIMIT),
@@ -108,7 +111,10 @@ export default function ProductPageRelatedSection({
 
     const update = () => {
       const max = scroller.scrollWidth - scroller.clientWidth;
-      setProgress(max > 0 ? Math.min(1, Math.max(0, scroller.scrollLeft / max)) : 0);
+      const offset = Math.abs(scroller.scrollLeft);
+      setProgress(max > 0 ? Math.min(1, Math.max(0, offset / max)) : 0);
+      setCanScrollPrev(offset > 2);
+      setCanScrollNext(max > 2 && offset < max - 2);
     };
 
     update();
@@ -120,6 +126,20 @@ export default function ProductPageRelatedSection({
     };
   }, [tab, activeProducts.length]);
 
+  const scrollRelated = (direction) => {
+    const scroller = sectionRef.current?.querySelector('[aria-label="Product carousel"]');
+    if (!scroller) return;
+    const card = scroller.firstElementChild;
+    const styles = window.getComputedStyle(scroller);
+    const gap = parseFloat(styles.columnGap || styles.gap || '12') || 12;
+    const step = card ? card.getBoundingClientRect().width + gap : scroller.clientWidth * 0.8;
+    const sign = isArabic ? -1 : 1;
+    scroller.scrollBy({
+      left: direction === 'next' ? step * sign : -step * sign,
+      behavior: 'smooth',
+    });
+  };
+
   if (!showRelatedTab && !showRecentTab) return null;
 
   return (
@@ -129,7 +149,7 @@ export default function ProductPageRelatedSection({
       dir={isArabic ? 'rtl' : 'ltr'}
       aria-label={t('product.youMayAlsoLike')}
     >
-      <div className="hm-pdp-related__inner">
+      <div className="hm-pdp-related__inner storefront-navbar-inner">
         <div className="hm-pdp-related__tabs" role="tablist" aria-label={t('product.youMayAlsoLike')}>
           {showRelatedTab ? (
             <button
@@ -168,8 +188,28 @@ export default function ProductPageRelatedSection({
               cardWidthVariant="pdpRelated"
               cardVariant="pdp"
             />
-            <div className="hm-pdp-related__progress" aria-hidden="true">
-              <span style={{ width: `${Math.max(18, progress * 100)}%` }} />
+            <div className="hm-pdp-related__slider">
+              <button
+                type="button"
+                className="hm-pdp-related__slider-btn"
+                onClick={() => scrollRelated('prev')}
+                disabled={!canScrollPrev}
+                aria-label={t('product.relatedScrollPrev')}
+              >
+                {isArabic ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+              </button>
+              <div className="hm-pdp-related__progress" aria-hidden="true">
+                <span style={{ width: `${Math.max(18, progress * 100)}%` }} />
+              </div>
+              <button
+                type="button"
+                className="hm-pdp-related__slider-btn"
+                onClick={() => scrollRelated('next')}
+                disabled={!canScrollNext}
+                aria-label={t('product.relatedScrollNext')}
+              >
+                {isArabic ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+              </button>
             </div>
           </>
         ) : (

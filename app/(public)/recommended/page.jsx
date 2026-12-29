@@ -243,7 +243,7 @@ function RecommendedContent() {
   if (!loading && !sectionEnabled) {
     return (
       <div className="min-h-screen bg-white" dir={isArabic ? 'rtl' : 'ltr'}>
-        <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-16 text-center">
+        <div className="storefront-navbar-inner py-16 text-center">
           <p className="text-lg font-medium text-gray-700">{t('recommended.emptyTitle')}</p>
           <p className="mt-2 text-sm text-gray-500">{t('recommended.emptySubtitle')}</p>
           <button
@@ -260,7 +260,7 @@ function RecommendedContent() {
 
   return (
     <div className="min-h-screen bg-white" dir={isArabic ? 'rtl' : 'ltr'}>
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8">
+      <div className="storefront-navbar-inner py-8">
         <div className={`mb-6 mt-6 ${isArabic ? 'text-right' : ''}`}>
           <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
             {t('recommended.eyebrow')}

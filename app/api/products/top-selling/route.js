@@ -4,7 +4,7 @@ import dbConnect from '@/lib/mongodb';
 import Order from '@/models/Order';
 import Product from '@/models/Product';
 import { getCachedData, setCachedData, generateCacheKey } from '@/lib/cache';
-import { sortOutOfStockLast, STOREFRONT_PUBLISHED_FILTER } from '@/lib/productVisibility';
+import { sortStorefrontListing, STOREFRONT_PUBLISHED_FILTER } from '@/lib/productVisibility';
 import { attachProductRatings } from '@/lib/attachProductRatings';
 import {
   productMatchesCatalogQuery,
@@ -76,7 +76,7 @@ async function getRankedSalesRows({ orderMatch, fetchLimit }) {
       },
     },
     { $match: { unitsSold: { $gt: 0 } } },
-    { $sort: { unitsSold: -1, orderCount: -1 } },
+    { $sort: { traditionalProduct: -1, unitsSold: -1, orderCount: -1 } },
     { $limit: fetchLimit },
   ]).allowDiskUse(true);
 }
@@ -142,7 +142,7 @@ async function buildSoldCountList({ storeId }) {
   };
 
   const products = await Product.find(productMatch)
-    .sort({ soldCount: -1, updatedAt: -1 })
+    .sort({ traditionalProduct: -1, soldCount: -1, updatedAt: -1 })
     .limit(MAX_RANKED)
     .lean();
 
@@ -217,8 +217,9 @@ export async function GET(request) {
     }
     rankedList = rankedList.filter((product) => productMatchesCatalogQuery(product, catalogQuery));
     if (catalogQuery.sortBy && catalogQuery.sortBy !== 'popularity') {
-      rankedList = sortOutOfStockLast(sortCatalogProducts(rankedList, catalogQuery.sortBy));
+      rankedList = sortCatalogProducts(rankedList, catalogQuery.sortBy);
     }
+    rankedList = sortStorefrontListing(rankedList);
     const total = rankedList.length;
     const page = rankedList.slice(offset, offset + limit);
     const nextOffset = offset + page.length;

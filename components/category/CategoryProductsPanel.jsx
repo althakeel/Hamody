@@ -10,6 +10,7 @@ import { decodeHtmlEntities } from '@/lib/displayText';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
 import { PRODUCT_CARD_GRID_CLASS_5 } from '@/lib/storefrontCarousel';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+import { sortTraditionalFirst } from '@/lib/productVisibility';
 
 function listingNeedsClientSort(sortBy = 'newest') {
   return sortBy === 'rating' || sortBy === 'discount' || sortBy === 'popularity';
@@ -236,8 +237,8 @@ export default function CategoryProductsPanel({
 
   const filteredAndSortedProducts = useMemo(() => {
     const filtered = applyRatingFilter(pageProducts, activeFilters.rating);
-    if (!listingNeedsClientSort(activeFilters.sortBy)) return filtered;
-    return sortProducts(filtered, activeFilters.sortBy);
+    if (!listingNeedsClientSort(activeFilters.sortBy)) return sortTraditionalFirst(filtered);
+    return sortTraditionalFirst(sortProducts(filtered, activeFilters.sortBy));
   }, [pageProducts, activeFilters]);
 
   const hasActiveFilters =

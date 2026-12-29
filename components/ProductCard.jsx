@@ -545,41 +545,41 @@ const ProductCard = ({
             type="button"
             onClick={handleToggleWishlist}
             disabled={wishlistBusy}
-            className="absolute end-2 top-2 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)] disabled:opacity-60"
+            className="hm-card-action hm-card-action--wish"
             aria-label={t('product.addToWishlist')}
             aria-pressed={inWishlist}
           >
-            <Heart size={15} strokeWidth={1.3} fill={inWishlist ? 'currentColor' : 'none'} className={inWishlist ? 'text-[#B3261E]' : 'text-[#1C1714]'} />
+            <Heart size={16} strokeWidth={1.6} fill={inWishlist ? 'currentColor' : 'none'} className={inWishlist ? 'hm-card-action__icon hm-card-action__icon--wish-on' : 'hm-card-action__icon'} />
           </button>
           {!isOutOfStock ? (
             inCart ? (
-              <div className="absolute bottom-2 end-2 z-20 flex h-9 items-center overflow-hidden rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]">
+              <div className="hm-card-qty">
                 <button
                   type="button"
                   onClick={(event) => changeQuantity(event, -1)}
-                  className="inline-flex h-9 w-7 items-center justify-center"
+                  className="hm-card-qty__btn"
                   aria-label={itemQuantity === 1 ? 'Remove from cart' : 'Decrease quantity'}
                 >
-                  {itemQuantity === 1 ? <Trash2 size={13} /> : <Minus size={13} />}
+                  {itemQuantity === 1 ? <Trash2 size={13} strokeWidth={1.7} /> : <Minus size={13} strokeWidth={1.7} />}
                 </button>
-                <span className="min-w-3 text-center text-xs font-medium">{itemQuantity}</span>
+                <span className="hm-card-qty__value">{itemQuantity}</span>
                 <button
                   type="button"
                   onClick={(event) => changeQuantity(event, 1)}
-                  className="inline-flex h-9 w-7 items-center justify-center"
+                  className="hm-card-qty__btn"
                   aria-label="Increase quantity"
                 >
-                  <Plus size={13} />
+                  <Plus size={13} strokeWidth={1.7} />
                 </button>
               </div>
             ) : (
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="absolute bottom-2 end-2 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#ECE6DE] bg-white text-[#1C1714] shadow-[0_10px_24px_-14px_rgba(0,0,0,0.35)]"
+                className="hm-card-action hm-card-action--cart"
                 aria-label={t('common.addToCart')}
               >
-                <ShoppingBag size={15} strokeWidth={1.3} className="text-[#1C1714]" />
+                <ShoppingBag size={16} strokeWidth={1.6} className="hm-card-action__icon" />
               </button>
             )
           ) : null}

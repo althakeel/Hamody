@@ -434,7 +434,7 @@ function OrderSuccessContent() {
             <div className="absolute bottom-0 right-0 h-80 w-80 rounded-full bg-sky-200/40 blur-3xl" />
           </div>
 
-          <div className="relative mx-auto max-w-5xl">
+          <div className="storefront-navbar-inner relative">
             {/* Hero */}
             <div className="mb-8 text-center">
               <div className="mx-auto mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-emerald-400 to-green-600 shadow-lg shadow-emerald-500/30">

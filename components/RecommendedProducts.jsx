@@ -18,7 +18,7 @@ import {
   PRODUCT_CARD_GRID_CLASS,
 } from '@/lib/storefrontCarousel';
 import { useMemo } from 'react';
-import { filterStorefrontInStockProducts } from '@/lib/productVisibility';
+import { filterStorefrontInStockProducts, sortTraditionalFirst } from '@/lib/productVisibility';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { pickHomeSectionCopy } from '@/lib/homeSectionCopy';
 import { useHomeSectionCopy } from '@/lib/useHomeSectionCopy';
@@ -240,7 +240,7 @@ export default function RecommendedProducts({ initialProducts = [] }) {
     fetchRecentlyViewed();
   }, [products, user, getToken]);
 
-  const productsToRender = manualRecommendedProducts.length > 0 ? manualRecommendedProducts : fallbackManualProducts;
+  const productsToRender = sortTraditionalFirst(manualRecommendedProducts.length > 0 ? manualRecommendedProducts : fallbackManualProducts);
   const hasManualRecommendations = productsToRender.length > 0;
 
   if (batchLoading && productsToRender.length === 0) {

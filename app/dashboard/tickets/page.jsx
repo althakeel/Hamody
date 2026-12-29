@@ -97,7 +97,7 @@ export default function TicketsPage() {
 
   if (user === null) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-10">
+      <div className="storefront-navbar-inner py-10">
         <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Support Tickets', 'تذاكر الدعم')}</h1>
         <p className="text-slate-600 mb-6">{tx('Please sign in to view your support tickets.', 'يرجى تسجيل الدخول لعرض تذاكر الدعم.')}</p>
         <Link href="/" className="inline-block px-4 py-2 bg-[#C8F404] text-[#05090D] rounded-lg">{tx('Go to Home', 'العودة للرئيسية')}</Link>
@@ -156,7 +156,7 @@ export default function TicketsPage() {
   })
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div className="storefront-navbar-inner py-10 grid grid-cols-1 md:grid-cols-4 gap-6">
       <DashboardSidebar />
       <main className="md:col-span-3">
         <div className="flex justify-between items-center mb-6">

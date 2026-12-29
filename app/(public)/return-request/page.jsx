@@ -251,8 +251,9 @@ function ReturnRequestForm() {
 
     if (submitted) {
         return (
-            <div className="bg-gray-50 py-8 px-4" dir={isArabic ? 'rtl' : 'ltr'}>
-                <div className="max-w-3xl mx-auto min-h-[60vh]">
+            <div className="bg-gray-50 py-8" dir={isArabic ? 'rtl' : 'ltr'}>
+                <div className="storefront-navbar-inner min-h-[60vh]">
+                <div className="max-w-3xl">
                     <PageTitle heading={tx('Return / Replace', 'إرجاع / استبدال')} text={tx('Your request has been recorded', 'تم تسجيل طلبك')} path="/orders" linkText={tx('Back to Orders', 'العودة إلى الطلبات')} />
                     <div className="bg-white rounded-xl shadow-lg p-6 mt-6 space-y-3">
                         <p className="text-lg font-semibold text-gray-900">{submitted.returnNumber}</p>
@@ -270,6 +271,7 @@ function ReturnRequestForm() {
                             {tx('Back to My Orders', 'العودة إلى طلباتي')}
                         </button>
                     </div>
+                </div>
                 </div>
             </div>
         );
@@ -296,8 +298,9 @@ function ReturnRequestForm() {
             }
         };
         return (
-            <div className="bg-gray-50 py-8 px-4" dir={isArabic ? 'rtl' : 'ltr'}>
-                <div className="max-w-3xl mx-auto min-h-[60vh]">
+            <div className="bg-gray-50 py-8" dir={isArabic ? 'rtl' : 'ltr'}>
+                <div className="storefront-navbar-inner min-h-[60vh]">
+                <div className="max-w-3xl">
                     <PageTitle heading={tx('Return / Replace', 'إرجاع / استبدال')} text={tx(`${infoRequest.returnNumber} needs more information`, `${infoRequest.returnNumber} يحتاج إلى مزيد من المعلومات`)} path="/orders" linkText={tx('Back to Orders', 'العودة إلى الطلبات')} />
                     <div className="bg-white rounded-xl shadow-lg p-6 mt-6 space-y-4">
                         <p className="text-gray-700">{infoRequest.infoRequestedMessage}</p>
@@ -318,6 +321,7 @@ function ReturnRequestForm() {
                         </button>
                     </div>
                 </div>
+                </div>
             </div>
         );
     }
@@ -325,8 +329,9 @@ function ReturnRequestForm() {
     const replacementEligible = order?.orderItems?.filter((item) => getOrderLineProduct(item).allowReplacement !== false) || [];
 
     return (
-        <div className="bg-gray-50 py-8 px-4" dir={isArabic ? 'rtl' : 'ltr'}>
-            <div className="max-w-3xl mx-auto min-h-[60vh]">
+        <div className="bg-gray-50 py-8" dir={isArabic ? 'rtl' : 'ltr'}>
+            <div className="storefront-navbar-inner min-h-[60vh]">
+            <div className="max-w-3xl">
                 <PageTitle 
                     heading={tx('Return / Replace', 'إرجاع / استبدال')}
                     text={tx(
@@ -676,6 +681,7 @@ function ReturnRequestForm() {
                         {uploading ? tx('Uploading...', 'جارٍ الرفع...') : tx('Submit Request', 'إرسال الطلب')}
                     </button>
                 </div>
+            </div>
             </div>
         </div>
     );

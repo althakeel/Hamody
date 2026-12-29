@@ -704,7 +704,7 @@ function TrackOrderPageInner() {
     <>
       {/* <Navbar /> removed, now global via ClientLayout */}
       <div className="bg-slate-50 py-12" dir={isArabic ? 'rtl' : 'ltr'}>
-        <div className="max-w-5xl mx-auto px-4">
+        <div className="storefront-navbar-inner">
           <div className="text-center mb-8">
             <h1 className="text-3xl font-bold text-slate-800 mb-2">{copy.title}</h1>
             <p className="text-slate-600">{copy.subtitle}</p>

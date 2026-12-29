@@ -496,7 +496,7 @@ export default function DashboardOrdersPage() {
 
   if (user === null) {
     return (
-      <div className="max-w-4xl mx-auto px-4 py-10">
+      <div className="storefront-navbar-inner py-10">
         <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Dashboard / Orders', 'لوحة الحساب / الطلبات')}</h1>
         <p className="text-slate-600 mb-6">{tx('Please sign in to view your orders.', 'يرجى تسجيل الدخول لعرض طلباتك.')}</p>
         <button
@@ -511,7 +511,7 @@ export default function DashboardOrdersPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div className="storefront-navbar-inner py-10 grid grid-cols-1 md:grid-cols-4 gap-6">
         <DashboardSidebar />
 
         <main className="md:col-span-3">

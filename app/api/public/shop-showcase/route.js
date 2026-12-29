@@ -12,7 +12,7 @@ import { DEFAULT_FRONT_PROMO_CARDS, normalizeFrontPromoCards } from '@/lib/front
 import { normalizeOudBannerCopy } from '@/lib/oudBannerCopy'
 import { normalizeOudBannerImages } from '@/lib/oudBannerImages'
 import { resolvePublicStorePreference } from '@/lib/storePreferencePublic'
-import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER } from '@/lib/productVisibility'
+import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER, sortTraditionalFirst } from '@/lib/productVisibility'
 import { BRANDS_BANNER_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
 import { normalizeSecondaryBannerBackground, SECONDARY_BANNER_BACKGROUND_DEFAULTS } from '@/lib/secondaryBannerBackground'
 
@@ -373,7 +373,7 @@ async function loadShopShowcase() {
             ...STOREFRONT_PUBLISHED_FILTER,
             ...STOREFRONT_IN_STOCK_FILTER,
           })
-            .select('_id name slug images price AED inStock stockQuantity')
+            .select('_id name slug images price AED inStock stockQuantity traditionalProduct')
             .lean()
         : Promise.resolve([]),
       validProductIds.length
@@ -382,7 +382,7 @@ async function loadShopShowcase() {
             ...STOREFRONT_PUBLISHED_FILTER,
             ...STOREFRONT_IN_STOCK_FILTER,
           })
-            .select('_id name slug images price AED inStock stockQuantity')
+            .select('_id name slug images price AED inStock stockQuantity traditionalProduct')
             .lean()
         : Promise.resolve([]),
       validCategoryIds.length
@@ -400,8 +400,8 @@ async function loadShopShowcase() {
 
     const payload = {
       config,
-      sectionProducts: orderByIds(sectionProducts, validSectionProductIds),
-      products: orderByIds(products, validProductIds),
+      sectionProducts: sortTraditionalFirst(orderByIds(sectionProducts, validSectionProductIds)),
+      products: sortTraditionalFirst(orderByIds(products, validProductIds)),
       categories: orderByIds(categories, validCategoryIds)
     }
 

@@ -126,7 +126,7 @@ export default function AboutUsPage() {
       dir={isArabic ? 'rtl' : 'ltr'}
       className="about-us-page w-full bg-[#f7f6f3] text-[#171717]"
     >
-      <section className="mx-auto w-full max-w-[1200px] px-4 pb-10 pt-8 sm:px-6 sm:pt-12">
+      <section className="storefront-navbar-inner pb-10 pt-8 sm:pt-12">
         <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_24px_80px_-48px_rgba(15,23,42,0.45)]">
           <div className="grid lg:grid-cols-[1.15fr_0.85fr]">
             <div className="flex flex-col justify-center px-6 py-10 sm:px-10 sm:py-14 lg:px-14">
@@ -176,7 +176,7 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 sm:py-12">
+      <section className="storefront-navbar-inner py-8 sm:py-12">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E52721]">{copy.whoEyebrow}</p>
         <div className="mt-4 grid gap-8 lg:grid-cols-[0.8fr_1.2fr]">
           <h2 className="text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl">
@@ -199,7 +199,7 @@ export default function AboutUsPage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 sm:py-12">
+      <section className="storefront-navbar-inner py-8 sm:py-12">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E52721]">{copy.offerEyebrow}</p>
         <h2 className="mt-3 max-w-2xl text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl">
           {copy.offerTitle}
@@ -217,7 +217,7 @@ export default function AboutUsPage() {
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-slate-500">{copy.offerFoot}</p>
       </section>
 
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-8 sm:px-6 sm:pb-16 sm:py-12">
+      <section className="storefront-navbar-inner py-8 sm:pb-16 sm:py-12">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E52721]">{copy.whyEyebrow}</p>
         <h2 className="mt-3 max-w-2xl text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl">
           {copy.whyTitle}
@@ -236,7 +236,7 @@ export default function AboutUsPage() {
       </section>
 
       <section className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-4 py-12 sm:px-6 sm:py-16 lg:flex-row lg:items-center lg:justify-between">
+        <div className="storefront-navbar-inner flex flex-col gap-6 py-12 sm:py-16 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl">
             <h2 className="text-3xl font-extrabold tracking-tight text-[#111111] sm:text-4xl">
               {copy.closeTitle}

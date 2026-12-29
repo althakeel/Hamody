@@ -2,13 +2,13 @@ import dbConnect from "@/lib/mongodb";
 import HomeSection from "@/models/HomeSection";
 import Product from "@/models/Product";
 import { NextResponse } from "next/server";
-import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER, isStorefrontProductInStock } from '@/lib/productVisibility';
+import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER, isStorefrontProductInStock, sortTraditionalFirst } from '@/lib/productVisibility';
 import { getCachedData, setCachedData } from '@/lib/cache';
 
 const HOME_SECTIONS_CACHE_KEY = 'public:home-sections:v1';
 const HOME_SECTIONS_CACHE_TTL = 120;
 
-const PRODUCT_SELECT = '_id name price mrp AED images inStock stockQuantity';
+const PRODUCT_SELECT = '_id name price mrp AED images inStock stockQuantity traditionalProduct';
 
 function mapSectionProducts(productIds, productMap) {
   return (productIds || [])
@@ -77,7 +77,7 @@ export async function GET() {
       layout: selection.layout,
       bannerCtaText: selection.bannerCtaText,
       bannerCtaLink: selection.bannerCtaLink,
-      products: mapSectionProducts(selection.productIds, productMap),
+      products: sortTraditionalFirst(mapSectionProducts(selection.productIds, productMap)),
     }));
 
     const body = { sections: payload };

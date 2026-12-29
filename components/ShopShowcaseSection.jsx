@@ -824,7 +824,7 @@ export default function ShopShowcaseSection({
           onMouseEnter={closeCategoryFlyout}
         >
           {fullWidthBanner ? (
-            <div className="w-full overflow-hidden">
+            <div className={`${HOME_BANNER_COLUMN_CLASS} overflow-hidden`}>
               {renderShowcaseBanner(fullWidthBanner, 'full')}
             </div>
           ) : null}

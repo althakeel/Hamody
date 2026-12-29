@@ -5,14 +5,15 @@ import Link from 'next/link';
 import { getContentDirection } from '@/lib/storefrontLanguage';
 
 const COLUMN_TITLE_CLASS =
-  'mb-2 flex min-h-[2rem] items-end text-start text-[11px] font-semibold uppercase leading-4 tracking-[0.12em] text-[#6F6F6F] transition hover:text-black sm:mb-3 sm:min-h-[2.5rem] sm:text-[12px] rtl:tracking-normal';
+  'mb-2 flex min-w-0 min-h-[2rem] items-end text-start text-[11px] font-semibold uppercase leading-4 tracking-[0.12em] text-[#6F6F6F] transition hover:text-black sm:mb-3 sm:min-h-[2.5rem] sm:text-[12px] rtl:tracking-normal';
 const COLUMN_LINK_CLASS =
-  'block text-start text-[13px] leading-5 text-[#2A2A2A] transition hover:text-black sm:text-[14px] sm:leading-6 lg:text-[15px]';
+  'block min-w-0 break-words text-start text-[13px] leading-5 text-[#2A2A2A] transition hover:text-black sm:text-[14px] sm:leading-6 lg:text-[15px]';
 
 export default function NavbarHeaderMegaMenu({
   menu,
   shopAllLabel,
   exploreLabel,
+  isRtl = false,
   onNavigate,
   onMouseEnter,
   onMouseLeave,
@@ -42,15 +43,18 @@ export default function NavbarHeaderMegaMenu({
       ? 'columns-1 sm:columns-2'
       : columns.length === 3
         ? 'columns-1 sm:columns-2 lg:columns-3'
-        : 'columns-1 sm:columns-2 lg:columns-3 xl:columns-4';
+        : 'columns-1 sm:columns-2 lg:columns-3 2xl:columns-4';
+  const hasArrows = slides.length > 1;
 
   return (
     <div
-      className="absolute inset-x-0 top-full z-[80] max-h-[calc(100dvh-7.25rem)] overflow-y-auto overscroll-contain border-t border-[#E8E8E8] bg-white shadow-[0_28px_48px_rgba(15,23,42,0.12)]"
+      data-navbar-mega-menu
+      dir={isRtl ? 'rtl' : 'ltr'}
+      className="absolute inset-x-0 top-full z-[80] max-h-[calc(100dvh-var(--storefront-header-height,7.5rem))] w-full overflow-x-hidden overflow-y-auto overscroll-contain border-t border-[#E8E8E8] bg-white shadow-[0_28px_48px_rgba(15,23,42,0.12)]"
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >
-      <div className="mx-auto grid w-full max-w-[1780px] grid-cols-1 items-start gap-5 px-4 py-4 sm:gap-6 sm:px-6 sm:py-5 lg:grid-cols-[minmax(0,1fr)_minmax(240px,32%)] lg:gap-6 lg:px-8 lg:py-5 xl:grid-cols-[minmax(0,1fr)_minmax(320px,38%)] xl:gap-8 xl:px-16 xl:py-7">
+      <div className="storefront-navbar-inner grid grid-cols-1 items-start gap-5 py-4 sm:gap-6 sm:py-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,40%)] lg:gap-8 lg:py-6 xl:grid-cols-[minmax(0,1fr)_minmax(420px,38%)] xl:gap-10 xl:py-7">
         <div className="flex min-w-0 flex-col">
           <div className={`${columnFlowClass} [column-gap:1.25rem] sm:[column-gap:1.5rem] xl:[column-gap:2rem]`}>
             {columns.map((column) => (
@@ -62,13 +66,13 @@ export default function NavbarHeaderMegaMenu({
                       onClick={onNavigate}
                       className={COLUMN_TITLE_CLASS}
                     >
-                      <bdi dir={getContentDirection(column.title)} className="break-words">
+                      <bdi dir={getContentDirection(column.title)} className="min-w-0 break-words">
                         {column.title}
                       </bdi>
                     </Link>
                   ) : (
                     <p className={COLUMN_TITLE_CLASS}>
-                      <bdi dir={getContentDirection(column.title)} className="break-words">
+                      <bdi dir={getContentDirection(column.title)} className="min-w-0 break-words">
                         {column.title}
                       </bdi>
                     </p>
@@ -82,7 +86,7 @@ export default function NavbarHeaderMegaMenu({
                       onClick={onNavigate}
                       className={COLUMN_LINK_CLASS}
                     >
-                      <bdi dir={getContentDirection(link.label)} className="break-words">
+                      <bdi dir={getContentDirection(link.label)} className="min-w-0 break-words">
                         {link.label}
                       </bdi>
                     </Link>
@@ -105,38 +109,38 @@ export default function NavbarHeaderMegaMenu({
             <div className="relative overflow-hidden bg-[#F3EBDD]">
               <div
                 className="flex transition-transform duration-500 ease-out"
-                style={{ transform: `translateX(-${slideIndex * 100}%)` }}
+                style={{ transform: `translateX(${(isRtl ? 1 : -1) * slideIndex * 100}%)` }}
               >
                 {slides.map((entry) => (
                   <Link
                     key={entry.id || entry.href}
                     href={entry.href}
                     onClick={onNavigate}
-                    className="grid min-h-[180px] w-full shrink-0 bg-[#F3EBDD] sm:grid-cols-2 lg:min-h-[200px] xl:min-h-[220px]"
+                    className="grid min-h-[180px] w-full min-w-0 shrink-0 grid-cols-[minmax(0,1fr)] bg-[#F3EBDD] sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:min-h-[200px] xl:min-h-[220px]"
                   >
                     <div className="relative min-h-[160px] bg-[#F7F1E7] sm:min-h-[180px] xl:min-h-[220px]">
                       {entry.image ? (
                         <img
                           src={entry.image}
                           alt={entry.title}
-                          className="absolute inset-0 h-full w-full object-contain p-4"
+                          className={`absolute inset-0 h-full w-full object-contain p-4 ${hasArrows ? 'ps-12' : ''}`}
                         />
                       ) : null}
                     </div>
-                    <div className="flex min-w-0 flex-col justify-center px-4 py-5 sm:px-5 lg:px-5 lg:py-6 xl:px-7 xl:py-8">
+                    <div className={`flex min-w-0 flex-col justify-center py-5 ps-4 lg:py-6 lg:ps-5 xl:py-8 xl:ps-7 ${hasArrows ? 'pe-12 xl:pe-14' : 'pe-4 lg:pe-5 xl:pe-7'}`}>
                       <p className="text-start text-[11px] font-semibold uppercase leading-4 tracking-[0.12em] text-[#8A8176] rtl:tracking-normal">
-                        <bdi dir={getContentDirection(entry.eyebrow)} className="break-words">
+                        <bdi dir={getContentDirection(entry.eyebrow)} className="min-w-0 break-words">
                           {entry.eyebrow}
                         </bdi>
                       </p>
-                      <p className="mt-3 text-start text-[20px] font-medium leading-snug tracking-[-0.02em] text-[#1A1A1A] sm:text-[22px] xl:text-[28px]">
-                        <bdi dir={getContentDirection(entry.title)} className="break-words">
+                      <p className="mt-3 text-start break-words text-[20px] font-medium leading-snug tracking-[-0.02em] text-[#1A1A1A] xl:text-[24px] 2xl:text-[28px]">
+                        <bdi dir={getContentDirection(entry.title)} className="min-w-0 break-words">
                           {entry.title}
                         </bdi>
                       </p>
                       <span className="mt-4 inline-flex items-center gap-1 text-[12px] font-semibold uppercase tracking-[0.12em] text-[#1A1A1A] xl:mt-5 rtl:tracking-normal">
                         {exploreLabel}
-                        <span aria-hidden="true">→</span>
+                        <span aria-hidden="true" className="inline-block rtl:-scale-x-100">→</span>
                       </span>
                     </div>
                   </Link>

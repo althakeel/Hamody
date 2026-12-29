@@ -385,7 +385,7 @@ function ShopContent() {
 
     return (
         <div className="min-h-screen bg-white" dir={isArabic ? 'rtl' : 'ltr'}>
-            <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8">
+            <div className="storefront-navbar-inner py-8">
                 <div className={`mb-6 mt-6 ${isArabic ? 'text-right' : ''}`}>
                     <h1 className="text-3xl font-bold text-gray-900 mb-2">
                         {pageTitle}

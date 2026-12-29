@@ -65,7 +65,7 @@ export async function GET(request) {
       // Only in-stock products
       { $match: { inStock: true } },
       // Sort by rating desc, then count desc
-      { $sort: { averageRating: -1, ratingCount: -1, createdAt: -1 } },
+      { $sort: { traditionalProduct: -1, averageRating: -1, ratingCount: -1, createdAt: -1 } },
       { $limit: limit },
       // Project minimal fields to reduce payload
       {
@@ -83,6 +83,7 @@ export async function GET(request) {
           variants: 1,
           attributes: 1,
           fastDelivery: 1,
+          traditionalProduct: 1,
           stockQuantity: 1,
           createdAt: 1,
           averageRating: 1,

@@ -258,7 +258,7 @@ export default function SitemapPageView({ sections = [], products = {}, stats = 
           }}
         />
 
-        <div className="relative mx-auto max-w-[1280px] px-4 py-14 md:py-20">
+        <div className="storefront-navbar-inner relative py-14 md:py-20">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#C8F404]">
             {HAMODY_BRAND_NAME}
           </p>
@@ -288,7 +288,7 @@ export default function SitemapPageView({ sections = [], products = {}, stats = 
         </div>
       </header>
 
-      <div className="mx-auto grid max-w-[1280px] gap-10 px-4 py-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:py-14">
+      <div className="storefront-navbar-inner grid gap-10 py-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:py-14">
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#5E6870]">{copy.jumpTo}</p>
           <nav className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">

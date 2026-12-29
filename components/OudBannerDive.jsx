@@ -126,9 +126,23 @@ function beatState(progress, window) {
 }
 
 function stickyHeaderOffset() {
+  const navbars = [...document.querySelectorAll('[data-storefront-navbar]')].filter((el) => {
+    const style = getComputedStyle(el);
+    const rect = el.getBoundingClientRect();
+    return style.display !== 'none' && rect.height > 40 && (style.position === 'fixed' || style.position === 'sticky');
+  });
+  const navbar = navbars.find((el) => {
+    const top = el.getBoundingClientRect().top;
+    return top <= 1 && top >= -1;
+  }) || navbars[0];
+  if (navbar) return Math.round(navbar.getBoundingClientRect().height);
+
+  const cssHeight = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--storefront-header-height'));
+  if (Number.isFinite(cssHeight) && cssHeight > 40) return Math.round(cssHeight);
+
   const headers = [...document.querySelectorAll('div,header,nav')].filter((el) => {
     const style = getComputedStyle(el);
-    return style.position === 'sticky' && el.getBoundingClientRect().height > 40;
+    return (style.position === 'sticky' || style.position === 'fixed') && el.getBoundingClientRect().height > 40;
   });
   const header = headers.find((el) => {
     const top = el.getBoundingClientRect().top;
@@ -304,7 +318,7 @@ function OudBannerDiveCinematic({ config = null }) {
   const prefixCount = word.startsWith(`${BRAND} `) ? BRAND.length + 1 : 0;
 
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 1024px)');
+    const media = window.matchMedia('(min-width: 1024px) and (max-width: 1440px)');
     const onChange = () => setDesktopTick((value) => value + 1);
     media.addEventListener('change', onChange);
     return () => media.removeEventListener('change', onChange);
@@ -326,7 +340,7 @@ function OudBannerDiveCinematic({ config = null }) {
     const veil = veilRef.current;
     const beats = beatRefs.current.filter(Boolean);
     if (!root || !stage || !panDry || !panWet || !alive || !word) return undefined;
-    if (!window.matchMedia('(min-width: 1024px)').matches) {
+    if (!window.matchMedia('(min-width: 1024px) and (max-width: 1440px)').matches) {
       root.classList.remove('is-live');
       root.removeAttribute('data-ready');
       root.style.height = '';
@@ -379,7 +393,7 @@ function OudBannerDiveCinematic({ config = null }) {
       root.style.setProperty('--oud-sticky-top', `${header}px`);
       const tall = stage.clientWidth < stage.clientHeight * 1.05;
       const screens = tall ? 5 : 6;
-      const stageH = Math.max(stage.clientHeight, 560);
+      const stageH = Math.max(stage.clientHeight, 1);
       root.style.height = `${stageH * (screens + 1)}px`;
     };
 
@@ -849,7 +863,7 @@ function OudBannerSlider({ config = null }) {
         alt: pickOudBannerText(copy, 'mobileSlide2Title', isArabic),
         title: pickOudBannerText(copy, 'mobileSlide2Title', isArabic),
         sub: pickOudBannerText(copy, 'mobileSlide2Sub', isArabic),
-        cta,
+        cta: '',
         imagePosition: '82% center',
       },
     ];
@@ -875,7 +889,7 @@ function OudBannerSlider({ config = null }) {
 
   return (
     <section
-      className="oud-banner-slider relative w-full overflow-hidden bg-[#e6d6bd] lg:hidden"
+      className="oud-banner-slider relative w-full overflow-hidden bg-[#e6d6bd]"
       aria-label={pickOudBannerText(config?.oudBannerCopy, 'introTitle', isArabic)}
       dir="ltr"
     >
@@ -916,7 +930,7 @@ function OudBannerSlider({ config = null }) {
               <div className="oud-banner-slider__copy" dir={isArabic ? 'rtl' : 'ltr'}>
                 <h2 className="oud-banner-slider__title">{slide.title}</h2>
                 <p className="oud-banner-slider__sub">{slide.sub}</p>
-                <span className="oud-banner-slider__btn">{slide.cta}</span>
+                {slide.cta ? <span className="oud-banner-slider__btn">{slide.cta}</span> : null}
               </div>
             </Link>
           ))}
@@ -944,12 +958,5 @@ function OudBannerSlider({ config = null }) {
 }
 
 export default function OudBannerDive({ config = null }) {
-  return (
-    <>
-      <div className="hidden lg:block">
-        <OudBannerDiveCinematic config={config} />
-      </div>
-      <OudBannerSlider config={config} />
-    </>
-  );
+  return <OudBannerSlider config={config} />;
 }

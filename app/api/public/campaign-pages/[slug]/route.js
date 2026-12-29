@@ -18,7 +18,7 @@ import {
 import { getProductThumbnailUrl } from '@/lib/productMedia';
 import { getProductPath } from '@/lib/productUrl';
 import { PLACEHOLDER_IMAGE } from '@/lib/mediaUrls';
-import { STOREFRONT_PUBLISHED_FILTER } from '@/lib/productVisibility';
+import { STOREFRONT_PUBLISHED_FILTER, sortTraditionalFirst } from '@/lib/productVisibility';
 
 export const dynamic = 'force-dynamic';
 
@@ -40,6 +40,7 @@ function mapPublicProduct(product, categoryLabels = []) {
     image: image && image !== PLACEHOLDER_IMAGE ? image : (Array.isArray(product.images) ? (typeof product.images[0] === 'string' ? product.images[0] : product.images[0]?.url) : '') || '',
     href: getProductPath(product),
     inStock: product.inStock !== false,
+    traditionalProduct: product.traditionalProduct === true,
     brand: product.brand || '',
     category: labels[0] || '',
     categories: labels,
@@ -71,7 +72,19 @@ export async function GET(request, { params }) {
       return NextResponse.json({ error: 'Page not found' }, { status: 404 });
     }
 
-    const productIds = normalizeCampaignPageProductIds(page.productIds);
+    const configuredIds = normalizeCampaignPageProductIds(page.productIds);
+    const traditionalDocs = configuredIds.length
+      ? await Product.find({
+        _id: { $in: configuredIds.filter((id) => /^[a-fA-F0-9]{24}$/.test(id)) },
+        traditionalProduct: true,
+        ...STOREFRONT_PUBLISHED_FILTER,
+      }).select('_id').lean()
+      : [];
+    const traditionalIds = new Set(traditionalDocs.map((doc) => String(doc._id)));
+    const productIds = [
+      ...configuredIds.filter((id) => traditionalIds.has(id)),
+      ...configuredIds.filter((id) => !traditionalIds.has(id)),
+    ];
     const sections = Array.isArray(page.sections) ? page.sections : [];
     const firstGrid = sections.find((section) => section?.type === 'productGrid');
     const sectionProductIds = getCampaignPageSectionProductIds(sections);
@@ -92,7 +105,7 @@ export async function GET(request, { params }) {
         _id: { $in: requestedIds },
         ...STOREFRONT_PUBLISHED_FILTER,
       })
-        .select('_id name nameAr slug price salePrice originalPrice mrp AED images brand inStock stockQuantity category categories createdAt legacySourceId')
+        .select('_id name nameAr slug price salePrice originalPrice mrp AED images brand inStock stockQuantity traditionalProduct category categories createdAt legacySourceId')
         .lean();
       const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
       const ratedDocs = await attachProductRatings(requestedIds.map((id) => byId.get(id)).filter(Boolean));
@@ -110,11 +123,11 @@ export async function GET(request, { params }) {
             .filter((section) => section?.type === 'productGrid')
             .map((section) => [
               String(section.id || ''),
-              (Array.isArray(section.productIds)
+              sortTraditionalFirst((Array.isArray(section.productIds)
                 ? section.productIds
                 : (section === firstGrid ? productIds : []))
                 .map((id) => mappedById.get(String(id)))
-                .filter(Boolean),
+                .filter(Boolean)),
             ]),
         );
       }

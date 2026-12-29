@@ -64,7 +64,7 @@ export default function BrowseHistoryPage() {
 
   if (user === null) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-10">
+      <div className="storefront-navbar-inner py-10">
         <div className="max-w-md mx-auto text-center">
           <h1 className="text-2xl font-semibold text-slate-800 mb-3">{tx('Browse History', 'سجل التصفح')}</h1>
           <p className="text-slate-600 mb-6">{tx('Please sign in to view your browse history.', 'يرجى تسجيل الدخول لعرض سجل التصفح.')}</p>
@@ -75,7 +75,7 @@ export default function BrowseHistoryPage() {
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-10 grid grid-cols-1 md:grid-cols-4 gap-6">
+    <div className="storefront-navbar-inner py-10 grid grid-cols-1 md:grid-cols-4 gap-6">
       <DashboardSidebar />
       <main className="md:col-span-3">
         <div className="flex justify-between items-center mb-6">

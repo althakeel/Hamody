@@ -92,7 +92,7 @@ export default function RecentlyViewedPage() {
 
   return (
     <div className="min-h-screen bg-gray-50" dir={isArabic ? 'rtl' : 'ltr'}>
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-8">
+      <div className="storefront-navbar-inner py-8">
         {/* Header */}
         <div className="mb-8">
           <button

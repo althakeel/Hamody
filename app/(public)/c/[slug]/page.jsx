@@ -10,9 +10,8 @@ import Campaign1111Hero from '@/components/Campaign1111Hero';
 import ProductFilterSidebar, { ProductFilterSheet } from '@/components/ProductFilterSidebar';
 import CampaignPageBannerSlider from '@/components/CampaignPageBannerSlider';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
-import { sortOutOfStockLast } from '@/lib/productVisibility';
+import { sortStorefrontListing } from '@/lib/productVisibility';
 import {
-  EMAIL_CAMPAIGN_BANNER_MAX_WIDTH,
   campaignPageHasBanner,
   resolveCampaignPageBannerSources,
 } from '@/lib/emailCampaignPageHelpers';
@@ -85,7 +84,7 @@ function sortProducts(products, sortBy) {
       break;
   }
 
-  return sortOutOfStockLast(ordered);
+  return sortStorefrontListing(ordered);
 }
 
 export default function CampaignLandingPage() {
@@ -355,8 +354,8 @@ export default function CampaignLandingPage() {
 
   if (loading) {
     return (
-      <div className="min-h-[50vh] px-4 py-10" style={{ background }}>
-        <div className="mx-auto max-w-6xl space-y-6">
+        <div className="min-h-[50vh] py-10" style={{ background }}>
+        <div className="storefront-navbar-inner space-y-6">
           <div className="h-10 w-2/3 animate-pulse rounded bg-slate-200" />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -389,10 +388,8 @@ export default function CampaignLandingPage() {
     );
   }
 
-  const pageWidthClass = is1111
-    ? 'mx-auto w-full px-2 sm:px-4 lg:px-6'
-    : 'mx-auto w-full px-4 sm:px-6';
-  const pageWidthStyle = { maxWidth: EMAIL_CAMPAIGN_BANNER_MAX_WIDTH };
+  const pageWidthClass = 'storefront-navbar-inner';
+  const pageWidthStyle = undefined;
 
   return (
     <div className="min-h-screen" style={{ background }} dir={isArabic ? 'rtl' : 'ltr'} lang={language}>
@@ -485,10 +482,10 @@ export default function CampaignLandingPage() {
             <div className="space-y-8">
               {pageSections.map((section, index) => {
                 const sectionDesign = section.style || {};
-                const widthMap = { narrow: 720, normal: 960, wide: 1200, full: EMAIL_CAMPAIGN_BANNER_MAX_WIDTH };
+                const widthMap = { narrow: 720, normal: 960, wide: 1200, full: undefined };
                 const hasSectionBg = Boolean(sectionDesign.backgroundColor);
                 const sectionStyle = {
-                  maxWidth: widthMap[sectionDesign.contentWidth] || EMAIL_CAMPAIGN_BANNER_MAX_WIDTH,
+                  maxWidth: sectionDesign.contentWidth === 'full' ? undefined : (widthMap[sectionDesign.contentWidth] || undefined),
                   marginInline: 'auto',
                   padding: is1111 ? 0 : `${Number(sectionDesign.padding ?? 16)}px`,
                   backgroundColor: sectionDesign.backgroundColor || 'transparent',

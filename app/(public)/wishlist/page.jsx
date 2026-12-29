@@ -419,7 +419,7 @@ function WishlistAuthed() {
     return (
       <>
         <PageTitle title={t('wishlist.title')} />
-        <div className="mx-auto min-h-[40dvh] w-full max-w-[1780px] bg-[#FBF7F0] px-3 py-6 sm:px-4 lg:px-20">
+        <div className="storefront-navbar-inner min-h-[40dvh] bg-[#FBF7F0] py-6">
           <CatalogGridSkeleton count={8} />
         </div>
       </>
@@ -430,7 +430,7 @@ function WishlistAuthed() {
     <>
       <PageTitle title={t('wishlist.title')} />
 
-      <div className="mx-auto min-h-[40dvh] w-full max-w-[1780px] bg-[#FBF7F0] px-3 py-6 sm:px-4 sm:py-8 lg:px-20" dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className="storefront-navbar-inner min-h-[40dvh] bg-[#FBF7F0] py-6 sm:py-8" dir={isArabic ? 'rtl' : 'ltr'}>
         {!isSignedIn && wishlist.length > 0 ? (
           <div className="mb-6 rounded-xl border border-[#E7D7B8] bg-[#F8F1DE] px-4 py-3 text-sm text-[#6B5A4E]">
             {t('wishlist.guestHint')}{' '}
@@ -553,7 +553,7 @@ function WishlistAuthed() {
 
       {selected.length > 0 ? (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E7D7B8] bg-[#FFFDF8]/95 p-4 shadow-[0_-8px_24px_rgba(120,90,40,0.08)] backdrop-blur lg:hidden">
-          <div className="mx-auto flex w-full max-w-[1780px] items-center justify-between gap-4 px-3 sm:px-4 lg:px-20">
+          <div className="storefront-navbar-inner flex items-center justify-between gap-4">
             <div>
               <p className="text-xs font-medium text-[#8B8175]">
                 {t('wishlist.selectedCount', { count: selected.length, label: selected.length === 1 ? t('wishlist.item') : t('wishlist.items') })}

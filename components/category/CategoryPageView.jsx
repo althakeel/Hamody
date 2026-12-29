@@ -45,7 +45,7 @@ export default function CategoryPageView({
   const banners = getCategoryBannerUrls(category, { isArabic });
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 py-4 sm:px-6 md:py-8" dir={isArabic ? 'rtl' : 'ltr'}>
+    <div className="storefront-navbar-inner flex flex-1 flex-col py-4 md:py-8" dir={isArabic ? 'rtl' : 'ltr'}>
       <nav
         aria-label="Breadcrumb"
         className={`text-sm text-gray-500 mb-4 flex flex-wrap items-center gap-1 ${isArabic ? 'flex-row-reverse justify-end' : ''}`}

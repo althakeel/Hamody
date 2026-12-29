@@ -58,7 +58,6 @@ function CollectionsHero({ count, t }) {
         </p>
         <h1
           className="text-2xl leading-tight text-[#5C241C] sm:text-3xl lg:text-4xl xl:text-5xl"
-          style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
         >
           {t('categories.title')}
         </h1>
@@ -78,7 +77,7 @@ function CollectionsHero({ count, t }) {
 function EmptyCategoriesState({ t, isArabic }) {
   return (
     <div
-      className="mx-auto flex min-h-[50vh] max-w-[1400px] flex-col items-center justify-center bg-white px-4 py-20 text-center"
+      className="storefront-navbar-inner flex min-h-[50vh] flex-col items-center justify-center bg-white py-20 text-center"
       dir={isArabic ? 'rtl' : 'ltr'}
     >
       <p className="text-xl font-semibold text-[#5C241C]">{t('categories.emptyTitle')}</p>
@@ -101,7 +100,7 @@ export default function CategoriesDirectoryView({
   return (
     <div className="min-h-screen bg-white" dir={isArabic ? 'rtl' : 'ltr'}>
       <section className="bg-white">
-        <div className="relative mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-8">
+        <div className="storefront-navbar-inner relative py-6 sm:py-8">
           <CollectionsHero count={parentCategories.length} t={t} />
           <nav className="relative z-10 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4" aria-label={t('categories.title')}>
             {parentCategories.map((parent, index) => {
@@ -130,7 +129,6 @@ export default function CategoriesDirectoryView({
                       <span
                         aria-hidden="true"
                         className="flex h-full items-center justify-center text-4xl text-[#5C241C]/40"
-                        style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
                       >
                         {label.trim().charAt(0)}
                       </span>

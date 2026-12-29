@@ -10,7 +10,7 @@ import { HomeProductCardSkeleton } from '@/components/home/HomeSectionSkeletons'
 import { localizeField } from '@/lib/storefrontLanguage'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 import { FEATURED_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
-import { filterStorefrontInStockProducts } from '@/lib/productVisibility'
+import { filterStorefrontInStockProducts, sortTraditionalFirst } from '@/lib/productVisibility'
 
 const GLIDE_MS = 480
 const DRAG_THRESHOLD = 8
@@ -158,7 +158,7 @@ const BestSelling = ({
         )
         if (resolvedProducts.length > 0) {
           featuredProductsLengthRef.current = resolvedProducts.length
-          setFeaturedProducts(resolvedProducts)
+          setFeaturedProducts(sortTraditionalFirst(resolvedProducts))
           return
         }
 
@@ -181,7 +181,7 @@ const BestSelling = ({
         if (!products.length && featuredProductsLengthRef.current > 0) return
 
         featuredProductsLengthRef.current = products.length
-        setFeaturedProducts(products)
+        setFeaturedProducts(sortTraditionalFirst(products))
       } catch (err) {
         if (axios.isCancel(err) || err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') {
           return

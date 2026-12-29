@@ -239,7 +239,7 @@ export default function HelpPage() {
   return (
     <div className="min-h-[70vh] bg-[#f7f5f2] text-slate-900" dir={isArabic ? 'rtl' : 'ltr'}>
       <header className="border-b border-slate-200/80 bg-[#1c1917] text-white">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="storefront-navbar-inner py-14">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-orange-300/90">hamody.com</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">{ui.title}</h1>
           <p className="mt-3 max-w-2xl text-base text-stone-300">
@@ -248,7 +248,7 @@ export default function HelpPage() {
         </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
+      <div className="storefront-navbar-inner py-10 sm:py-12">
         <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-stretch">
           <label className="sr-only" htmlFor="help-search">{ui.searchLabel}</label>
           <input

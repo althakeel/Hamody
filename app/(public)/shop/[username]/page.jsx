@@ -35,7 +35,7 @@ export default function StoreShop() {
 
             {/* Store Info Banner */}
             {storeInfo && (
-                <div className="max-w-7xl mx-auto bg-slate-50 rounded-xl p-6 md:p-10 mt-6 flex flex-col md:flex-row items-center gap-6 shadow-xs">
+                <div className="storefront-navbar-inner bg-slate-50 rounded-xl p-6 md:p-10 mt-6 flex flex-col md:flex-row items-center gap-6 shadow-xs">
                     <Image
                         src={storeInfo.logo}
                         alt={storeInfo.name}
@@ -63,7 +63,7 @@ export default function StoreShop() {
             )}
 
             {/* Products */}
-            <div className="max-w-[1400px] mx-auto px-4 sm:px-6 mb-40">
+            <div className="storefront-navbar-inner mb-40">
                 <h1 className="text-2xl mt-12">Shop <span className="text-slate-800 font-medium">Products</span></h1>
                 <div className="mt-5 grid grid-cols-2 items-stretch gap-3 md:grid-cols-3 lg:grid-cols-6 mx-auto">
                     {products.map((product) => <ProductCard key={product.id} product={product} />)}

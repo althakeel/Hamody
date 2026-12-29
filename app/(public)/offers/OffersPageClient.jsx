@@ -8,7 +8,7 @@ import ProductFilterSidebar, { ProductFilterSheet } from '@/components/ProductFi
 import { OFFERS_PAGE_SIZE } from '@/lib/offersPageSettings';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { getContentDirection } from '@/lib/storefrontLanguage';
-import { sortOutOfStockLast } from '@/lib/productVisibility';
+import { sortStorefrontListing } from '@/lib/productVisibility';
 
 const DEFAULT_FILTERS = {
   categories: [],
@@ -159,7 +159,7 @@ export default function OffersPageClient({ initialData = null }) {
   }, [activeFilters.sortBy]);
 
   const filteredProducts = useMemo(
-    () => sortOutOfStockLast(sortProducts(applyFilters(products))),
+    () => sortStorefrontListing(sortProducts(applyFilters(products))),
     [products, applyFilters, sortProducts],
   );
 
@@ -208,7 +208,7 @@ export default function OffersPageClient({ initialData = null }) {
 
   return (
     <div className="flex min-h-[calc(100dvh-11rem)] flex-1 flex-col bg-white">
-      <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 py-6 sm:px-6 sm:py-8">
+      <div className="storefront-navbar-inner flex flex-1 flex-col py-6 sm:py-8">
         <div className="mb-6 shrink-0 sm:mb-8">
           <button
             type="button"

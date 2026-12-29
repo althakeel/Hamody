@@ -240,7 +240,7 @@ export default function WalletPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f6f3ef]">
-        <div className="mx-auto max-w-6xl px-4 py-10">
+        <div className="storefront-navbar-inner py-10">
           <div className="h-56 animate-pulse rounded-[2rem] bg-white/70" />
         </div>
       </div>
@@ -271,8 +271,8 @@ export default function WalletPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#fff7ed_0%,_#f6f3ef_42%,_#efe7df_100%)] px-4 py-8 sm:py-10">
-      <div className="mx-auto max-w-6xl">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top,_#fff7ed_0%,_#f6f3ef_42%,_#efe7df_100%)] py-8 sm:py-10">
+      <div className="storefront-navbar-inner">
         <section className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#5c2203] via-[#8f3404] to-[#c45a12] p-6 text-white shadow-[0_28px_80px_rgba(143,52,4,0.28)] sm:p-8">
           <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/10 blur-2xl" />
           <div className="pointer-events-none absolute -bottom-16 left-8 h-52 w-52 rounded-full bg-amber-300/20 blur-3xl" />

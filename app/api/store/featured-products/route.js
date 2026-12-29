@@ -10,7 +10,7 @@ import Store from '@/models/Store'
 import Product from '@/models/Product'
 import { attachProductRatings } from '@/lib/attachProductRatings'
 import { dedupeProductsBySku } from '@/lib/productSkuDedupe'
-import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER, filterStorefrontInStockProducts, isProductPublished } from '@/lib/productVisibility'
+import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER, filterStorefrontInStockProducts, isProductPublished, sortTraditionalFirst } from '@/lib/productVisibility'
 
 const FEATURED_VIEW_ALL_MAX = 250
 
@@ -55,7 +55,7 @@ const normalizeId = (value) => {
     return null
 }
 
-const buildProductProjection = '_id name nameAr slug sku price mrp AED images category categories tags brand brandAr inStock stockQuantity fastDelivery freeShippingEligible useProductsPath imageAspectRatio imageBadgeIds published createdAt updatedAt'
+const buildProductProjection = '_id name nameAr slug sku price mrp AED images category categories tags brand brandAr inStock stockQuantity traditionalProduct fastDelivery freeShippingEligible useProductsPath imageAspectRatio imageBadgeIds published createdAt updatedAt'
 
 async function getSellerFromAuthHeader(request) {
     const authHeader = request.headers.get('authorization')
@@ -189,6 +189,9 @@ export async function GET(request) {
         }
 
         products = dedupeProductsBySku(products)
+        if (isPublicRequest) {
+            products = sortTraditionalFirst(products)
+        }
         if (viewAll) {
             products = products.slice(0, FEATURED_VIEW_ALL_MAX)
         } else {

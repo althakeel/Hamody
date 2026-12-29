@@ -172,7 +172,7 @@ export default function OrdersClient() {
         ];
 
         return (
-            <div className="mx-auto min-h-[70vh] max-w-4xl px-4 py-12" dir={isArabic ? 'rtl' : 'ltr'}>
+            <div className="storefront-navbar-inner min-h-[70vh] py-12" dir={isArabic ? 'rtl' : 'ltr'}>
                 <div className="rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center shadow-sm sm:px-10">
                     <Truck className="mx-auto mb-4 h-10 w-10 text-orange-500" />
                     <h1 className="text-2xl font-semibold text-slate-900 sm:text-3xl">{copy.title}</h1>
@@ -225,7 +225,7 @@ export default function OrdersClient() {
     }
 
     return (
-        <div className="min-h-[70vh] mx-6">
+        <div className="storefront-navbar-inner min-h-[70vh]">
             <div className="flex justify-end my-4">
                 <button
                     className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
@@ -235,7 +235,7 @@ export default function OrdersClient() {
                 </button>
             </div>
             {orders.length > 0 ? (
-                <div className="my-20 max-w-7xl mx-auto">
+                <div className="storefront-navbar-inner my-20">
                     <PageTitle heading={isArabic ? 'طلباتي' : 'My Orders'} text={isArabic ? `عرض ${orders.length} طلب` : `Showing total ${orders.length} orders`} linkText={isArabic ? 'الرئيسية' : 'Go to home'} />
 
                     {/* Card-based layout instead of table */}

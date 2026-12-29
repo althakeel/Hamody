@@ -21,7 +21,7 @@ export default function BrandPageView({
   const slug = String(brand?.slug || '').trim();
 
   return (
-    <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col px-4 py-4 sm:px-6 md:py-8" dir={isArabic ? 'rtl' : 'ltr'}>
+    <div className="storefront-navbar-inner flex flex-1 flex-col py-4 md:py-8" dir={isArabic ? 'rtl' : 'ltr'}>
       <nav className={`mb-4 text-sm text-slate-500 ${isArabic ? 'text-right' : ''}`} aria-label="Breadcrumb">
         <Link href="/" className="hover:text-slate-800">{t('category.home')}</Link>
         <span className="mx-2">/</span>

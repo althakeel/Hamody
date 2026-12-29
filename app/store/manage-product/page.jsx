@@ -850,6 +850,15 @@ export default function StoreManageProducts() {
         return data.message
     }
 
+    const toggleTraditionalProduct = async (productId) => {
+        const token = await getToken()
+        const { data } = await axios.post('/api/store/traditional-product-toggle', { productId }, { headers: { Authorization: `Bearer ${token}` } })
+        setProducts((prevProducts) => prevProducts.map((product) => (
+            product._id === productId ? { ...product, traditionalProduct: Boolean(data?.traditionalProduct) } : product
+        )))
+        return data.message
+    }
+
     const isProductOnline = (product) => product?.published !== false
 
     const togglePublished = async (productId) => {
@@ -2494,7 +2503,7 @@ export default function StoreManageProducts() {
                     <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" />
                 </div>
             ) : null}
-            <table className={`w-full ${showDetailColumns ? 'min-w-[1100px]' : 'min-w-[900px]'} text-left ring ring-slate-200 rounded overflow-hidden text-sm transition-opacity ${listLoading ? 'opacity-60' : ''}`}>
+            <table className={`w-full ${showDetailColumns ? 'min-w-[1220px]' : 'min-w-[1020px]'} text-left ring ring-slate-200 rounded overflow-hidden text-sm transition-opacity ${listLoading ? 'opacity-60' : ''}`}>
                 <thead className="bg-slate-50 text-gray-700 uppercase tracking-wider">
                     <tr>
                         <th className="px-4 py-3">
@@ -2514,6 +2523,7 @@ export default function StoreManageProducts() {
                         <th className={`px-4 py-3 ${showDetailColumns ? '' : 'hidden'}`}>Categories</th>
                         <th className={`px-4 py-3 ${showDetailColumns ? '' : 'hidden'}`}>Description</th>
                         <th className="px-4 py-3">Sale price</th>
+                        <th className="px-4 py-3 hidden sm:table-cell">Traditional</th>
                         <th className="px-4 py-3 hidden sm:table-cell">Fast Delivery</th>
                             <th className="px-4 py-3 hidden sm:table-cell">Frequently</th>
                         <th className="px-4 py-3 hidden sm:table-cell">Online</th>
@@ -2600,6 +2610,28 @@ export default function StoreManageProducts() {
                                 {truncateText(product.description, 100)}
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap">{currency} {formatAmount(getProductDisplayPrice(product))}</td>
+                            <td className="px-4 py-3 hidden sm:table-cell">
+                                <div className="flex flex-col gap-1">
+                                    <label className="relative inline-flex items-center cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            className="sr-only peer"
+                                            onChange={() => toast.promise(toggleTraditionalProduct(product._id), {
+                                                loading: 'Updating...',
+                                                success: (message) => message || 'Traditional product updated',
+                                                error: (error) => error?.response?.data?.error || error?.message || 'Failed to update traditional product',
+                                            })}
+                                            checked={Boolean(product.traditionalProduct)}
+                                            aria-label={`Traditional product ${product.name || ''}`.trim()}
+                                        />
+                                        <div className="w-9 h-5 bg-slate-300 rounded-full peer peer-checked:bg-amber-600 transition-colors duration-200"></div>
+                                        <span className="dot absolute left-1 top-1 w-3 h-3 bg-white rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-4"></span>
+                                    </label>
+                                    <span className={`text-[11px] font-medium ${product.traditionalProduct ? 'text-amber-700' : 'text-slate-500'}`}>
+                                        {product.traditionalProduct ? 'Enabled' : 'Disabled'}
+                                    </span>
+                                </div>
+                            </td>
                             <td className="px-4 py-3 hidden sm:table-cell">
                                 <label className="relative inline-flex items-center cursor-pointer">
                                     <input 
@@ -2704,7 +2736,7 @@ export default function StoreManageProducts() {
                     ))}
                     {paginatedProducts.length === 0 && (
                         <tr className="border-t border-gray-200">
-                            <td colSpan={11} className="px-4 py-10 text-center text-slate-500">
+                            <td colSpan={showDetailColumns ? 15 : 13} className="px-4 py-10 text-center text-slate-500">
                                 No products found for the current filters.
                             </td>
                         </tr>

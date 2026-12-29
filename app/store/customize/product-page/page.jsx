@@ -5,6 +5,7 @@ import axios from 'axios'
 import { ChevronDown, ChevronUp, Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '@/lib/useAuth'
+import { readableBadgeTextColor } from '@/lib/productBadgeContrast'
 
 const DEFAULT_BADGES = [
   { label: 'Price Lower Than Usual', backgroundColor: '#007600', textColor: '#ffffff', borderRadius: 0 },
@@ -381,7 +382,7 @@ export default function ProductPageCustomizePage() {
                           className="inline-flex max-w-full items-center px-2.5 py-1 text-xs font-bold"
                           style={{
                             backgroundColor: badge.backgroundColor || '#565959',
-                            color: badge.textColor || '#ffffff',
+                            color: readableBadgeTextColor(badge.backgroundColor || '#565959', badge.textColor || '#ffffff'),
                             borderRadius: `${radius}px`
                           }}
                         >
@@ -489,7 +490,7 @@ export default function ProductPageCustomizePage() {
                       className="inline-flex items-center px-2.5 py-1 text-[12px] font-bold"
                       style={{
                         backgroundColor: badge.backgroundColor || '#565959',
-                        color: badge.textColor || '#ffffff',
+                        color: readableBadgeTextColor(badge.backgroundColor || '#565959', badge.textColor || '#ffffff'),
                         borderRadius: `${Math.max(0, Math.min(24, Number(badge.borderRadius) || 0))}px`
                       }}
                     >

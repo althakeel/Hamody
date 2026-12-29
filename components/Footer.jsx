@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
-import { HOME_BANNER_COLUMN_CLASS, STOREFRONT_CONTENT_INNER_CLASS } from '@/lib/storefrontCarousel';
+import { HOME_BANNER_COLUMN_CLASS } from '@/lib/storefrontCarousel';
 import { useAuth } from '@/lib/useAuth';
 import { auth } from '@/lib/firebase';
 import { HAMODY_LOGO_PATH } from '@/lib/brandLogo';
@@ -46,7 +46,7 @@ const Footer = () => {
     const { t, isArabic } = useStorefrontI18n();
     const pathname = usePathname();
     const { user } = useAuth();
-    const footerInnerClass = pathname === '/' ? HOME_BANNER_COLUMN_CLASS : STOREFRONT_CONTENT_INNER_CLASS;
+    const footerInnerClass = HOME_BANNER_COLUMN_CLASS;
     const isSignedIn = Boolean(user || auth.currentUser);
 
     const [footerLogo, setFooterLogo] = useState({

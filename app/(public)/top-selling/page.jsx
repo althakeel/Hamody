@@ -173,7 +173,7 @@ export default function TopSellingPage() {
 
   return (
     <div className="min-h-screen bg-gray-50" dir={isArabic ? 'rtl' : 'ltr'}>
-      <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6">
+      <div className="storefront-navbar-inner py-8">
         <div className="mb-6 mt-6">
           <h1 className="mb-2 text-3xl font-bold text-gray-900">
             {isArabic ? 'الأكثر مبيعًا' : 'Top Selling Products'}

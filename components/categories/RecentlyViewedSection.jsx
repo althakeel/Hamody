@@ -87,7 +87,7 @@ export default function RecentlyViewedSection() {
 
   return (
     <section className="border-t border-[#E7D7B8] bg-white">
-      <div className="mx-auto max-w-[1400px] px-4 py-8 sm:px-6 sm:py-10">
+      <div className="storefront-navbar-inner py-8 sm:py-10">
         <div className="mb-5 flex items-end justify-between gap-3">
           <div>
             <h2 className="text-2xl font-bold tracking-tight text-[#05090D] sm:text-3xl">

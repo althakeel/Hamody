@@ -71,7 +71,7 @@ export async function GET(request) {
                 }
             },
             { $project: { categoryData: 0 } }, // Remove temp field
-            { $sort: { discount: -1 } }, // Sort by highest discount first
+            { $sort: { traditionalProduct: -1, discount: -1 } },
             { $skip: offset },
             { $limit: limit }
         ];
@@ -177,7 +177,11 @@ export async function GET(request) {
         });
 
         // Sort by discount percentage (highest first)
-        products.sort((a, b) => b.discount - a.discount);
+        products.sort((a, b) => {
+            const traditionalDelta = Number(Boolean(b.traditionalProduct)) - Number(Boolean(a.traditionalProduct));
+            if (traditionalDelta) return traditionalDelta;
+            return b.discount - a.discount;
+        });
 
         // CACHE RESULTS - Store in memory for 20 minutes (with error handling)
         try {

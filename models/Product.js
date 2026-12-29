@@ -51,6 +51,8 @@ const ProductSchema = new mongoose.Schema({
   hasBulkPricing: { type: Boolean, default: false },
   bulkPricing: { type: Array, default: [] },
   fastDelivery: { type: Boolean, default: false },
+  // Stored only when enabled: Mongo ranks false above a missing field in descending sorts.
+  traditionalProduct: { type: Boolean },
   freeShippingEligible: { type: Boolean, default: false },
   hsCode: { type: String, default: '' },
   originCountry: { type: String, default: '' },
@@ -95,6 +97,7 @@ ProductSchema.index({ categories: 1, createdAt: -1 });
 ProductSchema.index({ price: 1, AED: 1 }); // For discount calculations and price sorting
 ProductSchema.index({ tags: 1, inStock: 1 }); // For tag-based filtering
 ProductSchema.index({ fastDelivery: 1, inStock: 1 }); // For fast delivery filter
+ProductSchema.index({ traditionalProduct: -1, createdAt: -1 });
 ProductSchema.index({ brand: 1, inStock: 1 });                    // Brand page filtering
 ProductSchema.index({ storeId: 1, supplierId: 1 });               // Supplier filter on manage products
 ProductSchema.index({ storeId: 1, supplierIds: 1 });
@@ -109,6 +112,11 @@ const Product = mongoose.models.Product || mongoose.model("Product", ProductSche
 if (!Product.schema.path('imageBadgeIds')) {
   Product.schema.add({
     imageBadgeIds: { type: [String], default: [] },
+  });
+}
+if (!Product.schema.path('traditionalProduct')) {
+  Product.schema.add({
+    traditionalProduct: { type: Boolean },
   });
 }
 if (!Product.schema.path('supplierId') || !Product.schema.path('supplierIds')) {

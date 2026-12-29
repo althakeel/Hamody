@@ -187,7 +187,7 @@ export default function CareersPage() {
 
   return (
     <div dir={isArabic ? 'rtl' : 'ltr'} className="w-full bg-[#f7f6f3] text-[#171717]">
-      <section className="mx-auto w-full max-w-[1100px] px-4 pb-8 pt-10 sm:px-6 sm:pt-14">
+      <section className="storefront-navbar-inner pb-8 pt-10 sm:pt-14">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#E52721]">{copy.eyebrow}</p>
         <h1 className="mt-3 max-w-3xl text-4xl font-extrabold tracking-tight text-[#111111] sm:text-5xl">
           {copy.title}
@@ -211,7 +211,7 @@ export default function CareersPage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6">
+      <section className="storefront-navbar-inner py-8">
         <h2 className="text-2xl font-extrabold tracking-tight text-[#111111] sm:text-3xl">{copy.whyTitle}</h2>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {copy.reasons.map((item) => (
@@ -223,7 +223,7 @@ export default function CareersPage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6">
+      <section className="storefront-navbar-inner py-8">
         <h2 className="text-2xl font-extrabold tracking-tight text-[#111111] sm:text-3xl">{copy.teamsTitle}</h2>
         <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-600 sm:text-base">{copy.teamsLead}</p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
@@ -240,7 +240,7 @@ export default function CareersPage() {
         </div>
       </section>
 
-      <section className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6">
+      <section className="storefront-navbar-inner py-8">
         <h2 className="text-2xl font-extrabold tracking-tight text-[#111111] sm:text-3xl">{copy.processTitle}</h2>
         <ol className="mt-6 grid gap-4 sm:grid-cols-2">
           {copy.steps.map((item) => (
@@ -252,7 +252,7 @@ export default function CareersPage() {
         </ol>
       </section>
 
-      <section className="mx-auto grid w-full max-w-[1100px] gap-6 px-4 py-8 sm:px-6 lg:grid-cols-2">
+      <section className="storefront-navbar-inner grid gap-6 py-8 lg:grid-cols-2">
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="text-xl font-extrabold text-[#111111]">{copy.lookTitle}</h2>
           <ul className="mt-4 space-y-2 text-sm leading-relaxed text-slate-700">
@@ -284,7 +284,7 @@ export default function CareersPage() {
         </div>
       </section>
 
-      <section id="apply" className="mx-auto w-full max-w-[1100px] px-4 py-8 pb-16 sm:px-6">
+      <section id="apply" className="storefront-navbar-inner py-8 pb-16">
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
           <div>
             <h2 className="text-2xl font-extrabold tracking-tight text-[#111111]">{copy.applyTitle}</h2>

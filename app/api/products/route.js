@@ -17,7 +17,7 @@ import {
   dedupeProductsBySku,
   fetchProductsDedupedBySku,
 } from '@/lib/productSkuDedupe';
-import { sortOutOfStockLast } from '@/lib/productVisibility';
+import { sortStorefrontListing } from '@/lib/productVisibility';
 
 function isMongoConnectionError(error) {
     const message = error?.message || '';
@@ -154,6 +154,7 @@ export async function GET(request){
         ? false
         : slimFlag === 'true' || (!fetchAll && limit <= 50 && !(minRating > 0));
     const cacheKey = generateCacheKey('products', {
+        listing: 'traditional-v2',
         limit,
         offset,
         page: paginated ? String(page) : '',
@@ -259,8 +260,8 @@ export async function GET(request){
 
         let products = [];
         const listProjection = slim
-            ? 'name nameAr slug sku price mrp AED images category categories brand brandAr inStock stockQuantity fastDelivery freeShippingEligible useProductsPath imageAspectRatio imageBadgeIds cardVideoPreviewEnabled cardVideoPreviewDelaySec createdAt shortDescription shortDescriptionAr specTableRows'
-            : 'name nameAr slug description descriptionAr shortDescription shortDescriptionAr brand brandAr price mrp AED images category categories sku hasVariants variants attributes imageBadgeIds fastDelivery freeShippingEligible stockQuantity imageAspectRatio cardVideoPreviewEnabled cardVideoPreviewDelaySec createdAt specTableRows';
+            ? 'name nameAr slug sku price mrp AED images category categories brand brandAr inStock stockQuantity traditionalProduct fastDelivery freeShippingEligible useProductsPath imageAspectRatio imageBadgeIds cardVideoPreviewEnabled cardVideoPreviewDelaySec createdAt shortDescription shortDescriptionAr specTableRows'
+            : 'name nameAr slug description descriptionAr shortDescription shortDescriptionAr brand brandAr price mrp AED images category categories sku hasVariants variants attributes imageBadgeIds traditionalProduct fastDelivery freeShippingEligible stockQuantity imageAspectRatio cardVideoPreviewEnabled cardVideoPreviewDelaySec createdAt specTableRows';
         try {
             if (useSkuDedupe) {
                 products = await fetchProductsDedupedBySku(Product, matchStage, {
@@ -306,7 +307,7 @@ export async function GET(request){
             }
         }
 
-        products = sortOutOfStockLast(products);
+        products = sortStorefrontListing(products);
 
         // Normalize category/categories and calculate discount
         products = products.map((product) => {
@@ -401,9 +402,7 @@ export async function GET(request){
                 || (Number(b.ratingCount) || 0) - (Number(a.ratingCount) || 0)
             ));
         }
-        const orderedProducts = sortBy === 'discount' || sortBy === 'rating'
-            ? sortOutOfStockLast(enrichedProducts)
-            : enrichedProducts;
+        const orderedProducts = sortStorefrontListing(enrichedProducts);
 
         const responsePayload = (paginated || fetchAll)
             ? {

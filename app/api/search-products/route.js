@@ -11,7 +11,7 @@ import {
   rankProductsByTitleMatch,
   PRODUCT_SEARCH_SELECT_FIELDS,
 } from '@/lib/productSearch';
-import { STOREFRONT_PUBLISHED_FILTER } from '@/lib/productVisibility';
+import { sortStorefrontListing, STOREFRONT_PUBLISHED_FILTER } from '@/lib/productVisibility';
 import {
   countProductsDedupedBySku,
   dedupeProductsBySku,
@@ -54,7 +54,7 @@ export async function GET(request) {
 
       const total = await countProductsDedupedBySku(Product, categoryQuery);
       const products = await fetchProductsDedupedBySku(Product, categoryQuery, {
-        sort: { createdAt: -1 },
+        sort: { traditionalProduct: -1, createdAt: -1 },
         skip: offset,
         limit,
         fields: STOREFRONT_CARD_FIELDS,
@@ -95,7 +95,7 @@ export async function GET(request) {
     const pageSize = limit || 60;
     const rankWindow = Math.min(200, Math.max(pageSize, offset + pageSize, 80));
     let products = await fetchProductsDedupedBySku(Product, searchFilter, {
-      sort: { createdAt: -1 },
+      sort: { traditionalProduct: -1, createdAt: -1 },
       skip: 0,
       limit: rankWindow,
       fields: STOREFRONT_CARD_FIELDS,
@@ -112,7 +112,7 @@ export async function GET(request) {
       try {
         const textQuery = Product.find(textFilter, { score: { $meta: 'textScore' } })
           .select(PRODUCT_SEARCH_SELECT_FIELDS)
-          .sort({ score: { $meta: 'textScore' }, inStock: -1 });
+          .sort({ traditionalProduct: -1, score: { $meta: 'textScore' }, inStock: -1 });
 
         if (limit != null) {
           textQuery.limit(Math.max(limit * 2, limit));
@@ -135,7 +135,7 @@ export async function GET(request) {
       }
     }
 
-    products = rankProductsByTitleMatch(products, keyword);
+    products = sortStorefrontListing(rankProductsByTitleMatch(products, keyword));
     if (limit != null) {
       products = products.slice(offset, offset + limit);
     }

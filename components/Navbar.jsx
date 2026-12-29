@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, Menu, X, HeartIcon, StarIcon, ArrowLeft, LogOut, User, MapPin, Package, ChevronDown, Grid3x3, Heart, Shield, History, Flame, Sparkles, Camera, Phone, Facebook, Instagram } from "lucide-react";
+import { Menu, X, HeartIcon, StarIcon, ArrowLeft, LogOut, User, MapPin, Package, ChevronDown, Grid3x3, Heart, Shield, History, Flame, Sparkles, Phone, Facebook, Instagram } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
@@ -46,12 +46,14 @@ import {
   splitOffersNavLabel,
 } from '@/lib/offersPageSettings';
 import OffersNavLabel from '@/components/OffersNavLabel';
+import NavbarSearchField from '@/components/NavbarSearchField';
 import {
   getCategoryDisplayName as getNavCategoryDisplayName,
   getCategoryRecordId,
   filterParentCategories,
   getDirectChildCategories,
   buildCategoryShopLink,
+  buildParentCategoryNavMenuItems,
   resolveStoreNavMenuItems,
 } from '@/lib/categoryNavigation';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
@@ -94,7 +96,7 @@ const getNavbarContainerStyle = (maxWidth = 1400) => ({
   maxWidth: Math.min(1400, Number(maxWidth) || 1400),
 });
 const NAVBAR_CONTAINER_CLASS = 'mx-auto w-full px-4 sm:px-6';
-const DESKTOP_HEADER_CONTAINER_CLASS = 'mx-auto w-full max-w-[1780px] px-4 sm:px-6 lg:px-8 xl:px-16';
+const DESKTOP_HEADER_CONTAINER_CLASS = 'storefront-navbar-inner';
 
 const HEADER_LOGO_PATH = '/logo/hamody-lockup.png';
 const DEFAULT_HEADER_LOGO_PATHS = new Set([
@@ -229,10 +231,6 @@ const Navbar = () => {
 
   // State for categories
   const [categories, setCategories] = useState([]);
-  // State for animated search placeholder
-  const [searchPlaceholder, setSearchPlaceholder] = useState("");
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [productIndex, setProductIndex] = useState(0);
   const [search, setSearch] = useState("");
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [categoriesDropdownOpen, setCategoriesDropdownOpen] = useState(false);
@@ -276,7 +274,6 @@ const Navbar = () => {
   const [walletCoins, setWalletCoins] = useState(0);
   const storefrontWalletEnabled = isStorefrontWalletEnabled();
   const [searchFocused, setSearchFocused] = useState(false);
-  const [desktopSearchOpen, setDesktopSearchOpen] = useState(false);
   const [headerSocialLinks, setHeaderSocialLinks] = useState([]);
   const [searchSuggestionResults, setSearchSuggestionResults] = useState([]);
   const [searchSuggestionTotal, setSearchSuggestionTotal] = useState(0);
@@ -284,6 +281,8 @@ const Navbar = () => {
   const searchDebounceRef = useRef(null);
   const mobileSearchInputRef = useRef(null);
   const desktopSearchInputRef = useRef(null);
+  const mobileSearchActiveRef = useRef(null);
+  const desktopSearchActiveRef = useRef(null);
   const SEARCH_SUGGESTIONS_PREVIEW = 3;
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [selectedAddressId, setSelectedAddressId] = useState(null);
@@ -510,10 +509,29 @@ const Navbar = () => {
   }, []);
 
   useEffect(() => {
-    if (!desktopSearchOpen) return undefined;
-    const timer = window.setTimeout(() => desktopSearchInputRef.current?.focus(), 30);
-    return () => window.clearTimeout(timer);
-  }, [desktopSearchOpen]);
+    if (typeof window === 'undefined') return undefined;
+
+    const publishHeaderHeight = () => {
+      const headers = [...document.querySelectorAll('[data-storefront-navbar]')];
+      const visible = headers.find((el) => {
+        const style = window.getComputedStyle(el);
+        return style.display !== 'none' && el.getBoundingClientRect().height > 0;
+      });
+      const height = visible ? Math.round(visible.getBoundingClientRect().height) : 0;
+      if (height > 0) {
+        document.documentElement.style.setProperty('--storefront-header-height', `${height}px`);
+      }
+    };
+
+    publishHeaderHeight();
+    const observer = new ResizeObserver(publishHeaderHeight);
+    document.querySelectorAll('[data-storefront-navbar]').forEach((el) => observer.observe(el));
+    window.addEventListener('resize', publishHeaderHeight);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', publishHeaderHeight);
+    };
+  }, [navbarAppearanceLoading, mobileMenuOpen]);
 
   const router = useRouter();
   const pathname = usePathname();
@@ -598,12 +616,11 @@ const Navbar = () => {
 
   const mobileDrawerMenuItems = useMemo(() => {
     if (!navMenuEnabled) return [];
-    return resolveStoreNavMenuItems(
-      { navMenuUseParentCategories, navMenuItems },
-      categories,
+    return buildParentCategoryNavMenuItems(
+      Array.isArray(categories) ? categories : [],
       storefrontLanguage,
     ).filter((item) => String(item?.name || '').trim());
-  }, [categories, navMenuEnabled, navMenuItems, navMenuUseParentCategories, storefrontLanguage]);
+  }, [categories, navMenuEnabled, storefrontLanguage]);
 
   const activeCategory = useMemo(() => {
     const defaultCategory = mainCategories[0] || null;
@@ -1150,8 +1167,8 @@ const Navbar = () => {
 
     const fetchCategoriesList = async () => {
       try {
-        const { fetchCategories } = await import('@/lib/storefrontPublicFetch');
-        const data = await fetchCategories({ signal: controller.signal });
+        const { fetchCategoryTree } = await import('@/lib/storefrontPublicFetch');
+        const data = await fetchCategoryTree({ signal: controller.signal });
         if (active && Array.isArray(data?.categories)) {
           setCategories(data.categories);
           return;
@@ -1205,36 +1222,6 @@ const Navbar = () => {
   const customSearchPlaceholder = /fragrance|عطور|store\s*1920/i.test(rawCustomSearchPlaceholder)
     ? ''
     : rawCustomSearchPlaceholder;
-
-  // Typewriter effect for search placeholder
-  useEffect(() => {
-    if (customSearchPlaceholder) return undefined;
-    const currentProduct = productNames[productIndex];
-    const typingSpeed = isDeleting ? 50 : 100;
-    
-    const timer = setTimeout(() => {
-      if (!isDeleting) {
-        // Typing
-        if (searchPlaceholder.length < currentProduct.length) {
-          setSearchPlaceholder(currentProduct.substring(0, searchPlaceholder.length + 1));
-        } else {
-          // Wait before deleting
-          setTimeout(() => setIsDeleting(true), 2000);
-        }
-      } else {
-        // Deleting
-        if (searchPlaceholder.length > 0) {
-          setSearchPlaceholder(searchPlaceholder.substring(0, searchPlaceholder.length - 1));
-        } else {
-          // Move to next product
-          setIsDeleting(false);
-          setProductIndex((prev) => (prev + 1) % productNames.length);
-        }
-      }
-    }, typingSpeed);
-
-    return () => clearTimeout(timer);
-  }, [customSearchPlaceholder, searchPlaceholder, isDeleting, productIndex, productNames]);
 
   useEffect(() => {
     return () => {
@@ -1542,6 +1529,21 @@ const Navbar = () => {
     }
   };
 
+  const keepSearchFocusOnBlur = () => {
+    window.setTimeout(() => {
+      const active = document.activeElement;
+      if (
+        active === desktopSearchInputRef.current
+        || active === desktopSearchActiveRef.current
+        || active === mobileSearchInputRef.current
+        || active === mobileSearchActiveRef.current
+      ) {
+        return;
+      }
+      setSearchFocused(false);
+    }, 200);
+  };
+
   const handleSearch = (e) => {
     e.preventDefault();
     const query = search.trim();
@@ -1573,6 +1575,15 @@ const Navbar = () => {
     setSearchSuggestionTotal(0);
     setSearchSuggestionsLoading(false);
   }, []);
+
+  const clearSearchQuery = useCallback(() => {
+    setSearch('');
+    setSearchSuggestionResults([]);
+    setSearchSuggestionTotal(0);
+    setSearchSuggestionsLoading(false);
+  }, []);
+
+  const searchDropdownOpen = searchFocused && search.trim().length >= 1;
 
   useEffect(() => {
     if (pathname.startsWith('/shop')) {
@@ -1632,7 +1643,7 @@ const Navbar = () => {
     if (searchSuggestionsLoading) {
       return (
         <div className={wrapperClassName}>
-          <div className="px-4 py-3 text-sm text-gray-500">{t('navbar.searchSearching')}</div>
+          <div className="hm-navbar-search-dropdown__status">{t('navbar.searchSearching')}</div>
         </div>
       );
     }
@@ -1640,7 +1651,7 @@ const Navbar = () => {
     if (!searchSuggestions.length) {
       return (
         <div className={wrapperClassName}>
-          <div className="px-4 py-3 text-sm text-gray-500">{t('navbar.searchNoProducts')}</div>
+          <div className="hm-navbar-search-dropdown__status">{t('navbar.searchNoProducts')}</div>
         </div>
       );
     }
@@ -1660,14 +1671,14 @@ const Navbar = () => {
           <Link
             key={product._id || product.slug}
             href={getProductPath(product)}
-            className="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-700 hover:bg-slate-50"
+            className="hm-navbar-search-dropdown__item"
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => {
               clearSearchState();
               onSelect?.();
             }}
           >
-            <div className="relative h-9 w-9 overflow-hidden rounded-lg bg-gray-100">
+            <div className="hm-navbar-search-dropdown__thumb">
               {getProductThumbnailUrl(product, { fallback: '' }) ? (
                 <SafeNextImage
                   src={cardImageSrc(getProductThumbnailUrl(product), 256)}
@@ -1679,7 +1690,7 @@ const Navbar = () => {
               ) : null}
               <NewProductTagBadge product={product} size="thumb" />
             </div>
-            <span className="min-w-0 flex-1 truncate font-medium text-slate-800">{title}</span>
+            <span className="min-w-0 flex-1 truncate">{title}</span>
           </Link>
           );
         })}
@@ -1694,7 +1705,7 @@ const Navbar = () => {
               onSelect?.();
               router.push(`/shop?search=${encodeURIComponent(queryValue)}`);
             }}
-            className="w-full border-t border-slate-100 px-4 py-2.5 text-center text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="hm-navbar-search-dropdown__more"
           >
             {t('navbar.searchShowMore')}
           </button>
@@ -1896,8 +1907,8 @@ const Navbar = () => {
 
   const navbarSkeleton = (
     <>
-      <div className="lg:hidden sticky top-0 z-50 border-b-0 bg-white">
-        <div className="flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3 sm:py-2.5">
+      <div className="lg:hidden fixed inset-x-0 top-0 z-50 border-b-0 bg-white">
+        <div className="storefront-navbar-inner flex items-center gap-2 py-2 sm:gap-3 sm:py-2.5">
           <div className="h-8 w-8 animate-pulse rounded-full bg-slate-200" />
           <div className="h-7 w-[72px] animate-pulse rounded-md bg-slate-300 sm:w-24" />
           <div className="h-9 flex-1 animate-pulse rounded-full bg-slate-200" />
@@ -1905,13 +1916,13 @@ const Navbar = () => {
         </div>
       </div>
 
-      <div className="relative z-50 hidden overflow-hidden border-b-0 bg-white lg:block">
-        <div className="flex h-9 items-center justify-between px-6">
+      <div className="fixed inset-x-0 top-0 z-50 hidden overflow-hidden border-b-0 bg-white lg:block">
+        <div className="storefront-navbar-inner flex h-9 items-center justify-between">
           <div className="h-3 w-16 animate-pulse rounded-full bg-slate-200" />
           <div className="h-3 w-24 animate-pulse rounded-full bg-slate-200" />
           <div className="h-3 w-28 animate-pulse rounded-full bg-slate-200" />
         </div>
-        <div className={`${NAVBAR_CONTAINER_CLASS} flex items-center gap-3 py-3 lg:gap-4`} style={getNavbarContainerStyle(navbarAppearance.navbarMaxWidth)}>
+        <div className="storefront-navbar-inner flex items-center gap-3 py-3 lg:gap-4">
           <div className="h-10 w-[120px] shrink-0 animate-pulse rounded-md bg-slate-200 xl:w-[160px]" />
           <div className="mx-auto hidden h-4 w-64 animate-pulse rounded-full bg-slate-200 xl:block" />
           <div className="flex shrink-0 items-center gap-2">
@@ -2075,26 +2086,24 @@ const Navbar = () => {
     if (itemId === 'search') {
       return (
         <div className="relative min-w-0 w-full">
-            <form onSubmit={handleSearch} className="w-full">
-              <div className="flex h-10 w-full min-w-0 items-center rounded-md bg-[#F2F5F5] px-3">
-                <button type="submit" aria-label={t('navbar.searchSubmit')} className="inline-flex shrink-0 text-slate-500">
-                  <Search size={16} strokeWidth={2} />
-                </button>
-                <input
-                  type="text"
-                  placeholder={t('navbar.searchProduct')}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onPaste={handleSearchImagePaste}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
-                  className="min-w-0 flex-1 bg-transparent px-2 text-[14px] leading-none text-slate-900 outline-none placeholder:text-slate-500"
-                />
-              </div>
-            </form>
-            {renderSearchSuggestionsDropdown(
-              'absolute left-0 right-0 top-full z-[80] mt-2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl',
-            )}
+            <NavbarSearchField
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onPaste={handleSearchImagePaste}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={keepSearchFocusOnBlur}
+              onClear={clearSearchQuery}
+              onSubmit={handleSearch}
+              placeholderTerms={productNames}
+              staticPlaceholder={customSearchPlaceholder}
+              searchForLabel={t('navbar.searchFor')}
+              lookingForLabel={t('navbar.searchLookingFor')}
+              clearLabel={t('navbar.clearSearch')}
+              language={storefrontLanguage}
+              dropdownOpen={searchDropdownOpen}
+            >
+              {renderSearchSuggestionsDropdown('hm-navbar-search-dropdown')}
+            </NavbarSearchField>
         </div>
       );
     }
@@ -2289,13 +2298,13 @@ const Navbar = () => {
       {/* Mobile Header */}
       <nav
         data-storefront-navbar
-        className={`relative sticky top-0 z-50 min-h-[3.25rem] border-b-0 bg-white transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.08)]' : ''}`}
+        className={`fixed inset-x-0 top-0 z-50 min-h-[3.25rem] border-b border-[#E8E8E8] bg-white transition-shadow duration-300 lg:hidden ${navScrolled ? 'shadow-[0_10px_28px_rgba(5,9,13,0.08)]' : ''}`}
         style={{
           backgroundColor: mobileNavbarBackgroundColor,
         }}
       >
         <div
-          className="relative z-10 flex min-w-0 items-center px-3 py-2.5 sm:px-4 sm:py-3"
+          className="storefront-navbar-inner relative z-10 flex min-w-0 items-center py-2.5 sm:py-3"
           style={{ gap: `${Number(navbarAppearance.mobileItemGap) || 0}px` }}
         >
           <div className="flex shrink-0 items-center">
@@ -2323,51 +2332,31 @@ const Navbar = () => {
           </div>
 
           <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:gap-1.5">
-          <form onSubmit={handleSearch} className="relative z-[70] ms-1.5 min-w-0 flex-1 sm:ms-2">
-            <div className="flex h-9 min-w-0 items-center gap-0.5 rounded-full border border-[#E6E6E6] bg-[#F7F7F7] py-0.5 pl-3 pr-0.5 sm:h-10 sm:gap-1 sm:pl-4 sm:pr-1 md:h-11">
-              <input
-                ref={mobileSearchInputRef}
-                type="text"
-                enterKeyHint="search"
-                placeholder={customSearchPlaceholder || searchPlaceholder || t('navbar.searchFragrances')}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onPaste={handleSearchImagePaste}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
-                className="h-full min-w-0 flex-1 appearance-none bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400 md:text-base"
-                style={{ colorScheme: 'light', WebkitAppearance: 'none' }}
-              />
-              {search.trim() ? (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400"
-                  aria-label={t('navbar.clearSearch')}
-                >
-                  <X size={14} />
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => openImageSearch()}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-500 sm:h-8 sm:w-8"
-                aria-label={t('navbar.imageSearch')}
-              >
-                <Camera size={16} />
-              </button>
-              <button
-                type="submit"
-                aria-label={t('navbar.searchSubmit')}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1A1A1A] text-white sm:h-8 sm:w-8"
-              >
-                <Search size={15} strokeWidth={2.5} />
-              </button>
-            </div>
-            {renderSearchSuggestionsDropdown(
-              'absolute left-0 right-0 top-full z-[80] mt-2 max-h-80 overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl',
-            )}
-          </form>
+          <div className="relative z-[70] ms-1.5 min-w-0 flex-1 sm:ms-2">
+          <NavbarSearchField
+            inputRef={mobileSearchInputRef}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            onPaste={handleSearchImagePaste}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={keepSearchFocusOnBlur}
+            onClear={clearSearchQuery}
+            onSubmit={handleSearch}
+            onImageSearch={() => openImageSearch()}
+            placeholderTerms={productNames}
+            staticPlaceholder={customSearchPlaceholder}
+            searchForLabel={t('navbar.searchFor')}
+            lookingForLabel={t('navbar.searchLookingFor')}
+            clearLabel={t('navbar.clearSearch')}
+            imageSearchLabel={t('navbar.imageSearch')}
+            language={storefrontLanguage}
+            compact
+            showCamera
+            dropdownOpen={searchDropdownOpen}
+          >
+            {renderSearchSuggestionsDropdown('hm-navbar-search-dropdown')}
+          </NavbarSearchField>
+          </div>
           {navActionsVisibility.phone ? (() => {
             const phone = resolveNavbarPhone(navbarPhone, storefrontLanguage);
             const mobilePhoneClass = mobileNavbarUsesBrandColor
@@ -2398,7 +2387,7 @@ const Navbar = () => {
       {/* Original Full Navbar (Desktop only) */}
       <div
         data-storefront-navbar
-        className={`sticky top-0 z-[60] hidden overflow-visible bg-white transition-shadow duration-300 lg:block ${navScrolled ? 'shadow-[0_8px_24px_rgba(15,23,42,0.06)]' : ''}`}
+        className={`fixed inset-x-0 top-0 z-[60] hidden overflow-visible border-b border-[#E8E8E8] bg-white transition-shadow duration-300 lg:block ${navScrolled ? 'shadow-[0_8px_24px_rgba(15,23,42,0.06)]' : ''}`}
         onMouseLeave={categoriesDropdownOpen ? closeCategoriesDropdown : undefined}
       >
       <nav
@@ -2448,14 +2437,15 @@ const Navbar = () => {
         </div>
       </div>
       <div
-        className={`relative z-10 min-w-0 ${DESKTOP_HEADER_CONTAINER_CLASS}`}
+        className="relative z-10 w-full"
         onMouseLeave={openHeaderTabId ? closeHeaderTabMenuSoon : undefined}
       >
-        <div className="grid h-[4.5rem] min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-4 xl:h-20">
-          <div className="flex min-w-0 items-center justify-self-start">{renderDesktopNavbarItem('logo')}</div>
+      <div className={`relative min-w-0 ${DESKTOP_HEADER_CONTAINER_CLASS}`}>
+        <div className="flex h-[4.5rem] min-w-0 items-center gap-2 xl:h-20 xl:gap-4">
+          <div className="flex min-w-0 shrink-0 items-center">{renderDesktopNavbarItem('logo')}</div>
           <nav
             aria-label="Primary"
-            className="flex h-full max-w-[min(70vw,860px)] items-center justify-center gap-3 overflow-x-auto lg:gap-5 xl:gap-8"
+            className="flex h-full min-w-0 items-center gap-3 overflow-x-auto xl:gap-6 2xl:gap-8"
           >
             {headerTabs.map((tab) => {
               const tabId = tab.id || tab.href;
@@ -2506,16 +2496,28 @@ const Navbar = () => {
               );
             })}
           </nav>
-          <div className="flex shrink-0 items-center justify-self-end gap-1 text-[#1A1A1A]">
-            <button
-              type="button"
-              onClick={() => setDesktopSearchOpen((open) => !open)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full transition hover:bg-black/5"
-              aria-label={t('navbar.searchSubmit')}
-              aria-expanded={desktopSearchOpen}
-            >
-              {desktopSearchOpen ? <X size={22} strokeWidth={1.75} /> : <Search size={22} strokeWidth={1.75} />}
-            </button>
+          <div className="flex min-w-0 flex-1 items-center gap-2 text-[#1A1A1A] xl:gap-3">
+            <div className="relative min-w-[15.5rem] flex-1">
+              <NavbarSearchField
+                inputRef={desktopSearchInputRef}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onPaste={handleSearchImagePaste}
+                onFocus={() => setSearchFocused(true)}
+                onBlur={keepSearchFocusOnBlur}
+                onClear={clearSearchQuery}
+                onSubmit={handleSearch}
+                placeholderTerms={productNames}
+                staticPlaceholder={customSearchPlaceholder}
+                searchForLabel={t('navbar.searchFor')}
+                lookingForLabel={t('navbar.searchLookingFor')}
+                clearLabel={t('navbar.clearSearch')}
+                language={storefrontLanguage}
+                dropdownOpen={searchDropdownOpen}
+              >
+                {renderSearchSuggestionsDropdown('hm-navbar-search-dropdown')}
+              </NavbarSearchField>
+            </div>
             {navActionsVisibility.wishlist ? renderLabeledNavAction({
               href: firebaseUser ? '/dashboard/wishlist' : '/wishlist',
               icon: HeartIcon,
@@ -2587,34 +2589,13 @@ const Navbar = () => {
             }) : null}
           </div>
         </div>
-        {desktopSearchOpen ? (
-          <div className="relative pb-3">
-            <form onSubmit={handleSearch} className="mx-auto w-full max-w-xl">
-              <div className="flex h-11 items-center rounded-full border border-[#E4E4E4] bg-[#F7F7F7] px-4">
-                <Search size={16} strokeWidth={1.8} className="shrink-0 text-[#6B6B6B]" />
-                <input
-                  ref={desktopSearchInputRef}
-                  type="text"
-                  placeholder={t('navbar.searchProduct')}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onPaste={handleSearchImagePaste}
-                  onFocus={() => setSearchFocused(true)}
-                  onBlur={() => setTimeout(() => setSearchFocused(false), 200)}
-                  className="min-w-0 flex-1 bg-transparent px-2 text-sm text-slate-900 outline-none placeholder:text-slate-500"
-                />
-              </div>
-            </form>
-            {renderSearchSuggestionsDropdown(
-              'absolute left-1/2 top-full z-[80] mt-1 w-full max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl',
-            )}
-          </div>
-        ) : null}
+      </div>
         {openHeaderTabId && headerTabMenus[openHeaderTabId] ? (
           <NavbarHeaderMegaMenu
             menu={headerTabMenus[openHeaderTabId]}
             shopAllLabel={t('navbar.shopAll')}
             exploreLabel={t('navbar.explore')}
+            isRtl={storefrontLanguage === 'ar'}
             onNavigate={closeHeaderTabMenuNow}
             onMouseEnter={() => openHeaderTabMenu(openHeaderTabId)}
             onMouseLeave={closeHeaderTabMenuSoon}
@@ -2623,6 +2604,14 @@ const Navbar = () => {
       </div>
       </nav>
       </div>
+      {searchDropdownOpen ? (
+        <button
+          type="button"
+          aria-label={t('navbar.clearSearch')}
+          className="hm-navbar-search-scrim"
+          onClick={() => setSearchFocused(false)}
+        />
+      ) : null}
       {openHeaderTabId ? (
         <button
           type="button"

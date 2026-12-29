@@ -545,7 +545,7 @@ function CartContent() {
 
     return (
         <div className="min-h-[40dvh] flex-1 bg-[#FBF7F0] pb-28 lg:pb-0">
-            <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
+            <div className="storefront-navbar-inner py-6">
                 {restoreError && (
                     <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
                         {restoreError}

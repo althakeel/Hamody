@@ -129,10 +129,10 @@ export default function AddressesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
+    <div className="min-h-screen bg-gray-50 py-8">
       <PageTitle title={tx('My Addresses', 'عناويني')} />
       
-      <div className="max-w-4xl mx-auto">
+      <div className="storefront-navbar-inner">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-3xl font-bold text-gray-900">{tx('My Addresses', 'عناويني')}</h1>
           {!showForm && (

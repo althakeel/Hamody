@@ -15,7 +15,7 @@ import { getLocalizedProductName } from '@/lib/displayText';
 import ProductCard from '@/components/ProductCard';
 import { CatalogGridSkeleton } from '@/components/home/HomeSectionSkeletons';
 import ImageSearchDisclaimer from '@/components/ImageSearchDisclaimer';
-import { sortOutOfStockLast } from '@/lib/productVisibility';
+import { sortStorefrontListing } from '@/lib/productVisibility';
 
 function sortProducts(list, sortBy) {
   const rows = [...(list || [])];
@@ -126,19 +126,19 @@ function SearchResultsInner() {
   const exactProduct = products[0] || null;
   const exactList = useMemo(() => {
     const ordered = sortProducts(products, sortBy === 'best' ? 'best' : sortBy);
-    if (isImageSearch && sortBy === 'best') return ordered;
-    return sortOutOfStockLast(ordered);
+    if (isImageSearch && sortBy === 'best') return sortStorefrontListing(ordered);
+    return sortStorefrontListing(ordered);
   }, [products, sortBy, isImageSearch]);
   const recommendedList = useMemo(() => {
     const seen = new Set(products.map((product) => String(product._id)));
-    return sortOutOfStockLast(sortProducts(relatedProducts.filter((product) => {
+    return sortStorefrontListing(sortProducts(relatedProducts.filter((product) => {
       const id = String(product._id);
       if (seen.has(id)) return false;
       seen.add(id);
       return true;
     }), sortBy));
   }, [products, relatedProducts, sortBy]);
-  const keywordGrid = useMemo(() => sortOutOfStockLast(sortProducts(products, sortBy)), [products, sortBy]);
+  const keywordGrid = useMemo(() => sortStorefrontListing(sortProducts(products, sortBy)), [products, sortBy]);
 
   const isLikelyHash = /^[a-f0-9]{12,}$/i.test(keyword || '');
   const displayKeyword = keyword && !isLikelyHash
@@ -194,7 +194,7 @@ function SearchResultsInner() {
   if (isImageSearch) {
     return (
       <div className="min-h-screen bg-[#f5f5f5] py-5" dir={isArabic ? 'rtl' : 'ltr'}>
-        <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
+        <div className="storefront-navbar-inner">
           <button
             type="button"
             onClick={() => router.back()}
@@ -351,7 +351,7 @@ function SearchResultsInner() {
 
   return (
     <div className="min-h-screen bg-gray-50 py-8" dir={isArabic ? 'rtl' : 'ltr'}>
-      <div className="mx-auto max-w-[1400px] px-4 sm:px-6">
+      <div className="storefront-navbar-inner">
         <div className="mb-8">
           <button
             type="button"
