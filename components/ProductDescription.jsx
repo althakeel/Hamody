@@ -1,11 +1,13 @@
 'use client'
-import { ArrowRight, Minus, Plus, StarIcon } from "lucide-react"
+import { ArrowRight, StarIcon } from "lucide-react"
 import Image from "@/components/SafeNextImage"
 import Link from "next/link"
 import { useState, useEffect, useMemo } from "react"
+import { createPortal } from "react-dom"
 import { useRouter } from "next/navigation"
 import { sortTraditionalFirst } from "@/lib/productVisibility"
 import ProductCard from "./ProductCard"
+import ProductCollapsibleText, { ProductCollapsibleSpecs } from "./ProductCollapsibleText"
 import { useSelector } from "react-redux"
 import { PRODUCT_RICH_CONTENT_CLASS, sanitizeProductRichHtml } from "@/lib/productRichContent"
 import { pickAPlusModules } from "@/lib/aPlusContent"
@@ -49,6 +51,13 @@ function stripEmbeddedSpecTable(html = '') {
         .trim()
 }
 
+const REPORT_REASONS = {
+    'incorrect-information': 'Incorrect product information',
+    'counterfeit': 'Suspected counterfeit item',
+    'offensive': 'Offensive or inappropriate content',
+    'other': 'Other issue',
+}
+
 // Updated design - Noon.com style v2
 const ProductDescription = ({
     product,
@@ -58,6 +67,7 @@ const ProductDescription = ({
     showSuggestedProducts = true,
     showMainDescription = true,
     showOverviewSections = true,
+    showAboutThisItem = true,
     showAPlusContent = true,
     compactMobile = false,
     compactOverview = false,
@@ -74,13 +84,7 @@ const ProductDescription = ({
         event.preventDefault()
         const productLabel = product?.name || 'Unknown product'
         const productRef = product?.slug || product?._id || ''
-        const reasonLabels = {
-            'incorrect-information': 'Incorrect product information',
-            'counterfeit': 'Suspected counterfeit item',
-            'offensive': 'Offensive or inappropriate content',
-            'other': 'Other issue',
-        }
-        const reasonLabel = reasonLabels[reportReason] || reportReason
+        const reasonLabel = REPORT_REASONS[reportReason] || reportReason
         const message = [
             `Report type: ${reasonLabel}`,
             `Product: ${productLabel}`,
@@ -107,9 +111,6 @@ const ProductDescription = ({
     const [showVerifiedInfo, setShowVerifiedInfo] = useState(false)
     const [visibleReviews] = useState(2)
     const [showAllReviewsModal, setShowAllReviewsModal] = useState(false)
-    const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false)
-    const [isAboutExpanded, setIsAboutExpanded] = useState(false)
-    const [isSpecsExpanded, setIsSpecsExpanded] = useState(false)
     const rawDescription = (isArabic && product?.descriptionAr) ? product.descriptionAr : (product?.description || '')
     const normalizedDescription = useMemo(
         () => sanitizeProductRichHtml(rawDescription),
@@ -285,7 +286,7 @@ const ProductDescription = ({
         [isArabic, product?.shortDescription2, product?.attributes?.shortDescription2, product?.attributes?.shortDescription2Ar, product?.shortDescription2Ar]
     )
     const aboutPlainText = normalizedShortDescription2.replace(/<[^>]*>/g, '').trim()
-    const hasShortDescription2 = aboutPlainText.length > 0
+    const hasShortDescription2 = showAboutThisItem && aboutPlainText.length > 0
     const shouldCollapseAbout = aboutPlainText.length > 180
 
     const resolvedAPlusViewport = aPlusViewport === 'auto'
@@ -376,12 +377,12 @@ const ProductDescription = ({
         )
     }
 
-    const specTableBlock = canShowSpecTab ? (
+    const specTableBlock = (showAll) => !canShowSpecTab ? null : (
         specTableColumns.length > 2 ? (
             <div className="overflow-x-auto">
                 <table className="w-full border-collapse">
                     <tbody>
-                        {specTableRows.map((row, rowIdx) => (
+                        {(showAll ? specTableRows : specTableRows.slice(0, 8)).map((row, rowIdx) => (
                             <tr key={`spec-row-${rowIdx}`}>
                                 {specTableColumns.map((_, colIdx) => (
                                     colIdx === 0 ? (
@@ -401,7 +402,7 @@ const ProductDescription = ({
             </div>
         ) : (
             <dl className="hm-pdp-spec-grid">
-                {specTableRows.map((row, rowIdx) => (
+                {(showAll ? specTableRows : specTableRows.slice(0, 8)).map((row, rowIdx) => (
                     <div key={`spec-row-${rowIdx}`} className="hm-pdp-spec-item">
                         <dt className="hm-pdp-spec-label">{row[0] || '-'}</dt>
                         <dd className="hm-pdp-spec-value">{renderSpecValue(row, 1)}</dd>
@@ -409,18 +410,6 @@ const ProductDescription = ({
                 ))}
             </dl>
         )
-    ) : null
-
-    const readMoreButton = (expanded, onToggle) => (
-        <button
-            type="button"
-            onClick={onToggle}
-            className="hm-pdp-readmore"
-            aria-expanded={expanded}
-        >
-            {expanded ? <Minus size={20} strokeWidth={2.25} /> : <Plus size={20} strokeWidth={2.25} />}
-            <span>{expanded ? t('product.readLess') : t('product.readMore')}</span>
-        </button>
     )
 
     return (
@@ -444,53 +433,23 @@ const ProductDescription = ({
                     {canShowDetailsTab ? (
                         <div className="hm-pdp-info-card">
                             <h3 className="hm-pdp-info-card__title">{detailsTabTitle}</h3>
-                            <div className="relative">
-                                <div
-                                    className={`${PRODUCT_RICH_CONTENT_CLASS} hm-pdp-info-card__body ${
-                                        shouldCollapseDescription && !isDescriptionExpanded ? 'hm-pdp-info-card__body--collapsed' : ''
-                                    }`}
-                                    dir={isArabic ? 'rtl' : 'ltr'}
-                                    dangerouslySetInnerHTML={{ __html: descriptionForDisplay }}
-                                />
-                                {shouldCollapseDescription && !isDescriptionExpanded ? (
-                                    <div className="hm-pdp-info-card__fade" />
-                                ) : null}
-                            </div>
-                            {shouldCollapseDescription ? readMoreButton(isDescriptionExpanded, () => setIsDescriptionExpanded((prev) => !prev)) : null}
+                            <ProductCollapsibleText html={descriptionForDisplay} collapsible={shouldCollapseDescription} />
 
                             {hasShortDescription2 ? (
                                 <div className="hm-pdp-info-card__highlights">
                                     <h3 className="hm-pdp-info-card__title">{aboutThisItemTitle}</h3>
-                                    <div className="relative">
-                                        <div
-                                            className={`${PRODUCT_RICH_CONTENT_CLASS} hm-pdp-info-card__body ${
-                                                shouldCollapseAbout && !isAboutExpanded ? 'hm-pdp-info-card__body--collapsed-sm' : ''
-                                            }`}
-                                            dir={isArabic ? 'rtl' : 'ltr'}
-                                            dangerouslySetInnerHTML={{ __html: normalizedShortDescription2 }}
-                                        />
-                                        {shouldCollapseAbout && !isAboutExpanded ? (
-                                            <div className="hm-pdp-info-card__fade" />
-                                        ) : null}
-                                    </div>
-                                    {shouldCollapseAbout ? readMoreButton(isAboutExpanded, () => setIsAboutExpanded((prev) => !prev)) : null}
+                                    <ProductCollapsibleText html={normalizedShortDescription2} collapsible={shouldCollapseAbout} maxHeight={124} />
                                 </div>
                             ) : null}
                         </div>
                     ) : null}
 
-                    {canShowSpecTab && specTableBlock ? (
+                    {canShowSpecTab ? (
                         <div className="hm-pdp-info-card">
                             <h3 className="hm-pdp-info-card__title">{specificationsTitle}</h3>
-                            <div className="relative">
-                                <div className={shouldCollapseSpecs && !isSpecsExpanded ? 'hm-pdp-spec-viewport hm-pdp-spec-viewport--collapsed' : 'hm-pdp-spec-viewport'}>
-                                    {specTableBlock}
-                                </div>
-                                {shouldCollapseSpecs && !isSpecsExpanded ? (
-                                    <div className="hm-pdp-info-card__fade" />
-                                ) : null}
-                            </div>
-                            {shouldCollapseSpecs ? readMoreButton(isSpecsExpanded, () => setIsSpecsExpanded((prev) => !prev)) : null}
+                            <ProductCollapsibleSpecs collapsible={shouldCollapseSpecs} limit={8}>
+                                {specTableBlock}
+                            </ProductCollapsibleSpecs>
                         </div>
                     ) : null}
                 </section>
@@ -640,9 +599,17 @@ const ProductDescription = ({
                 </div>
             )}
 
-            {showReportModal && (
-                <div className="fixed inset-0 z-[200] bg-black/45 flex items-center justify-center p-4" onClick={() => setShowReportModal(false)}>
-                    <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            {/* Portal to body so the sticky gallery and buy box cannot cover the dialog. */}
+            {showReportModal && typeof document !== 'undefined' && createPortal(
+                <div
+                    className="fixed inset-0 z-[10050] bg-black/45 flex items-center justify-center p-4"
+                    onClick={() => setShowReportModal(false)}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label={t('product.reportItem')}
+                    dir={isArabic ? 'rtl' : 'ltr'}
+                >
+                    <div className="w-full max-w-md max-h-full overflow-y-auto bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-between mb-4">
                             <h3 className="text-lg font-semibold text-gray-900">{t('product.reportItem')}</h3>
                             <button
@@ -656,22 +623,29 @@ const ProductDescription = ({
                         </div>
 
                         <form onSubmit={handleSubmitReport} className="space-y-4">
-                            <div>
-                                <label htmlFor="report-reason" className="block text-sm font-medium text-gray-700 mb-1.5">
+                            <fieldset>
+                                <legend className="block text-sm font-medium text-gray-700 mb-1.5">
                                     Reason
-                                </label>
-                                <select
-                                    id="report-reason"
-                                    value={reportReason}
-                                    onChange={(event) => setReportReason(event.target.value)}
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
-                                >
-                                    <option value="incorrect-information">Incorrect product information</option>
-                                    <option value="counterfeit">Suspected counterfeit item</option>
-                                    <option value="offensive">Offensive or inappropriate content</option>
-                                    <option value="other">Other issue</option>
-                                </select>
-                            </div>
+                                </legend>
+                                <div className="divide-y divide-gray-200 border border-gray-300">
+                                    {Object.entries(REPORT_REASONS).map(([value, label]) => (
+                                        <label
+                                            key={value}
+                                            className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 text-sm text-gray-900 transition-colors ${reportReason === value ? 'bg-gray-100' : 'hover:bg-gray-50'}`}
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="report-reason"
+                                                value={value}
+                                                checked={reportReason === value}
+                                                onChange={() => setReportReason(value)}
+                                                className="h-4 w-4 shrink-0 cursor-pointer accent-neutral-900"
+                                            />
+                                            <span>{label}</span>
+                                        </label>
+                                    ))}
+                                </div>
+                            </fieldset>
 
                             <div>
                                 <label htmlFor="report-details" className="block text-sm font-medium text-gray-700 mb-1.5">
@@ -681,9 +655,9 @@ const ProductDescription = ({
                                     id="report-details"
                                     value={reportDetails}
                                     onChange={(event) => setReportDetails(event.target.value)}
-                                    rows={4}
+                                    rows={3}
                                     placeholder="Tell us what is wrong with this listing..."
-                                    className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900"
+                                    className="w-full border border-gray-300 px-3 py-2 text-sm text-gray-900"
                                 />
                             </div>
 
@@ -697,14 +671,15 @@ const ProductDescription = ({
                                 </button>
                                 <button
                                     type="submit"
-                                    className="px-4 py-2 rounded-lg bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600"
+                                    className="px-4 py-2 bg-orange-500 text-sm font-semibold text-white hover:bg-orange-600"
                                 >
                                     Continue to contact form
                                 </button>
                             </div>
                         </form>
                     </div>
-                </div>
+                </div>,
+                document.body
             )}
            
         </div>

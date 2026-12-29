@@ -5,6 +5,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import Loading from "@/components/Loading";
+import TestOrderBadge from "@/components/TestOrderBadge";
 import PageSkeleton from "@/components/PageSkeleton";
 import { readPageCache, writePageCache, clearPageCache } from "@/lib/storePageCache";
 import axios from "axios";
@@ -3232,12 +3233,14 @@ export default function StoreOrders() {
         cancelLabel = 'Cancel',
         tone = 'violet',
         icon = 'truck',
+        shipOrders = [],
     } = {}) => new Promise((resolve) => {
         if (centerConfirmResolverRef.current) {
             centerConfirmResolverRef.current(false);
         }
         centerConfirmResolverRef.current = resolve;
         setCenterConfirm({
+            testOrders: shipOrders.filter((order) => order?.isTestOrder === true),
             title,
             message,
             confirmLabel,
@@ -4234,6 +4237,7 @@ export default function StoreOrders() {
             return;
         }
         const confirmed = await askCenterConfirm({
+            shipOrders: eligible,
             title: forceReship ? 'Reship selected orders with Next Drop?' : 'Ship selected orders with Next Drop?',
             message: forceReship
                 ? `${eligible.length} order(s) will get a new Next Drop AWB (SKU on label). Old AWBs stay on Next Drop.`
@@ -4495,6 +4499,7 @@ export default function StoreOrders() {
         const alreadyOnEmx = selectedNow.filter((order) => String(order?.waslah?.orderId || '').trim()).length;
         const skipped = selectedOrderIds.length - eligible.length - alreadyOnEmx;
         const confirmed = await askCenterConfirm({
+            shipOrders: eligible,
             title: 'Send selected orders to EMX?',
             message: [
                 alreadyOnEmx > 0
@@ -6015,6 +6020,7 @@ export default function StoreOrders() {
                                     <td className="px-4 py-3">
                                         <div className="flex flex-col gap-1">
                                             <span className="font-mono text-xs text-slate-700">{getDisplayOrderNumber(order) || 'Pending'}</span>
+                                            <TestOrderBadge order={order} />
                                             {isCustomerPickupOrder(order) ? (
                                                 <span
                                                     className="w-fit rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white"
@@ -6361,7 +6367,10 @@ export default function StoreOrders() {
                         <div className="relative z-20 shrink-0 rounded-t-2xl bg-gradient-to-r from-blue-600 to-purple-600 p-5 text-white sm:p-6">
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                                 <div className="min-w-0 flex-1 pe-2">
-                                    <h2 className="mb-1 text-xl font-bold sm:text-2xl">Order Details</h2>
+                                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                                        <h2 className="text-xl font-bold sm:text-2xl">Order Details</h2>
+                                        <TestOrderBadge order={selectedOrder} className="!px-2.5 !py-1 !text-xs ring-1 ring-white/80" />
+                                    </div>
                                     <p className="text-xs text-blue-100">Order No: <span className='font-mono text-white'>{getDisplayOrderNumber(selectedOrder) || 'Pending'}</span></p>
                                     {isCustomerPickupOrder(selectedOrder) ? (
                                         <p className="mt-2 inline-flex items-center rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-amber-950" title={CUSTOMER_PICKUP_ADDRESS.line}>
@@ -8529,6 +8538,16 @@ export default function StoreOrders() {
                             >
                                 {centerConfirm.message}
                             </motion.p>
+                            {centerConfirm.testOrders?.length ? (
+                                <ul className="mt-3 max-h-32 space-y-1.5 overflow-y-auto rounded-xl border border-fuchsia-200 bg-fuchsia-50 p-3">
+                                    {centerConfirm.testOrders.map((order) => (
+                                        <li key={String(order._id)} className="flex items-center justify-center gap-2 font-mono text-xs font-semibold text-slate-800">
+                                            #{getDisplayOrderNumber(order) || order.shortOrderNumber || '—'}
+                                            <TestOrderBadge order={order} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            ) : null}
                             <motion.div
                                 className="mt-5 grid grid-cols-2 gap-3"
                                 initial={{ opacity: 0, y: 10 }}

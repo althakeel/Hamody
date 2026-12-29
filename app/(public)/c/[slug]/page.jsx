@@ -9,6 +9,7 @@ import CampaignSaleProductCard from '@/components/CampaignSaleProductCard';
 import Campaign1111Hero from '@/components/Campaign1111Hero';
 import ProductFilterSidebar, { ProductFilterSheet } from '@/components/ProductFilterSidebar';
 import CampaignPageBannerSlider from '@/components/CampaignPageBannerSlider';
+import TraditionalLandingPage from '@/components/TraditionalLandingPage';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { sortStorefrontListing } from '@/lib/productVisibility';
 import {
@@ -385,6 +386,134 @@ export default function CampaignLandingPage() {
           {isArabic ? 'تسوق الآن' : 'Continue shopping'}
         </Link>
       </div>
+    );
+  }
+
+  const filterPanels = (
+    <>
+      {portalReady && mobileFiltersOpen && compactFilters ? (
+        <ProductFilterSheet
+          open
+          onClose={() => setMobileFiltersOpen(false)}
+          title={t('category.filtersAndSort')}
+          closeLabel={t('category.closeFilters')}
+        >
+          <ProductFilterSidebar
+            products={products}
+            onFilterChange={handleFilterChange}
+            initialFilters={activeFilters}
+            sheet
+            onRegisterClear={(clear) => { clearSheetFiltersRef.current = clear; }}
+          />
+          <div className="grid shrink-0 grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)] gap-3 border-t border-slate-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => clearSheetFiltersRef.current()}
+              className="rounded-xl border border-slate-300 py-3 text-sm font-semibold text-slate-800"
+            >
+              {t('category.clearAll')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileFiltersOpen(false)}
+              className="rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white hover:bg-zinc-800"
+            >
+              {t('category.showProducts', { count: filteredProducts.length })}
+            </button>
+          </div>
+        </ProductFilterSheet>
+      ) : null}
+
+      {portalReady && mobileFiltersOpen && !compactFilters
+        ? createPortal(
+          <div className="fixed inset-0 z-[200] flex items-stretch justify-end">
+            <button
+              type="button"
+              className="absolute inset-0 bg-black/45"
+              aria-label={t('category.closeFilters')}
+              onClick={() => setMobileFiltersOpen(false)}
+            />
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t('category.filtersAndSort')}
+              className={`relative flex h-full w-full max-w-full flex-col bg-white shadow-2xl sm:w-[min(100%,380px)] ${isArabic ? 'mr-auto' : 'ml-auto'}`}
+            >
+              <div className={`flex shrink-0 items-center justify-between border-b border-zinc-200 px-4 py-3 ${isArabic ? 'flex-row-reverse' : ''}`}>
+                <h2 className="text-lg font-semibold text-zinc-900">{t('category.filtersAndSort')}</h2>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="rounded-md p-2 text-zinc-500 hover:bg-zinc-100"
+                  aria-label={t('category.closeFilters')}
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-3">
+                <ProductFilterSidebar
+                  products={products}
+                  onFilterChange={handleFilterChange}
+                  initialFilters={activeFilters}
+                  embedded
+                />
+              </div>
+              <div className="shrink-0 border-t border-zinc-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  className="w-full rounded-md bg-zinc-900 py-3 text-sm font-semibold text-white hover:bg-zinc-800"
+                >
+                  {t('category.showProducts', { count: filteredProducts.length })}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )
+        : null}
+    </>
+  );
+
+  if (design?.theme === 'traditional' && !is1111) {
+    const themedProducts = Object.fromEntries(pageSections
+      .filter((section) => section.type === 'productGrid')
+      .map((section) => [
+        section.id,
+        sortProducts(applyProductFilters(productsBySection[section.id] || [], activeFilters), activeFilters.sortBy),
+      ]));
+    return (
+      <>
+        <TraditionalLandingPage
+          page={page}
+          productsBySection={themedProducts}
+          isArabic={isArabic}
+          keepEmptyGrids={hasActiveFilters}
+          onOpenFilters={() => setMobileFiltersOpen(true)}
+          labels={{
+            home: t('category.home'),
+            filters: t('category.filtersAndSort'),
+            empty: t('category.noMatch'),
+            range: (shown, count) => t('shop.showingRange', {
+              from: shown ? 1 : 0,
+              to: shown,
+              total: count,
+              label: count === 1 ? t('common.product') : t('common.products'),
+            }),
+          }}
+          renderProduct={(product, index, section) => (
+            <CampaignSaleProductCard
+              key={`${section.id}-${product.id}-${index}`}
+              product={product}
+              accent={accent}
+              itemListId={`campaign-${slug}`}
+              itemListName={title || 'Campaign'}
+              itemListIndex={index}
+            />
+          )}
+        />
+        {filterPanels}
+      </>
     );
   }
 
@@ -833,87 +962,7 @@ export default function CampaignLandingPage() {
 
       </div>
 
-      {portalReady && mobileFiltersOpen && compactFilters ? (
-        <ProductFilterSheet
-          open
-          onClose={() => setMobileFiltersOpen(false)}
-          title={t('category.filtersAndSort')}
-          closeLabel={t('category.closeFilters')}
-        >
-          <ProductFilterSidebar
-            products={products}
-            onFilterChange={handleFilterChange}
-            initialFilters={activeFilters}
-            sheet
-            onRegisterClear={(clear) => { clearSheetFiltersRef.current = clear; }}
-          />
-          <div className="grid shrink-0 grid-cols-[minmax(0,0.9fr)_minmax(0,1.45fr)] gap-3 border-t border-slate-200 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-            <button
-              type="button"
-              onClick={() => clearSheetFiltersRef.current()}
-              className="rounded-xl border border-slate-300 py-3 text-sm font-semibold text-slate-800"
-            >
-              {t('category.clearAll')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(false)}
-              className="rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white hover:bg-zinc-800"
-            >
-              {t('category.showProducts', { count: filteredProducts.length })}
-            </button>
-          </div>
-        </ProductFilterSheet>
-      ) : null}
-
-      {portalReady && mobileFiltersOpen && !compactFilters
-        ? createPortal(
-          <div className="fixed inset-0 z-[200] flex items-stretch justify-end">
-            <button
-              type="button"
-              className="absolute inset-0 bg-black/45"
-              aria-label={t('category.closeFilters')}
-              onClick={() => setMobileFiltersOpen(false)}
-            />
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('category.filtersAndSort')}
-              className={`relative flex h-full w-full max-w-full flex-col bg-white shadow-2xl sm:w-[min(100%,380px)] ${isArabic ? 'mr-auto' : 'ml-auto'}`}
-            >
-              <div className={`flex shrink-0 items-center justify-between border-b border-zinc-200 px-4 py-3 ${isArabic ? 'flex-row-reverse' : ''}`}>
-                <h2 className="text-lg font-semibold text-zinc-900">{t('category.filtersAndSort')}</h2>
-                <button
-                  type="button"
-                  onClick={() => setMobileFiltersOpen(false)}
-                  className="rounded-md p-2 text-zinc-500 hover:bg-zinc-100"
-                  aria-label={t('category.closeFilters')}
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-3">
-                <ProductFilterSidebar
-                  products={products}
-                  onFilterChange={handleFilterChange}
-                  initialFilters={activeFilters}
-                  embedded
-                />
-              </div>
-              <div className="shrink-0 border-t border-zinc-200 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-                <button
-                  type="button"
-                  onClick={() => setMobileFiltersOpen(false)}
-                  className="w-full rounded-md bg-zinc-900 py-3 text-sm font-semibold text-white hover:bg-zinc-800"
-                >
-                  {t('category.showProducts', { count: filteredProducts.length })}
-                </button>
-              </div>
-            </div>
-          </div>,
-          document.body,
-        )
-        : null}
+      {filterPanels}
     </div>
   );
 }

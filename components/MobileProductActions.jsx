@@ -2,12 +2,14 @@
 
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
 import ProductNotifyMeForm from './ProductNotifyMeForm'
+import ButtonLoader from './ButtonLoader'
 
 export default function MobileProductActions({
   onOrderNow,
   onAddToCart,
   isOutOfStock = false,
   isOrdering = false,
+  isAddingToCart = false,
   quantity = 1,
   formatQuantity = (value) => String(value),
   notifyProductId = '',
@@ -19,9 +21,7 @@ export default function MobileProductActions({
 }) {
   const { t, isArabic } = useStorefrontI18n()
 
-  const orderLabel = isOrdering
-    ? t('common.processing')
-    : t('common.orderNow')
+  const isBusy = isOrdering || isAddingToCart
 
   const showQuantityBadge = !isOutOfStock && quantity > 1
 
@@ -72,9 +72,12 @@ export default function MobileProductActions({
             type="button"
             onClick={onAddToCart}
             disabled={isOrdering}
+            aria-busy={isAddingToCart}
+            aria-disabled={isBusy}
             className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-800 transition active:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label={t('common.addToCart')}
           >
+            <ButtonLoader loading={isAddingToCart}>
             <img
               src="/icons/add-to-cart.png"
               alt=""
@@ -84,6 +87,7 @@ export default function MobileProductActions({
               aria-hidden="true"
               className="h-[22px] w-[22px] select-none object-contain"
             />
+            </ButtonLoader>
             {showQuantityBadge ? (
               <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#C8F404] px-1 text-[10px] font-bold leading-none text-[#05090D] shadow-sm">
                 {formatQuantity(quantity)}
@@ -103,23 +107,15 @@ export default function MobileProductActions({
           ) : (
             <button
               onClick={onOrderNow}
-              disabled={isOrdering}
-              className={`flex h-12 w-full items-center justify-center text-[#05090D] transition-all ${
+              aria-busy={isOrdering}
+              aria-disabled={isBusy}
+              className={`flex h-12 w-full items-center justify-center bg-[#C8F404] text-[#05090D] transition-all active:bg-[#82A000] ${
                 jomlaHref ? 'flex-col rounded-xl' : 'rounded-lg text-base font-bold'
-              } ${
-                isOrdering
-                  ? 'cursor-not-allowed bg-gray-400 opacity-70'
-                  : 'bg-[#C8F404] active:bg-[#82A000]'
               }`}
             >
-              {isOrdering ? (
-                <span className="inline-flex items-center gap-2 text-base font-bold">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/70 border-t-white" />
-                  {orderLabel}
-                </span>
-              ) : (
-                <span className={jomlaHref ? 'text-sm font-bold leading-none' : ''}>{orderLabel}</span>
-              )}
+              <ButtonLoader loading={isOrdering} className={jomlaHref ? 'text-sm font-bold leading-none' : ''}>
+                {t('common.orderNow')}
+              </ButtonLoader>
             </button>
           )}
         </div>

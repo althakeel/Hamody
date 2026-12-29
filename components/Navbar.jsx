@@ -2215,18 +2215,11 @@ const Navbar = () => {
           href={phone.tel}
           dir="ltr"
           className="relative inline-flex shrink-0 items-center gap-1.5 px-1 py-1 text-white transition hover:opacity-85"
-          aria-label={`${phone.displayLabel || t('navbar.support')} ${phone.number}`}
+          aria-label={`${t('navbar.support')} ${phone.display}`}
         >
           <Phone size={18} strokeWidth={1.7} aria-hidden="true" />
-          <span className="hidden min-w-0 flex-col leading-[1.05] xl:flex">
-            <span className="text-[13px] font-bold tabular-nums leading-none" dir="ltr">
-              {phone.short}
-            </span>
-            {phone.displayLabel ? (
-              <span className="mt-0.5 whitespace-nowrap text-[10px] font-medium leading-none text-white/75">
-                {phone.displayLabel}
-              </span>
-            ) : null}
+          <span className="hidden whitespace-nowrap text-[13px] font-medium tabular-nums leading-none xl:inline" dir="ltr">
+            {phone.display}
           </span>
         </a>
       );
@@ -2367,14 +2360,12 @@ const Navbar = () => {
                 href={phone.tel}
                 dir="ltr"
                 className={`inline-flex h-9 shrink-0 flex-col items-center justify-center rounded-md px-1 transition ${mobilePhoneClass}`}
-                aria-label={`${phone.displayLabel || t('navbar.support')} ${phone.number}`}
+                aria-label={`${t('navbar.support')} ${phone.display}`}
               >
                 <Phone size={16} strokeWidth={1.7} aria-hidden="true" />
-                {phone.displayLabel ? (
-                  <span className="mt-0.5 hidden text-[8px] font-semibold leading-none min-[380px]:block">
-                    {phone.displayLabel}
-                  </span>
-                ) : null}
+                <span className="mt-1 whitespace-nowrap text-[9px] font-medium tabular-nums leading-none" dir="ltr">
+                  {phone.display}
+                </span>
               </a>
             );
           })() : null}
@@ -2445,7 +2436,7 @@ const Navbar = () => {
           <div className="flex min-w-0 shrink-0 items-center">{renderDesktopNavbarItem('logo')}</div>
           <nav
             aria-label="Primary"
-            className="flex h-full min-w-0 items-center gap-3 overflow-x-auto xl:gap-6 2xl:gap-8"
+            className="scrollbar-hide flex h-full min-w-0 items-center gap-3 overflow-x-auto overflow-y-hidden xl:gap-6 2xl:gap-8"
           >
             {headerTabs.map((tab) => {
               const tabId = tab.id || tab.href;

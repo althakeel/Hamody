@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import Loading from '@/components/Loading';
 import { useAuth } from '@/lib/useAuth';
+import TestOrderBadge from '@/components/TestOrderBadge';
 import { trackPurchase } from '@/lib/tracking';
 import { trackOrderSuccessPurchaseOnce } from '@/lib/orderSuccessMetaPurchase';
 import { canTrackMetaPurchaseOnOrderSuccess } from '@/lib/orderConfirmationPolicy';
@@ -464,6 +465,7 @@ function OrderSuccessContent() {
                   <p className="mt-1 font-mono text-3xl font-bold text-slate-900 sm:text-4xl">
                     {getOrderNumber(order)}
                   </p>
+                  <TestOrderBadge order={order} className="mt-2 !px-2.5 !py-1 !text-xs" />
                 </div>
                 <button
                   type="button"

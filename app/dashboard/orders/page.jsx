@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import TestOrderBadge from '@/components/TestOrderBadge'
 import { useHorizontalCarouselDrag } from '@/lib/useHorizontalCarouselDrag'
 import { auth, waitForAuthReady } from '@/lib/firebase'
 import { onAuthStateChanged } from 'firebase/auth'
@@ -690,6 +691,7 @@ export default function DashboardOrdersPage() {
                             <p className="text-xs text-slate-500">{tx('Order No', 'رقم الطلب')}</p>
                             <div className="flex items-center gap-2">
                               <p className="font-semibold text-slate-800">{getDisplayOrderNumber(order) || tx('Pending', 'قيد الانتظار')}</p>
+                              <TestOrderBadge order={order} />
                               <button
                                 onClick={(e) => {
                                   e.stopPropagation()

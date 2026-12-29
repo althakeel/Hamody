@@ -1,13 +1,11 @@
 'use client';
 
 import { useMemo } from 'react';
-import dynamic from 'next/dynamic';
 import { HOME_SECTION_STACK_CLASS } from '@/lib/storefrontCarousel';
 import { hasShowcaseBannerImage } from '@/lib/showcaseBannerImages';
 import { normalizeStorefrontCategoryHref } from '@/lib/categorySlug';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { findTopDealsSection, isTopDealsVisibleOnWebsite } from '@/lib/homeTopDeals';
-import { HomeProductGridSkeleton } from '@/components/home/HomeSectionSkeletons';
 
 import HeroBannerSlider from '@/components/HeroBannerSlider';
 import ShopShowcaseSection from '@/components/ShopShowcaseSection';
@@ -23,10 +21,6 @@ import Section4 from '@/components/section4';
 import BannerSlider from '@/components/BannerSlider';
 import BannerSlider2 from '@/components/BannerSlider2';
 import HomeCategories from '@/components/HomeCategories';
-const RecentSearchProducts = dynamic(() => import('@/components/RecentSearchProducts'), {
-  ssr: false,
-  loading: () => <HomeProductGridSkeleton count={5} />,
-});
 
 export default function HomePageClient({ initialData }) {
   const { isArabic } = useStorefrontI18n();
@@ -151,9 +145,6 @@ export default function HomePageClient({ initialData }) {
           <BannerSlider2 config={shopShowcaseConfig} />
         ) : null}
 
-        <SectionReveal>
-          <RecentSearchProducts />
-        </SectionReveal>
         <SectionReveal>
           <RecommendedProducts initialProducts={initialData?.recommendedProducts || []} />
         </SectionReveal>

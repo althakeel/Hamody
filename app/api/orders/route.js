@@ -70,6 +70,7 @@ import {
 import { evaluateCheckoutFraud } from '@/lib/paymentFraud';
 import { logPaymentEvent } from '@/lib/paymentTransactionLog';
 import { reserveOrderStockAtomically } from '@/lib/orderStockReservation';
+import { matchesTestCustomer, TEST_ORDER_VALUE } from '@/lib/testOrders';
 import { resolveOrderInventoryUnits } from '@/lib/orderStockReservationPlan';
 import { getTrustedManualStoreOrder } from '@/lib/manualStoreOrderContext';
 import {
@@ -674,6 +675,7 @@ export async function POST(request) {
         // Order creation
         const appClient = readAppClientSource(request);
         let orderIds = [];
+        let isTestOrder = false;
         const createdOrderTotals = new Map();
         let fullAmount = 0;
         for (const [storeId, sellerItems] of ordersByStore.entries()) {
@@ -999,6 +1001,24 @@ export async function POST(request) {
                 }
             }
 
+            // Test orders are detected server-side only; manual dashboard orders stay normal.
+            if (!trustedManualStoreOrder && orderData.shippingAddress) {
+                const contact = orderData.shippingAddress;
+                let email = contact.email;
+                if (!email && userId && String(contact.name || '').trim().toLowerCase() === TEST_ORDER_VALUE) {
+                    email = (await User.findById(userId).select('email').lean())?.email;
+                }
+                isTestOrder = matchesTestCustomer(
+                    { ...contact, email },
+                    { pickup: orderData.customerPickup === true },
+                );
+            }
+            orderData.isTestOrder = isTestOrder;
+            if (isTestOrder) {
+                orderData.waslah.autoShipEnrolled = false;
+                orderData.waslah.autoShipEnrolledAt = null;
+            }
+
             // Create order
             const order = await Order.create(orderData);
 
@@ -1007,7 +1027,7 @@ export async function POST(request) {
                 .filter(item => item.appliedOffer && item.appliedOffer.offerId)
                 .map(item => item.appliedOffer.offerId);
             
-            if (usedOfferIds.length > 0) {
+            if (usedOfferIds.length > 0 && !isTestOrder) {
                 await PersonalizedOffer.updateMany(
                     { _id: { $in: usedOfferIds } },
                     { 
@@ -1022,7 +1042,7 @@ export async function POST(request) {
             }
 
             // Deduct wallet coins once when applied
-            if (coinsRedeemed > 0 && userId) {
+            if (coinsRedeemed > 0 && userId && !isTestOrder) {
                 await Wallet.findOneAndUpdate(
                     { userId },
                     {
@@ -1034,7 +1054,7 @@ export async function POST(request) {
             }
             
             // Increment coupon usage count if coupon was applied
-            if (coupon && coupon.code) {
+            if (coupon && coupon.code && !isTestOrder) {
                 await Coupon.findOneAndUpdate(
                     { code: coupon.code.toUpperCase(), storeId: storeId },
                     { $inc: { usedCount: 1 } }
@@ -1109,6 +1129,7 @@ export async function POST(request) {
             }
 
             deferPostOrderTask('email-marketing-conversion', async () => {
+                if (order.isTestOrder) return;
                 try {
                     let customerEmail = order.guestEmail || '';
                     if (!customerEmail && userId) {
@@ -1563,7 +1584,7 @@ export async function POST(request) {
         }
 
         // Referral reward: inviter gets wallet credit when invited customer places first purchase.
-        if (!isGuest && userId && orderIds.length > 0) {
+        if (!isGuest && userId && orderIds.length > 0 && !isTestOrder) {
             deferPostOrderTask('referral-reward', async () => {
                 const totalOrdersForUser = await Order.countDocuments({ userId });
                 if (totalOrdersForUser !== orderIds.length) return;
@@ -1617,14 +1638,15 @@ export async function POST(request) {
             id: primaryOrderId,
             orderId: primaryOrderId,
             total: primaryTotal,
-            autoEmxShipping: isWaslahAutoShipEnabled(),
+            autoEmxShipping: isTestOrder ? false : isWaslahAutoShipEnabled(),
+            ...(isTestOrder ? { isTestOrder: true } : {}),
             orderIds,
         };
 
         // COD → card 5% popup needs a token for guests (no Firebase userId on the order).
         if (
             String(paymentMethod || '').toUpperCase() === 'COD'
-            && !isWaslahAutoShipEnabled()
+            && (isTestOrder || !isWaslahAutoShipEnabled())
             && isPaymentMethodEnabled(shippingSettingForLimits, 'card')
             && !isPaymentMethodOverLimit(shippingSettingForLimits, 'card', primaryTotal)
         ) {

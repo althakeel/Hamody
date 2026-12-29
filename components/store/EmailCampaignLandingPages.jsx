@@ -4,7 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { Copy, ExternalLink, Eye, GripVertical, ImagePlus, Plus, Search, Trash2, Check, X } from 'lucide-react';
 import CampaignPageBannerSlider from '@/components/CampaignPageBannerSlider';
+import TraditionalLandingPage from '@/components/TraditionalLandingPage';
+import { TRADITIONAL_LANDING_TEMPLATE, TRADITIONAL_SECTION_STYLE } from '@/lib/traditionalLandingTemplate';
 import {
+  TRADITIONAL_CAMPAIGN_PAGE_COLORS,
+  TRADITIONAL_CAMPAIGN_PAGE_DESIGN,
   EMAIL_CAMPAIGN_BANNER_MAX_WIDTH,
   EMAIL_CAMPAIGN_PAGE_MAX_PRODUCTS,
   DEFAULT_CAMPAIGN_PAGE_DESIGN,
@@ -73,6 +77,7 @@ const PRODUCT_SOURCES = [
 ];
 
 const SECTION_TEMPLATES = [
+  TRADITIONAL_LANDING_TEMPLATE,
   {
     id: 'campaign',
     label: 'Campaign landing',
@@ -119,7 +124,7 @@ const SECTION_LABELS = {
 
 function createPageSection(type, design = DEFAULT_CAMPAIGN_PAGE_DESIGN) {
   const id = createSectionId(type);
-  const style = {
+  const style = design.theme === 'traditional' ? { ...TRADITIONAL_SECTION_STYLE } : {
     backgroundColor: '',
     textColor: '',
     alignment: 'left',
@@ -272,6 +277,8 @@ function BannerImageField({ label, hint, value, onChange, getToken }) {
 
 function CampaignPagePreview({ form, productsBySection, onClose }) {
   const [viewport, setViewport] = useState('desktop');
+  const [previewArabic, setPreviewArabic] = useState(false);
+  const isTraditional = form.design?.theme === 'traditional';
   const title = form.title || 'Your page title';
   const sections = Array.isArray(form.sections) ? form.sections : [];
   const design = form.design || DEFAULT_CAMPAIGN_PAGE_DESIGN;
@@ -300,7 +307,8 @@ function CampaignPagePreview({ form, productsBySection, onClose }) {
             <h2 className="font-semibold text-slate-900">Live page preview</h2>
             <p className="text-xs text-slate-500">/{form.urlPrefix || 'pages'}/{form.slug || 'your-slug'}</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {isTraditional ? <button type="button" onClick={() => setPreviewArabic((value) => !value)} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-600">{previewArabic ? 'English' : 'Arabic'}</button> : null}
             <button type="button" onClick={() => setViewport('desktop')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewport === 'desktop' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}>Desktop</button>
             <button type="button" onClick={() => setViewport('tablet')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewport === 'tablet' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}>Tablet</button>
             <button type="button" onClick={() => setViewport('mobile')} className={`rounded-full px-3 py-1.5 text-xs font-semibold ${viewport === 'mobile' ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}>Mobile</button>
@@ -309,6 +317,9 @@ function CampaignPagePreview({ form, productsBySection, onClose }) {
         </div>
         <div className="min-h-0 flex-1 overflow-auto bg-slate-100 p-3 sm:p-5">
           <div className={`mx-auto min-h-full overflow-hidden rounded-xl shadow ${previewWidth}`} style={{ backgroundColor: form.backgroundColor || '#f8fafc' }}>
+            {isTraditional ? (
+              <TraditionalLandingPage page={form} productsBySection={productsBySection} isArabic={previewArabic} preview previewDevice={viewport} />
+            ) : (<>
             <header className="px-5 py-8 sm:px-8">
               <p className="text-xs font-semibold uppercase tracking-widest" style={{ color: form.accentColor || '#0f766e' }}>Selected for you</p>
               <h1 className={`mt-2 font-bold ${titleSize}`} style={{ textAlign: design.titleAlignment, color: design.titleColor }}>{title}</h1>
@@ -393,6 +404,7 @@ function CampaignPagePreview({ form, productsBySection, onClose }) {
               })}
               {form.ctaLabel && form.ctaUrl ? <a href={form.ctaUrl} className="inline-flex rounded-full px-5 py-2.5 text-sm font-semibold text-white" style={{ background: form.accentColor }}>{form.ctaLabel}</a> : null}
             </div>
+            </>)}
           </div>
         </div>
       </div>
@@ -722,15 +734,42 @@ export default function EmailCampaignLandingPages({ getToken }) {
     const sections = template.sections.map((section) => ({
       ...section,
       id: createSectionId(section.type),
-      style: { backgroundColor: '', textColor: '', alignment: 'left', padding: 16, contentWidth: 'full' },
+      style: { ...(section.style || (template.page ? TRADITIONAL_SECTION_STYLE : { backgroundColor: '', textColor: '', alignment: 'left', padding: 16, contentWidth: 'full' })) },
       slides: section.slides ? [] : undefined,
     }));
     setSelectedGridId(sections.find((section) => section.type === 'productGrid')?.id || '');
-    setForm((prev) => ({
-      ...prev,
-      sections,
-      productIds: getCampaignPageSectionProductIds(sections),
-    }));
+    setForm((prev) => {
+      const wasTraditional = prev.design?.theme === 'traditional';
+      const preset = template.page;
+      const defaults = TRADITIONAL_LANDING_TEMPLATE.page;
+      const next = { ...prev, sections, productIds: getCampaignPageSectionProductIds(sections) };
+      if (preset) {
+        ['title', 'titleAr', 'subtitle', 'subtitleAr'].forEach((key) => { next[key] = prev[key] || preset[key]; });
+        return { ...next, design: { ...preset.design }, backgroundColor: preset.backgroundColor, accentColor: preset.accentColor, status: 'draft' };
+      }
+      if (!wasTraditional) return next;
+      ['title', 'titleAr', 'subtitle', 'subtitleAr'].forEach((key) => { if (prev[key] === defaults[key]) next[key] = ''; });
+      return { ...next, design: { ...DEFAULT_CAMPAIGN_PAGE_DESIGN }, backgroundColor: EMPTY_FORM.backgroundColor, accentColor: EMPTY_FORM.accentColor };
+    });
+  };
+
+  const isTraditional = form.design?.theme === 'traditional';
+
+  const changeTheme = (theme) => {
+    setForm((prev) => (theme === 'traditional'
+      ? { ...prev, ...TRADITIONAL_CAMPAIGN_PAGE_COLORS, design: { ...TRADITIONAL_CAMPAIGN_PAGE_DESIGN } }
+      : { ...prev, design: { ...DEFAULT_CAMPAIGN_PAGE_DESIGN }, backgroundColor: EMPTY_FORM.backgroundColor, accentColor: EMPTY_FORM.accentColor }));
+  };
+
+  const arabicField = (section, key, label, multiline = false) => {
+    if (!isTraditional) return null;
+    const Field = multiline ? 'textarea' : 'input';
+    return (
+      <label className={`block text-xs font-medium text-slate-600 ${multiline ? 'sm:col-span-2' : ''}`}>
+        {label} (Arabic)
+        <Field dir="rtl" value={section[key] || ''} onChange={(event) => updateSection(section.id, (current) => ({ ...current, [key]: event.target.value }))} className={`${fieldClass} ${multiline ? 'min-h-28' : ''}`} />
+      </label>
+    );
   };
 
   const removeSection = (sectionId) => {
@@ -1012,6 +1051,19 @@ export default function EmailCampaignLandingPages({ getToken }) {
         <p className="text-sm text-slate-500">
           {pages.length} page{pages.length === 1 ? '' : 's'}
         </p>
+        <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            startCreate();
+            applySectionTemplate(TRADITIONAL_LANDING_TEMPLATE);
+            document.getElementById('campaign-page-editor')?.scrollIntoView({ behavior: 'smooth' });
+          }}
+          className="inline-flex items-center gap-2 rounded-full bg-[#8c2f1f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#73261a]"
+        >
+          <Plus className="h-4 w-4" />
+          New traditional page
+        </button>
         <button
           type="button"
           onClick={startCreate}
@@ -1020,6 +1072,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
           <Plus className="h-4 w-4" />
           New page
         </button>
+        </div>
       </div>
 
       {error ? (
@@ -1063,6 +1116,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
                       <span className={`rounded-full px-2 py-0.5 font-semibold ${published ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
                         {published ? 'Published' : 'Draft'}
                       </span>
+                      {page.design?.theme === 'traditional' ? <span className="rounded-full bg-[#f7efe1] px-2 py-0.5 font-semibold text-[#8c2f1f]">Traditional</span> : null}
                       <span>{page.productCount} products</span>
                     </span>
                     <span className="mt-2 block truncate font-mono text-[11px] text-slate-400">{page.publicPath || `/c/${page.slug}`}</span>
@@ -1113,7 +1167,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
         )}
       </section>
 
-      <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+      <section id="campaign-page-editor" className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-col gap-3 border-b border-slate-100 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="text-lg font-semibold text-slate-900">{editingId ? 'Edit page' : 'New page'}</h3>
@@ -1176,7 +1230,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
                 placeholder="اختياري"
               />
             </label>
-            <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500 lg:col-span-2">
+            <label className={`block text-xs font-semibold uppercase tracking-wide text-slate-500 ${isTraditional ? '' : 'lg:col-span-2'}`}>
               Subtitle
               <input
                 value={form.subtitle}
@@ -1185,6 +1239,12 @@ export default function EmailCampaignLandingPages({ getToken }) {
                 placeholder="Only the products from this email"
               />
             </label>
+            {isTraditional ? (
+              <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
+                Subtitle (Arabic)
+                <input dir="rtl" value={form.subtitleAr} onChange={(e) => setField('subtitleAr', e.target.value)} className={fieldClass} />
+              </label>
+            ) : null}
             <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
               URL slug
               <input
@@ -1199,6 +1259,13 @@ export default function EmailCampaignLandingPages({ getToken }) {
                 <legend className="px-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
                   New page design
                 </legend>
+                <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500 sm:col-span-2">
+                  Theme
+                  <select value={form.design.theme || 'default'} onChange={(e) => changeTheme(e.target.value)} className={fieldClass}>
+                    <option value="default">Default</option>
+                    <option value="traditional">Traditional heritage</option>
+                  </select>
+                </label>
                 <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Title alignment
                   <select
@@ -1376,7 +1443,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
                   <p className="mt-1 text-[11px] text-slate-500">Choose a reusable layout. This replaces the current section list.</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {SECTION_TEMPLATES.map((template) => (
-                      <button key={template.id} type="button" onClick={() => applySectionTemplate(template)} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-start hover:border-teal-400">
+                      <button key={template.id} type="button" onClick={() => applySectionTemplate(template)} className={`rounded-xl border px-3 py-2 text-start hover:border-teal-400 ${template.page ? 'border-[#c49a52] bg-[#f7efe1]' : 'border-slate-200 bg-white'}`}>
                         <span className="block text-xs font-semibold text-slate-800">{template.label}</span>
                         <span className="mt-0.5 block text-[10px] text-slate-500">{template.description}</span>
                       </button>
@@ -1438,6 +1505,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
                     <div className="space-y-3">
                       {(section.slides || []).map((slide, slideIndex) => (
                         <div key={slide.id} className="grid gap-3 rounded-xl border border-slate-200 bg-white p-3 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+                          <div className="space-y-3">
                           <BannerImageField
                             label={`Slide ${slideIndex + 1}`}
                             hint="Recommended: wide image, up to 1400px"
@@ -1448,6 +1516,19 @@ export default function EmailCampaignLandingPages({ getToken }) {
                             }))}
                             getToken={getToken}
                           />
+                          {isTraditional ? (
+                            <BannerImageField
+                              label={`Slide ${slideIndex + 1} · Arabic (optional)`}
+                              hint="Falls back to the main image"
+                              value={slide.imageUrlAr || ''}
+                              onChange={(imageUrlAr) => updateSection(section.id, (current) => ({
+                                ...current,
+                                slides: current.slides.map((item) => item.id === slide.id ? { ...item, imageUrlAr } : item),
+                              }))}
+                              getToken={getToken}
+                            />
+                          ) : null}
+                          </div>
                           <div className="space-y-2">
                             <label className="block text-xs font-medium text-slate-600">
                               Slide link (optional)
@@ -1489,6 +1570,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
                         Section heading (optional)
                         <input value={section.title || ''} onChange={(event) => updateSection(section.id, (current) => ({ ...current, title: event.target.value }))} className={fieldClass} placeholder="Featured products" />
                       </label>
+                      {arabicField(section, 'titleAr', 'Section heading')}
                       <label className="block text-xs font-medium text-slate-600">
                         Desktop columns
                         <select value={section.gridColumns || 4} onChange={(event) => updateSection(section.id, (current) => ({ ...current, gridColumns: Number(event.target.value) }))} className={fieldClass}>
@@ -1533,20 +1615,33 @@ export default function EmailCampaignLandingPages({ getToken }) {
                           <option value="small">Small</option><option value="medium">Medium</option><option value="large">Large</option>
                         </select>
                       </label>
+                      {arabicField(section, 'headingAr', 'Heading')}
                       <label className="block text-xs font-medium text-slate-600 sm:col-span-2">
                         Text
                         <textarea value={section.content || ''} onChange={(event) => updateSection(section.id, (current) => ({ ...current, content: event.target.value }))} className={`${fieldClass} min-h-28`} placeholder="Write the content for this section" />
                       </label>
+                      {arabicField(section, 'contentAr', 'Text', true)}
                     </div>
                   ) : section.type === 'image' ? (
                     <div className="grid gap-3 lg:grid-cols-2">
+                      <div className="space-y-3">
                       <BannerImageField
                         label="Section image"
-                        hint="Upload an image or drag it into this area"
+                        hint={isTraditional ? 'Two image sections in a row appear side by side in arched frames' : 'Upload an image or drag it into this area'}
                         value={section.imageUrl || ''}
                         onChange={(imageUrl) => updateSection(section.id, (current) => ({ ...current, imageUrl }))}
                         getToken={getToken}
                       />
+                      {isTraditional ? (
+                        <BannerImageField
+                          label="Section image · Arabic (optional)"
+                          hint="Falls back to the main image"
+                          value={section.imageUrlAr || ''}
+                          onChange={(imageUrlAr) => updateSection(section.id, (current) => ({ ...current, imageUrlAr }))}
+                          getToken={getToken}
+                        />
+                      ) : null}
+                      </div>
                       <div className="space-y-2">
                         <label className="block text-xs font-medium text-slate-600">
                           Image link (optional)
@@ -1574,6 +1669,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
                         Button URL
                         <input value={section.url || ''} onChange={(event) => updateSection(section.id, (current) => ({ ...current, url: event.target.value }))} className={fieldClass} placeholder="/shop" />
                       </label>
+                      {arabicField(section, 'labelAr', 'Button label')}
                       <label className="block text-xs font-medium text-slate-600">
                         Style
                         <select value={section.variant || 'solid'} onChange={(event) => updateSection(section.id, (current) => ({ ...current, variant: event.target.value }))} className={fieldClass}>
@@ -1880,11 +1976,14 @@ export default function EmailCampaignLandingPages({ getToken }) {
             <button
               type="button"
               onClick={savePage}
-              disabled={saving || !form.title.trim() || allGridProducts.length === 0}
+              disabled={saving || !form.title.trim() || (form.status === 'published' && allGridProducts.length === 0)}
               className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create page'}
             </button>
+            {form.status === 'published' && allGridProducts.length === 0 ? (
+              <p className="order-last text-xs text-slate-500">Choose at least one product to publish, or switch to Draft to save now.</p>
+            ) : null}
             {editingId ? (
               <button
                 type="button"

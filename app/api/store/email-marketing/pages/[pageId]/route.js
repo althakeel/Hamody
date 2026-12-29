@@ -118,9 +118,6 @@ export async function PATCH(request, { params }) {
             : (page.productIds || [])),
         ...getCampaignPageSectionProductIds(page.sections),
       ]);
-      if (!productIds.length) {
-        return NextResponse.json({ error: 'Select at least one product' }, { status: 400 });
-      }
       page.productIds = productIds;
     }
     if (body.slug !== undefined || body.title !== undefined) {
@@ -141,6 +138,11 @@ export async function PATCH(request, { params }) {
       }
       if (nextStatus === 'draft') page.publishedAt = page.publishedAt || null;
       page.status = nextStatus;
+    }
+
+    const touchesPublishing = body.status !== undefined || body.productIds !== undefined || body.sections !== undefined;
+    if (touchesPublishing && page.status === 'published' && !page.productIds?.length) {
+      return NextResponse.json({ error: 'Select at least one product' }, { status: 400 });
     }
 
     await page.save();

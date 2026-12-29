@@ -15,6 +15,7 @@ export default function NewProductTagBadge({
   product,
   size = 'card',
   className = '',
+  mirrorInRtl = false,
 }) {
   const settings = useNewProductTag();
   const { language } = useStorefrontI18n();
@@ -44,7 +45,13 @@ export default function NewProductTagBadge({
     <>
       {groups.map((placement) => {
         const stack = byPlacement.get(placement);
-        const sample = stack[0];
+        // Alignment stays on the original side: flex start/end already flip in RTL.
+        const sample = mirrorInRtl && language === 'ar'
+          ? {
+              ...stack[0],
+              placement: String(placement).replace(/left|right/, (side) => (side === 'left' ? 'right' : 'left')),
+            }
+          : stack[0];
         const isBottom = String(placement).startsWith('bottom');
         const align = String(placement).includes('center')
           ? 'items-center'
@@ -59,8 +66,8 @@ export default function NewProductTagBadge({
             {stack.map((badge) => (
               <span
                 key={badge.id}
-                className={`leading-none ${getBadgeSizeClass(badge, layoutSize)} ${getBadgeShadowClass(badge)}`.trim()}
-                style={getNewBadgeStyle(badge, compact)}
+                className={`hm-product-badge leading-none ${getBadgeSizeClass(badge, layoutSize)} ${getBadgeShadowClass(badge)}`.trim()}
+                style={{ ...getNewBadgeStyle(badge, compact), '--hm-product-badge-color': badge.textColor }}
               >
                 {badge.label}
               </span>

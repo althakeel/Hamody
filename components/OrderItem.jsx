@@ -3,6 +3,7 @@ import Image from "@/components/SafeNextImage";
 import { DotIcon, Download, Printer, RefreshCw, Undo2, ChevronDown, ChevronUp } from "lucide-react";
 import { useSelector } from "react-redux";
 import Rating from "./Rating";
+import TestOrderBadge from "./TestOrderBadge";
 import { useState, useEffect } from "react";
 import RatingModal from "./RatingModal";
 import { downloadInvoice, printInvoice } from "@/lib/generateInvoice";
@@ -142,7 +143,10 @@ const OrderItem = ({ order: initialOrder }) => {
                     <div className="flex items-center justify-between flex-wrap gap-4">
                         <div>
                             <p className="text-sm text-slate-500">{tx('Order No', 'رقم الطلب')}</p>
-                            <p className="font-semibold text-slate-800">{getDisplayOrderNumber(order) || tx('Pending', 'قيد الانتظار')}</p>
+                            <div className="flex items-center gap-2">
+                                <p className="font-semibold text-slate-800">{getDisplayOrderNumber(order) || tx('Pending', 'قيد الانتظار')}</p>
+                                <TestOrderBadge order={order} />
+                            </div>
                         </div>
                         <div>
                             <p className="text-sm text-slate-500">{tx('Date', 'التاريخ')}</p>

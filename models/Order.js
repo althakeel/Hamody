@@ -327,6 +327,7 @@ const OrderSchema = new mongoose.Schema({
     utmReferrer: { type: String, default: null },
   },
 
+  isTestOrder: { type: Boolean, default: false },
   manualStoreOrder: { type: Boolean, default: false },
   storeCreatedByUid: { type: String, default: null },
   storeCreatedByName: { type: String, default: null },
@@ -460,6 +461,10 @@ if (!Order.schema.path('nextdrop')) {
       lastCreateResponse: { type: Object, default: null },
     },
   });
+}
+
+if (!Order.schema.path('isTestOrder')) {
+  Order.schema.add({ isTestOrder: { type: Boolean, default: false } });
 }
 
 export default Order;

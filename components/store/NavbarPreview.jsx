@@ -105,9 +105,7 @@ export default function NavbarPreview({
                 {navActionsVisibility.phone !== false ? (
                   <span className="inline-flex h-9 shrink-0 flex-col items-center justify-center rounded-md px-1 text-gray-900">
                     <Phone size={16} strokeWidth={1.7} />
-                    {phone.displayLabel ? (
-                      <span className="mt-0.5 text-[8px] font-semibold leading-none">{phone.displayLabel}</span>
-                    ) : null}
+                    <span className="mt-1 whitespace-nowrap text-[9px] font-medium tabular-nums leading-none" dir="ltr">{phone.display}</span>
                   </span>
                 ) : null}
               </div>

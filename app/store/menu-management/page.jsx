@@ -3210,7 +3210,7 @@ export default function MenuManagementPage() {
               <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3 sm:p-4">
                 <h3 className="text-sm font-semibold text-slate-900">Navbar phone</h3>
                 <p className="mt-1 text-xs text-slate-500">
-                  Short number and Toll-free label shown in the storefront navbar. Full number is used when a customer taps to call.
+                  Number shown in the storefront navbar in English and Arabic. Customers can tap it to call.
                 </p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <label className="flex flex-col gap-1.5">
@@ -3230,62 +3230,6 @@ export default function MenuManagementPage() {
                       }}
                       className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
                       placeholder="8007861920"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium text-slate-700">Short display</span>
-                    <input
-                      type="text"
-                      dir="ltr"
-                      value={form.navbarPhone?.shortText || ''}
-                      onChange={(event) => {
-                        setForm((prev) => ({
-                          ...prev,
-                          navbarPhone: {
-                            ...normalizeNavbarPhone(prev.navbarPhone),
-                            shortText: event.target.value,
-                          },
-                        }));
-                      }}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
-                      placeholder="800"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium text-slate-700">Label</span>
-                    <input
-                      type="text"
-                      value={form.navbarPhone?.label || ''}
-                      onChange={(event) => {
-                        setForm((prev) => ({
-                          ...prev,
-                          navbarPhone: {
-                            ...normalizeNavbarPhone(prev.navbarPhone),
-                            label: event.target.value,
-                          },
-                        }));
-                      }}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
-                      placeholder="Toll-free"
-                    />
-                  </label>
-                  <label className="flex flex-col gap-1.5">
-                    <span className="text-xs font-medium text-slate-700">Arabic label</span>
-                    <input
-                      type="text"
-                      dir="rtl"
-                      value={form.navbarPhone?.labelAr || ''}
-                      onChange={(event) => {
-                        setForm((prev) => ({
-                          ...prev,
-                          navbarPhone: {
-                            ...normalizeNavbarPhone(prev.navbarPhone),
-                            labelAr: event.target.value,
-                          },
-                        }));
-                      }}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-500/15"
-                      placeholder="مجاني"
                     />
                   </label>
                 </div>

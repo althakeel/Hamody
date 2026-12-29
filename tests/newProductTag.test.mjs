@@ -128,6 +128,28 @@ test('shows a badge only when its condition matches the product', () => {
   assert.equal(normalizeNewTagSettings({}).badges[0].condition, 'new');
 });
 
+test('upgrades the original red default badge to the cream sparkle design', () => {
+  const legacy = {
+    label: 'New',
+    backgroundColor: '#E52D27',
+    textColor: '#FFFFFF',
+    borderColor: '#E52D27',
+    borderWidth: 0,
+    shape: 'pill',
+    condition: 'category',
+    categoryIds: ['cat-1'],
+  };
+  const settings = normalizeNewTagSettings({ badges: [legacy] });
+  assert.equal(settings.badges[0].shape, 'sparkle');
+  assert.equal(settings.badges[0].backgroundColor, '#FBF6EA');
+  assert.deepEqual(settings.badges[0].categoryIds, ['cat-1']);
+  assert.deepEqual(normalizeNewTagSettings(settings), settings);
+
+  const custom = normalizeNewTagSettings({ badges: [{ ...legacy, backgroundColor: '#217A4D' }] });
+  assert.equal(custom.badges[0].backgroundColor, '#217A4D');
+  assert.equal(custom.badges[0].shape, 'pill');
+});
+
 test('keeps a transparent background and custom border width', () => {
   const settings = normalizeNewTagSettings({
     badges: [{

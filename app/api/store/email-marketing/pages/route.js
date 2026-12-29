@@ -99,7 +99,7 @@ export async function POST(request) {
     if (!parsed.title) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
-    if (!parsed.productIds.length) {
+    if (!parsed.productIds.length && parsed.status === 'published') {
       return NextResponse.json({ error: 'Select at least one product' }, { status: 400 });
     }
 

@@ -538,7 +538,7 @@ const ProductCard = ({
           </>
         ) : null}
 
-        <NewProductTagBadge product={product} size="card" />
+        <NewProductTagBadge product={product} size="card" mirrorInRtl />
 
         <div onClick={(event) => event.preventDefault()}>
           <button

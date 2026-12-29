@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { X, Eye, EyeOff, KeyRound, Mail, MessageCircle, Check, Loader2, ChevronDown } from 'lucide-react';
+import { X, Eye, EyeOff, KeyRound, Mail, MessageCircle, Check, Loader2, ChevronDown, Lock, User } from 'lucide-react';
+import styles from './SignInModal.module.css';
 import { auth, ensureLocalAuthPersistence } from '../lib/firebase';
 import {
   createUserWithEmailAndPassword,
@@ -39,6 +40,8 @@ import {
   setMfaVerified,
 } from '@/lib/authClient';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
+
+const inputClass = (hasError, extra = '') => `${styles.input} ${extra} ${hasError ? styles.inputError : ''}`;
 
 function looksLikePhoneNumber(value = '') {
   const text = String(value || '').trim();
@@ -87,13 +90,13 @@ function CountryCodePicker({ value, onChange, disabled = false }) {
           event.stopPropagation();
           setOpen((current) => !current);
         }}
-        className="flex h-[42px] min-w-[7.25rem] items-center justify-between gap-1 rounded-lg border border-gray-300 bg-white px-2.5 text-sm font-medium text-gray-800 disabled:bg-gray-50"
+        className={styles.prefix}
       >
-        <span>{selected.code}</span>
+        <span dir="ltr">{selected.code}</span>
         <ChevronDown size={14} className={`shrink-0 text-gray-500 transition ${open ? 'rotate-180' : ''}`} />
       </button>
       {open ? (
-        <div className="absolute left-0 z-50 mt-1 max-h-56 w-64 overflow-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
+        <div className="absolute start-0 z-50 mt-1 max-h-56 w-64 overflow-auto rounded-xl border border-gray-200 bg-white py-1 shadow-lg">
           {countryCodes.map((country) => (
             <button
               key={country.code}
@@ -155,8 +158,8 @@ function CaptchaField({ question, value, onChange, onRefresh, onReady, inputRef,
 
   return (
     <div
-      className={`flex items-center gap-2 rounded-lg border bg-white px-3 py-2 transition ${
-        solved ? 'border-emerald-500 bg-emerald-50' : attempted ? 'border-red-300' : 'border-gray-300'
+      className={`${styles.captcha} ${
+        solved ? styles.captchaSolved : attempted ? styles.captchaWrong : ''
       }`}
       onMouseDown={(event) => {
         if (event.target.closest('button, input')) return;
@@ -184,7 +187,7 @@ function CaptchaField({ question, value, onChange, onRefresh, onReady, inputRef,
       />
       {solved ? <Check size={16} className="shrink-0 text-emerald-600" strokeWidth={2.5} /> : null}
       {onRefresh ? (
-        <button type="button" className="shrink-0 text-xs text-blue-600" onClick={onRefresh}>
+        <button type="button" className={`shrink-0 ${styles.link}`} onClick={onRefresh}>
           {isArabic ? 'تحديث' : 'Refresh'}
         </button>
       ) : null}
@@ -1070,10 +1073,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
   return (
     <div
       dir={isArabic ? 'rtl' : 'ltr'}
-      className={isPage
-        ? 'min-h-screen flex items-center justify-center bg-gray-50 p-4'
-        : 'fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 p-4'
-      }
+      className={isPage ? styles.page : styles.overlay}
       onMouseDown={isPage ? undefined : (event) => {
         backdropPressedRef.current = event.target === event.currentTarget;
       }}
@@ -1084,8 +1084,12 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
       }}
     >
       <div
-        className="bg-white w-full max-h-[90vh] rounded-2xl shadow-2xl overflow-hidden flex relative"
-        style={{ maxWidth: modalSettings.sideImage ? '800px' : '448px' }}
+        className={styles.panel}
+        role={isPage ? undefined : 'dialog'}
+        aria-modal={isPage ? undefined : true}
+        aria-labelledby="signin-modal-title"
+        style={{ '--panel-width': modalSettings.sideImage ? '820px' : '440px' }}
+        data-wide={view === 'auth' && isRegister ? (modalSettings.sideImage ? 'image' : 'form') : undefined}
         onMouseDown={(event) => {
           backdropPressedRef.current = false;
           event.stopPropagation();
@@ -1099,11 +1103,11 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
         {!isPage ? (
         <button
           type="button"
-          className="absolute top-3 right-3 z-20 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-gray-700 shadow-md ring-1 ring-black/10 transition hover:bg-white hover:text-black"
+          className={styles.close}
           onClick={onClose}
           aria-label="Close"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
         ) : null}
 
@@ -1157,38 +1161,36 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
         )}
 
         {/* Right Column - Form */}
-        <div className="flex-1 p-4 sm:p-6 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-800 mb-1">{tx("Hala! Let's get started", 'هلا! لنبدأ')}</h2>
-          <p className="text-gray-600 text-xs sm:text-sm mb-3 sm:mb-4">{tx('Create account or sign in to your account', 'أنشئ حسابًا أو سجّل الدخول إلى حسابك')}</p>
+        <div className={styles.body}>
+          <div className={styles.header}>
+            <img src="/logo/hamody-lockup.png" alt="Hamody" className={styles.logo} />
+            <h2 id="signin-modal-title" className={styles.title}>{tx("Hala! Let's get started", 'هلا! لنبدأ')}</h2>
+            <p className={styles.subtitle}>{tx('Create account or sign in to your account', 'أنشئ حسابًا أو سجّل الدخول إلى حسابك')}</p>
+          </div>
 
+          <div className={`${styles.content} ${view === 'auth' ? '' : styles.contentPlain}`}>
           {bonusMessage && isRegister && (
-            <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <div className={`${styles.notice} ${styles.noticeBonus}`}>
               {bonusMessage}
             </div>
           )}
 
           {/* Tab Buttons */}
           {view === 'auth' ? (
-          <div className="flex gap-2 sm:gap-3 mb-3 sm:mb-4">
+          <div className={styles.tabs}>
             <button
               type="button"
               onClick={() => setIsRegister(false)}
-              className={`flex-1 py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg font-semibold transition text-sm ${
-                !isRegister
-                  ? 'bg-gray-800 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              aria-pressed={!isRegister}
+              className={styles.tab}
             >
               {tx('Log in', 'تسجيل الدخول')}
             </button>
             <button
               type="button"
               onClick={() => setIsRegister(true)}
-              className={`flex-1 py-2 sm:py-2.5 px-3 sm:px-4 rounded-lg font-semibold transition text-sm ${
-                isRegister
-                  ? 'bg-gray-800 text-white'
-                  : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-              }`}
+              aria-pressed={isRegister}
+              className={styles.tab}
             >
               {tx('Sign up', 'إنشاء حساب')}
             </button>
@@ -1200,7 +1202,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
               className="flex flex-col gap-3"
               onSubmit={resetStep === 'code' ? handleResetConfirm : handleForgotSubmit}
             >
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3">
+              <div className={styles.card}>
                 <div className="flex items-center gap-2 text-slate-800">
                   <span className={`flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-sm ${resetChannel === 'whatsapp' ? 'text-[#128C7E]' : ''}`}>
                     {resetChannel === 'whatsapp' ? <MessageCircle size={16} /> : <KeyRound size={16} />}
@@ -1209,7 +1211,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <p className="text-sm font-semibold">
                       {resetChannel === 'whatsapp' ? tx('Reset with WhatsApp', 'إعادة التعيين عبر واتساب') : tx('Reset with email', 'إعادة التعيين عبر البريد')}
                     </p>
-                    <p className="text-[11px] text-slate-500">
+                    <p className={`text-xs ${styles.muted}`}>
                       {resetChannel === 'whatsapp'
                         ? tx('We will send a 4-digit code to this UAE number.', 'سنرسل رمزًا من 4 أرقام إلى هذا الرقم الإماراتي.')
                         : tx('We will send a 6-digit code to this email.', 'سنرسل رمزًا من 6 أرقام إلى هذا البريد.')}
@@ -1234,9 +1236,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     placeholder={tx('Enter your email', 'أدخل بريدك الإلكتروني')}
                     readOnly={resetStep === 'code'}
                     disabled={resetStep === 'code'}
-                    className={`w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm outline-none focus:border-slate-400 ${
-                      resetStep === 'code' ? 'bg-slate-50 text-slate-600' : 'bg-white'
-                    }`}
+                    className={styles.input}
                     value={email}
                     onChange={(e) => handleResetIdentityChange(e.target.value)}
                     required
@@ -1258,8 +1258,8 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                 </div>
               ) : (
                 <div>
-                  <div className="flex gap-3">
-                    <span className="flex h-[42px] shrink-0 items-center rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium text-slate-800">
+                  <div className="flex gap-2">
+                    <span className={styles.prefix} dir="ltr">
                       {UAE_PHONE_CODE}
                     </span>
                     <input
@@ -1269,9 +1269,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                       placeholder={getPhonePlaceholder(UAE_PHONE_CODE)}
                       readOnly={resetStep === 'code'}
                       disabled={resetStep === 'code'}
-                      className={`min-w-0 flex-1 rounded-xl border border-slate-200 px-4 py-2.5 text-sm tracking-wide outline-none focus:border-slate-400 ${
-                        resetStep === 'code' ? 'bg-slate-50 text-slate-600' : 'bg-white'
-                      }`}
+                      className={`${styles.input} flex-1 tracking-wide`}
                       value={formatPhoneDisplay(phoneNumber)}
                       onChange={(e) => {
                         const next = clampPhoneInput(e.target.value, UAE_PHONE_CODE);
@@ -1300,13 +1298,13 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                       {tx('Change number', 'تغيير الرقم')}
                     </button>
                   ) : (
-                    <p className="mt-1 text-xs text-gray-500">{getPhoneInputHint(UAE_PHONE_CODE, lang)}</p>
+                    <p className={`mt-1.5 text-xs ${styles.muted}`}>{getPhoneInputHint(UAE_PHONE_CODE, lang)}</p>
                   )}
                 </div>
               )}
 
               {resetStep === 'code' && !resetToken ? (
-                <div className="rounded-2xl border border-slate-200 bg-white p-3">
+                <div className={styles.card}>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <p className="text-xs font-medium text-slate-600">
                       {resetChannel === 'whatsapp' ? tx('WhatsApp code', 'رمز واتساب') : tx('Email code', 'رمز البريد')}
@@ -1336,7 +1334,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <input
                       type={showPassword ? 'text' : 'password'}
                       placeholder={tx('New password', 'كلمة المرور الجديدة')}
-                      className="w-full rounded-xl border border-slate-200 py-2.5 ps-3 pe-10 text-sm outline-none focus:border-slate-400"
+                      className={inputClass(false, styles.inputToggle)}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -1344,7 +1342,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <button
                       type="button"
                       onClick={() => setShowPassword((value) => !value)}
-                      className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                      className="absolute end-3.5 top-1/2 flex -translate-y-1/2 text-gray-500 hover:text-gray-700"
                       aria-label={showPassword ? tx('Hide password', 'إخفاء كلمة المرور') : tx('Show password', 'إظهار كلمة المرور')}
                     >
                       {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -1354,7 +1352,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <input
                       type={showConfirmPassword ? 'text' : 'password'}
                       placeholder={tx('Confirm new password', 'تأكيد كلمة المرور الجديدة')}
-                      className="w-full rounded-xl border border-slate-200 py-2.5 ps-3 pe-10 text-sm outline-none focus:border-slate-400"
+                      className={inputClass(false, styles.inputToggle)}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
@@ -1362,13 +1360,13 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword((value) => !value)}
-                      className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                      className="absolute end-3.5 top-1/2 flex -translate-y-1/2 text-gray-500 hover:text-gray-700"
                       aria-label={showConfirmPassword ? tx('Hide password', 'إخفاء كلمة المرور') : tx('Show password', 'إظهار كلمة المرور')}
                     >
                       {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
-                  <p className="text-[11px] text-gray-500">{tx('Min 8 chars, upper, lower, number, special character.', '8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز خاص.')}</p>
+                  <p className={`text-xs ${styles.muted}`}>{tx('Min 8 chars, upper, lower, number, special character.', '8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز خاص.')}</p>
                 </>
               ) : null}
 
@@ -1384,14 +1382,14 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                 />
               ) : null}
 
-              {error ? <div className="text-red-500 text-xs bg-red-50 p-2 rounded-lg">{error}</div> : null}
-              {info ? <div className="text-green-700 text-xs bg-green-50 p-2 rounded-lg">{info}</div> : null}
+              {error ? <div className={`${styles.notice} ${styles.noticeError}`} role="alert">{error}</div> : null}
+              {info ? <div className={`${styles.notice} ${styles.noticeInfo}`} role="status">{info}</div> : null}
 
               {resetStep === 'identify' ? (
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-[#C8F404] py-2.5 text-sm font-semibold text-[#05090D] transition hover:bg-[#ADD300] disabled:opacity-50"
+                  className={styles.primary}
                 >
                   {loading ? <><Loader2 size={16} className="animate-spin" /> {tx('Sending…', 'جارٍ الإرسال…')}</> : (resetChannel === 'whatsapp' ? tx('Send WhatsApp code', 'إرسال رمز واتساب') : tx('Send email code', 'إرسال رمز البريد'))}
                 </button>
@@ -1399,14 +1397,14 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-[#C8F404] py-2.5 text-sm font-semibold text-[#05090D] transition hover:bg-[#ADD300] disabled:opacity-50"
+                  className={styles.primary}
                 >
                   {loading ? <><Loader2 size={16} className="animate-spin" /> {tx('Updating…', 'جارٍ التحديث…')}</> : tx('Update password', 'تحديث كلمة المرور')}
                 </button>
               )}
               <button
                 type="button"
-                className="text-sm text-gray-600"
+                className={`self-center py-1 ${styles.link}`}
                 onClick={() => {
                   setView('auth');
                   setError('');
@@ -1422,8 +1420,8 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
           ) : null}
 
           {view === 'mfa' ? (
-            <form className="flex flex-col gap-2.5 sm:gap-3" onSubmit={handleMfaVerify}>
-              <p className="text-sm text-gray-600">{tx('Multi-factor authentication — enter the code from your email.', 'المصادقة متعددة العوامل — أدخل الرمز من بريدك.')}</p>
+            <form className="flex flex-col gap-3" onSubmit={handleMfaVerify}>
+              <p className={`text-sm ${styles.muted}`}>{tx('Multi-factor authentication — enter the code from your email.', 'المصادقة متعددة العوامل — أدخل الرمز من بريدك.')}</p>
               <OtpInput
                 value={mfaCode}
                 onChange={setMfaCode}
@@ -1431,9 +1429,9 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                 autoFocus
                 disabled={loading}
               />
-              {error ? <div className="text-red-500 text-xs bg-red-50 p-2 rounded-lg">{error}</div> : null}
-              {info ? <div className="text-green-700 text-xs bg-green-50 p-2 rounded-lg">{info}</div> : null}
-              <button type="submit" disabled={loading} className="flex items-center justify-center gap-2 bg-gray-800 text-white font-semibold py-2.5 rounded-lg text-sm disabled:opacity-50">
+              {error ? <div className={`${styles.notice} ${styles.noticeError}`} role="alert">{error}</div> : null}
+              {info ? <div className={`${styles.notice} ${styles.noticeInfo}`} role="status">{info}</div> : null}
+              <button type="submit" disabled={loading} className={styles.primary}>
                 {loading ? <><Loader2 size={16} className="animate-spin" /> {tx('Verifying…', 'جارٍ التحقق…')}</> : tx('Verify', 'تحقق')}
               </button>
             </form>
@@ -1442,22 +1440,19 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
           {view === 'otp' ? (
           <form
             key={otpChannel}
-            className="flex flex-col gap-2.5 sm:gap-3"
+            className="flex flex-col gap-3"
             autoComplete="off"
             onSubmit={otpChannel === 'email'
               ? (emailOtpStep === 'otp' ? handleEmailOtpVerify : handleEmailOtpSend)
               : (whatsappStep === 'otp' ? handleWhatsAppVerify : handleWhatsAppSend)}
           >
-            <p className="text-sm text-gray-600">{tx('Choose how you want to receive your login code.', 'اختر كيف تريد استلام رمز الدخول.')}</p>
+            <p className={`text-sm ${styles.muted}`}>{tx('Choose how you want to receive your login code.', 'اختر كيف تريد استلام رمز الدخول.')}</p>
             <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => switchOtpChannel('email')}
-                className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-2 text-xs font-semibold transition sm:text-sm ${
-                  otpChannel === 'email'
-                    ? 'border-slate-800 bg-slate-800 text-white shadow-sm'
-                    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                }`}
+                className={`${styles.secondary} ${otpChannel === 'email' ? styles.choiceActive : ''}`}
+                aria-pressed={otpChannel === 'email'}
               >
                 <Mail size={16} className="shrink-0" />
                 {tx('Email OTP', 'رمز البريد')}
@@ -1465,11 +1460,8 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
               <button
                 type="button"
                 onClick={() => switchOtpChannel('whatsapp')}
-                className={`flex h-11 items-center justify-center gap-2 rounded-xl border px-2 text-xs font-semibold transition sm:text-sm ${
-                  otpChannel === 'whatsapp'
-                    ? 'border-[#25D366] bg-[#25D366] text-white shadow-sm'
-                    : 'border-[#25D366]/25 bg-[#25D366]/10 text-[#128C7E] hover:bg-[#25D366]/15'
-                }`}
+                className={`${styles.secondary} ${otpChannel === 'whatsapp' ? styles.choiceActive : ''}`}
+                aria-pressed={otpChannel === 'whatsapp'}
               >
                 <MessageCircle size={16} className="shrink-0" />
                 {tx('WhatsApp OTP', 'رمز واتساب')}
@@ -1485,7 +1477,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   autoComplete="off"
                   inputMode="email"
                   placeholder={tx('Enter your email', 'أدخل بريدك الإلكتروني')}
-                  className="border border-gray-300 rounded-lg px-3 py-2.5 text-sm w-full"
+                  className={styles.input}
                   value={otpEmail}
                   onChange={(e) => {
                     const next = e.target.value;
@@ -1534,8 +1526,8 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
             ) : (
               <>
                 <div>
-                  <div className="flex gap-3">
-                    <span className="flex h-[42px] shrink-0 items-center rounded-lg border border-gray-300 bg-gray-50 px-3 text-sm font-medium text-gray-800">
+                  <div className="flex gap-2">
+                    <span className={styles.prefix} dir="ltr">
                       {UAE_PHONE_CODE}
                     </span>
                     <input
@@ -1543,16 +1535,16 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                       name="otp-phone"
                       autoComplete="tel-national"
                       placeholder={getPhonePlaceholder(UAE_PHONE_CODE)}
-                      className="min-w-0 flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm tracking-wide"
+                      className={`${styles.input} flex-1 tracking-wide`}
                       value={formatPhoneDisplay(phoneNumber)}
                       onChange={(e) => setPhoneNumber(clampPhoneInput(e.target.value, UAE_PHONE_CODE))}
                       required
                       disabled={whatsappStep === 'otp'}
                     />
                   </div>
-                  <p className="mt-1 text-xs text-gray-500">{getPhoneInputHint(UAE_PHONE_CODE, lang)}</p>
+                  <p className={`mt-1.5 text-xs ${styles.muted}`}>{getPhoneInputHint(UAE_PHONE_CODE, lang)}</p>
                   {phoneNumber && getPhoneInputError(phoneNumber, UAE_PHONE_CODE, lang) ? (
-                    <p className="mt-1 text-xs text-red-600">{getPhoneInputError(phoneNumber, UAE_PHONE_CODE, lang)}</p>
+                    <p className={`mt-1.5 text-xs ${styles.error}`}>{getPhoneInputError(phoneNumber, UAE_PHONE_CODE, lang)}</p>
                   ) : null}
                 </div>
                 {whatsappStep === 'otp' ? (
@@ -1601,13 +1593,13 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
               />
             ) : null}
 
-            {error ? <div className="text-red-500 text-xs bg-red-50 p-2 rounded-lg">{error}</div> : null}
-            {info ? <div className="text-green-700 text-xs bg-green-50 p-2 rounded-lg">{info}</div> : null}
+            {error ? <div className={`${styles.notice} ${styles.noticeError}`} role="alert">{error}</div> : null}
+            {info ? <div className={`${styles.notice} ${styles.noticeInfo}`} role="status">{info}</div> : null}
 
             <button
               type="submit"
               disabled={loading}
-              className="flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2.5 rounded-lg text-sm disabled:opacity-50"
+              className={styles.primary}
             >
               {loading ? (
                 <>
@@ -1620,7 +1612,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                 ? (emailOtpStep === 'otp' ? tx('Verify & continue', 'تحقق وتابع') : tx('Send email code', 'إرسال رمز البريد'))
                 : (whatsappStep === 'otp' ? tx('Verify & continue', 'تحقق وتابع') : tx('Send WhatsApp code', 'إرسال رمز واتساب'))}
             </button>
-            <button type="button" className="text-sm text-gray-600" onClick={closeOtpLogin}>
+            <button type="button" className={`self-center py-1 ${styles.link}`} onClick={closeOtpLogin}>
               {tx('Back to email login', 'العودة لتسجيل الدخول بالبريد')}
             </button>
           </form>
@@ -1628,15 +1620,14 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
 
           {/* Form */}
           {view === 'auth' ? (
-          <form key={`auth-form-${formNonce}`} className="flex flex-col gap-2.5 sm:gap-3" autoComplete="off" onSubmit={handleSubmit}>
+          <form key={`auth-form-${formNonce}`} className={`${styles.form} ${isRegister ? styles.formGrid : ''}`} autoComplete="off" onSubmit={handleSubmit}>
             {isRegister && (
               <div>
+                <div className={styles.field}>
                 <input
                   type="text"
                   placeholder={tx('Enter your full name', 'أدخل اسمك الكامل')}
-                  className={`border rounded-lg px-3 sm:px-4 py-2 sm:py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm w-full placeholder:text-gray-400 placeholder:opacity-100 ${
-                    fieldErrors.name ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={inputClass(fieldErrors.name, styles.inputIcon)}
                   value={name}
                   onChange={e => {
                     const value = e.target.value;
@@ -1660,14 +1651,16 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   }}
                   required
                 />
+                <User size={18} strokeWidth={1.7} className={styles.fieldIcon} aria-hidden="true" />
+                </div>
                 {fieldErrors.name && (
-                  <div className="text-red-600 text-xs mt-1">{fieldErrors.name}</div>
+                  <div className={`mt-1.5 text-xs ${styles.error}`}>{fieldErrors.name}</div>
                 )}
               </div>
             )}
             {isRegister && (
               <div>
-                <div className="flex gap-3">
+                <div className="flex gap-2">
                   <CountryCodePicker
                     value={countryCode}
                     disabled={false}
@@ -1680,9 +1673,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   <input
                     type="tel"
                     placeholder={getPhonePlaceholder(countryCode)}
-                    className={`min-w-0 flex-1 rounded-lg border px-4 py-2 sm:py-2.5 tracking-wide focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm placeholder:text-gray-400 placeholder:opacity-100 ${
-                      fieldErrors.phone ? 'border-red-500' : 'border-gray-300'
-                    }`}
+                    className={inputClass(fieldErrors.phone, 'flex-1 tracking-wide')}
                     value={formatPhoneDisplay(phoneNumber)}
                     onChange={e => {
                       const value = clampPhoneInput(e.target.value, countryCode);
@@ -1710,9 +1701,9 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   />
                 </div>
                 {fieldErrors.phone ? (
-                  <div className="text-red-600 text-xs mt-1">{fieldErrors.phone}</div>
+                  <div className={`mt-1.5 text-xs ${styles.error}`}>{fieldErrors.phone}</div>
                 ) : (
-                  <div className="text-gray-500 text-xs mt-1">
+                  <div className={`mt-1.5 text-xs ${styles.muted}`}>
                     {getPhoneInputHint(countryCode, lang)}
                   </div>
                 )}
@@ -1720,15 +1711,14 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
             )}
             <>
             <div>
+              <div className={styles.field}>
               <input
                 key={`login-email-${formNonce}`}
                 type="email"
                 name={`login-email-${formNonce}`}
                 autoComplete="off"
                 placeholder={tx('Enter your email', 'أدخل بريدك الإلكتروني')}
-                className={`border rounded-lg px-3 sm:px-4 py-2 sm:py-2.5 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm w-full placeholder:text-gray-400 placeholder:opacity-100 ${
-                  fieldErrors.email ? 'border-red-500' : 'border-gray-300'
-                }`}
+                className={inputClass(fieldErrors.email, styles.inputIcon)}
                 value={email}
                 onChange={e => {
                   const emailValue = e.target.value;
@@ -1755,8 +1745,10 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                 }}
                 required
               />
+              <Mail size={18} strokeWidth={1.7} className={styles.fieldIcon} aria-hidden="true" />
+              </div>
               {fieldErrors.email && (
-                <div className="text-red-600 text-xs mt-1">{fieldErrors.email}</div>
+                <div className={`mt-1.5 text-xs ${styles.error}`}>{fieldErrors.email}</div>
               )}
             </div>
             <div>
@@ -1767,9 +1759,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   name={`login-password-${formNonce}`}
                   autoComplete="new-password"
                   placeholder={tx('Enter your password', 'أدخل كلمة المرور')}
-                  className={`border rounded-lg py-2 ps-3 pe-10 sm:py-2.5 sm:ps-4 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm w-full placeholder:text-gray-400 placeholder:opacity-100 ${
-                    fieldErrors.password ? 'border-red-500' : 'border-gray-300'
-                  }`}
+                  className={inputClass(fieldErrors.password, `${styles.inputIcon} ${styles.inputToggle}`)}
                   value={password}
                   onChange={e => {
                     setPassword(e.target.value);
@@ -1806,20 +1796,21 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     focusCaptchaAnswer();
                   }}
                 />
+                <Lock size={18} strokeWidth={1.7} className={styles.fieldIcon} aria-hidden="true" />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                  className="absolute end-3.5 top-1/2 flex -translate-y-1/2 text-gray-500 hover:text-gray-700"
                   aria-label={showPassword ? tx('Hide password', 'إخفاء كلمة المرور') : tx('Show password', 'إظهار كلمة المرور')}
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
               </div>
               {fieldErrors.password && (
-                <div className="text-red-600 text-xs mt-1">{fieldErrors.password}</div>
+                <div className={`mt-1.5 text-xs ${styles.error}`}>{fieldErrors.password}</div>
               )}
               {isRegister ? (
-                <div className="text-gray-500 text-[11px] mt-1">
+                <div className={`mt-1.5 text-xs ${styles.muted}`}>
                   {tx('Min 8 characters with upper, lower, number, and special character.', '8 أحرف على الأقل مع حرف كبير وصغير ورقم ورمز خاص.')}
                 </div>
               ) : null}
@@ -1830,9 +1821,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                   <input
                     type={showConfirmPassword ? "text" : "password"}
                     placeholder={tx('Confirm your password', 'أكد كلمة المرور')}
-                    className={`border rounded-lg py-2 ps-3 pe-10 sm:py-2.5 sm:ps-4 focus:outline-none focus:ring-2 focus:ring-orange-400 focus:border-transparent text-xs sm:text-sm w-full placeholder:text-gray-400 placeholder:opacity-100 ${
-                      fieldErrors.confirmPassword ? 'border-red-500' : 'border-gray-300'
-                    }`}
+                    className={inputClass(fieldErrors.confirmPassword, `${styles.inputIcon} ${styles.inputToggle}`)}
                     value={confirmPassword}
                     onChange={e => {
                       setConfirmPassword(e.target.value);
@@ -1856,17 +1845,18 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
                     }}
                     required
                   />
+                  <Lock size={18} strokeWidth={1.7} className={styles.fieldIcon} aria-hidden="true" />
                   <button
                     type="button"
                     onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute end-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-700"
+                    className="absolute end-3.5 top-1/2 flex -translate-y-1/2 text-gray-500 hover:text-gray-700"
                     aria-label={showConfirmPassword ? tx('Hide password', 'إخفاء كلمة المرور') : tx('Show password', 'إظهار كلمة المرور')}
                   >
                     {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
                 {fieldErrors.confirmPassword && (
-                  <div className="text-red-600 text-xs mt-1">{fieldErrors.confirmPassword}</div>
+                  <div className={`mt-1.5 text-xs ${styles.error}`}>{fieldErrors.confirmPassword}</div>
                 )}
               </div>
             )}
@@ -1885,12 +1875,12 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
             ) : null}
 
             {error && (
-              <div className="text-red-500 text-xs sm:text-sm bg-red-50 p-2 rounded-lg">
+              <div className={`${styles.notice} ${styles.noticeError}`} role="alert">
                 {error}
               </div>
             )}
             {info && (
-              <div className="text-green-700 text-xs sm:text-sm bg-green-50 p-2 rounded-lg">
+              <div className={`${styles.notice} ${styles.noticeInfo}`} role="status">
                 {info}
               </div>
             )}
@@ -1898,7 +1888,7 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
             {!isRegister ? (
               <button
                 type="button"
-                className="text-left text-xs text-blue-600 hover:underline"
+                className={`self-end ${styles.link}`}
                 onClick={() => openResetView('email')}
               >
                 {tx('Forgot password?', 'نسيت كلمة المرور؟')}
@@ -1907,10 +1897,10 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
 
             <button
               type="submit"
-              className="flex items-center justify-center gap-2 bg-gray-800 hover:bg-gray-900 text-white font-semibold py-2 sm:py-2.5 rounded-lg transition text-xs sm:text-sm disabled:opacity-50"
+              className={styles.primary}
               disabled={loading}
             >
-              {loading ? <><Loader2 size={16} className="animate-spin" /> {tx('Loading…', 'جارٍ التحميل…')}</> : tx('CONTINUE', 'متابعة')}
+              {loading ? <><Loader2 size={16} className="animate-spin" /> {tx('Loading…', 'جارٍ التحميل…')}</> : isRegister ? tx('Create account', 'إنشاء حساب') : tx('Continue', 'متابعة')}
             </button>
           </form>
           ) : null}
@@ -1918,19 +1908,15 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
           {view === 'auth' ? (
           <>
           {/* Divider */}
-          <div className="flex items-center gap-2 sm:gap-3 my-3 sm:my-4">
-            <div className="flex-1 h-px bg-gray-200" />
-            <span className="text-[11px] font-medium uppercase tracking-wider text-gray-400">{tx('Or continue with', 'أو تابع عبر')}</span>
-            <div className="flex-1 h-px bg-gray-200" />
-          </div>
+          <div className={styles.divider}>{tx('Or continue with', 'أو تابع عبر')}</div>
 
           {/* Social Sign In */}
-          <div className="mb-3 grid grid-cols-1 gap-2.5 sm:mb-5 sm:grid-cols-2 sm:gap-3">
+          <div className="mb-2.5 grid grid-cols-2 gap-2.5">
             <button
               type="button"
               onClick={handleGoogleSignIn}
               disabled={loading}
-              className="group flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:shadow disabled:opacity-50"
+              className={styles.secondary}
             >
               <Image src={GoogleIcon} alt="" width={18} height={18} style={{ objectFit: 'contain' }} />
               <span>Google</span>
@@ -1940,9 +1926,9 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
               type="button"
               onClick={handleFacebookSignIn}
               disabled={loading}
-              className="group flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-[#1877F2]/20 bg-[#1877F2] px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#166fe5] hover:shadow disabled:opacity-50"
+              className={styles.secondary}
             >
-              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="#1877F2">
                 <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.84c0-2.5 1.49-3.89 3.77-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.44-4.92 8.44-9.94z" />
               </svg>
               <span>Facebook</span>
@@ -1953,16 +1939,16 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
             type="button"
             onClick={() => openOtpLogin('whatsapp')}
             disabled={loading}
-            className="mb-3 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-800 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 hover:shadow disabled:opacity-50 sm:mb-5"
+            className={styles.secondary}
           >
             <KeyRound size={16} className="shrink-0 text-slate-600" />
             <span>{tx('Login with OTP', 'الدخول برمز التحقق')}</span>
           </button>
 
           {/* Terms & Privacy */}
-          <p className="text-xs text-gray-500 text-center">
+          <p className={`${styles.terms} ${styles.muted}`}>
             {tx('By continuing, I confirm that I have read the', 'بالمتابعة أؤكد أنني قرأت')}{' '}
-            <a href="/privacy-policy" className="text-blue-600 hover:underline">
+            <a href="/privacy-policy" className={`${styles.link} !text-xs`}>
               {tx('Privacy Policy', 'سياسة الخصوصية')}
             </a>
           </p>
@@ -1973,11 +1959,12 @@ const SignInModal = ({ open, onClose, defaultMode = 'login', bonusMessage = '', 
             <button
               type="button"
               onClick={onClose}
-              className="mt-4 w-full text-center text-sm text-gray-600 hover:text-gray-900 transition"
+              className={`mx-auto mt-4 block ${styles.link}`}
             >
               {tx('Continue shopping', 'متابعة التسوق')}
             </button>
           ) : null}
+          </div>
         </div>
       </div>
     </div>

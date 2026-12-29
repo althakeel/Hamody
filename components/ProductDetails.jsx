@@ -37,6 +37,8 @@ import ProductCard from "./ProductCard";
 import ProductPageRelatedSection from "./ProductPageRelatedSection";
 import RelatedProductAdCard from "./RelatedProductAdCard";
 import ProductDescription from "./ProductDescription";
+import ProductCollapsibleText from "./ProductCollapsibleText";
+import ButtonLoader from "./ButtonLoader";
 import ProductReviewsSection from "./ProductReviewsSection";
 import StorefrontActionToast from "./StorefrontActionToast";
 import { openAddToCartPopup } from "@/lib/addToCartPopup";
@@ -98,7 +100,7 @@ function getCarouselIndexFromScroll(carousel) {
   return Math.round(Math.abs(carousel.scrollLeft) / carousel.clientWidth);
 }
 import { getProductPageHeading, resolveProductCategoryChainFromMap } from '@/lib/productSeo';
-import { PRODUCT_RICH_CONTENT_CLASS, sanitizeProductRichHtml } from '@/lib/productRichContent';
+import { sanitizeProductRichHtml } from '@/lib/productRichContent';
 import { useNavbarColor } from '@/lib/useNavbarColor';
 import { getAdjustedDeliveryDate } from '@/lib/deliveryEstimate';
 import { fetchShippingSettings } from '@/lib/shipping';
@@ -247,6 +249,8 @@ function CrossfadeProductMedia({
   );
 }
 
+const ADD_TO_CART_LOADER_MS = 600;
+const ORDER_NOW_LOADER_TIMEOUT_MS = 15000;
 const MOBILE_THUMB_GAP = 8;
 const MOBILE_THUMB_MIN = 56;
 const MOBILE_THUMB_MAX = 72;
@@ -689,6 +693,20 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
   const [actionToast, setActionToast] = useState(null);
   const actionToastTimerRef = useRef(null);
   const [isOrderingNow, setIsOrderingNow] = useState(false);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const addingToCartRef = useRef(false);
+
+  // The Buy now loader normally lasts until checkout replaces this page.
+  useEffect(() => {
+    if (!isOrderingNow) return undefined;
+    const reset = () => setIsOrderingNow(false);
+    const timer = window.setTimeout(reset, ORDER_NOW_LOADER_TIMEOUT_MS);
+    window.addEventListener('pageshow', reset);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pageshow', reset);
+    };
+  }, [isOrderingNow]);
   const [showRatingBreakdown, setShowRatingBreakdown] = useState(false);
   const [deliveryInfoOpen, setDeliveryInfoOpen] = useState(false);
   const [bnplModal, setBnplModal] = useState(null);
@@ -1986,20 +2004,19 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
       : (product?.shortDescription2 || product?.attributes?.shortDescription2 || '')
   );
   const localizedShortDescription2 = sanitizeDisplayText(shortDescription2Html.replace(/<[^>]*>/g, ' '));
-  const mobileShortDescription = localizedShortDescription || localizedShortDescription2;
   const aboutThisItemTitle = sanitizeDisplayText(
     (isArabic
       ? (product?.attributes?.aboutThisItemTitleAr || product?.aboutThisItemTitleAr)
       : (product?.attributes?.aboutThisItemTitle || product?.aboutThisItemTitle)
     ) || t('product.aboutThisItem')
   );
-  const aboutThisItemBlock = shortDescription2Html ? (
-    <div className="space-y-1.5">
-      <h3 className="text-sm font-semibold text-gray-900">{aboutThisItemTitle}</h3>
-      <div
-        className={`${PRODUCT_RICH_CONTENT_CLASS} text-sm leading-relaxed text-gray-700`}
-        dir={isArabic ? 'rtl' : 'ltr'}
-        dangerouslySetInnerHTML={{ __html: shortDescription2Html }}
+  const aboutThisItemBlock = localizedShortDescription2 ? (
+    <div>
+      <h3 className="hm-pdp-info-card__title">{aboutThisItemTitle}</h3>
+      <ProductCollapsibleText
+        html={shortDescription2Html}
+        collapsible={localizedShortDescription2.length > 180}
+        maxHeight={124}
       />
     </div>
   ) : null;
@@ -3074,7 +3091,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
   };
 
   const handleOrderNow = () => {
-    if (isOrderingNow || !isSelectionInStock || maxOrderQty <= 0) return;
+    if (isOrderingNow || addingToCartRef.current || !isSelectionInStock || maxOrderQty <= 0) return;
     setIsOrderingNow(true);
     try {
       const packsAdded = upsertProductCartLines(quantity);
@@ -3082,23 +3099,32 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
       router.push('/checkout');
     } catch (error) {
       console.error('Order now failed:', error);
-    } finally {
       setIsOrderingNow(false);
     }
   };
 
   const handleAddToCart = async () => {
-    if (!isSelectionInStock || maxOrderQty <= 0) return;
+    if (isOrderingNow || addingToCartRef.current || !isSelectionInStock || maxOrderQty <= 0) return;
+    addingToCartRef.current = true;
+    setIsAddingToCart(true);
 
-    const packsAdded = upsertProductCartLines(quantity);
-    if (packsAdded) trackSelectionAddedToCart(packsAdded);
+    try {
+      const minimumWait = new Promise((resolve) => window.setTimeout(resolve, ADD_TO_CART_LOADER_MS));
+      const packsAdded = upsertProductCartLines(quantity);
+      if (packsAdded) trackSelectionAddedToCart(packsAdded);
 
-    if (isSignedIn) {
-      try {
-        await dispatch(uploadCart()).unwrap();
-      } catch (error) {
-        console.error('Error uploading cart:', error);
+      if (isSignedIn) {
+        try {
+          await dispatch(uploadCart()).unwrap();
+        } catch (error) {
+          console.error('Error uploading cart:', error);
+        }
       }
+
+      await minimumWait;
+    } finally {
+      addingToCartRef.current = false;
+      setIsAddingToCart(false);
     }
 
     notifyCartAdded();
@@ -3129,7 +3155,8 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     quantity,
   ]);
 
-  const showCartMatchedUi = cartUiReady && cartMatchesSelection;
+  const isBuyActionPending = isOrderingNow || isAddingToCart;
+  const showCartMatchedUi = cartUiReady && cartMatchesSelection && !isBuyActionPending;
 
   // Reset quantity/tier when switching products — not when the user picks a bundle tier.
   useEffect(() => {
@@ -3545,7 +3572,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
   }
   return (
     <div
-      className={`hm-product-page bg-white ${showDesktopBuyBar ? 'lg:pb-24' : ''}`}
+      className="hm-product-page bg-white"
       style={{
         '--product-image-ratio': aspectRatioValue,
         '--product-image-ratio-factor': String(aspectRatioFactor),
@@ -3951,14 +3978,14 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                   className="w-full min-w-0 text-[18px] font-semibold leading-snug text-gray-900 break-words whitespace-normal [overflow-wrap:anywhere] lg:hidden"
                 />
                 <TimeDeliveryBadge productId={product?._id} arabic={isArabic} page="productPage" />
-                {mobileShortDescription ? (
-                  <p className="w-full min-w-0 text-[13px] leading-relaxed text-gray-600">
-                    {mobileShortDescription}
+                {localizedShortDescription ? (
+                  <p className="hm-pdp-copy w-full min-w-0 text-[13px] leading-relaxed text-gray-600">
+                    {localizedShortDescription}
                   </p>
                 ) : null}
                 {mobileProductBrand ? (
                   <p className="text-[13px] leading-snug text-gray-600">
-                    <span className="text-gray-500">{t('product.brandLabel')}: </span>
+                    <span className="hm-pdp-meta">{t('product.brandLabel')}: </span>
                     {brandPageHref ? (
                       <Link href={brandPageHref} className="font-medium text-gray-800 underline-offset-2 hover:underline">
                         {mobileProductBrand}
@@ -3970,7 +3997,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                 ) : null}
                 {displaySku ? (
                   <p className="text-[13px] leading-snug text-gray-600">
-                    <span className="text-gray-500">{t('product.skuLabel')}: </span>
+                    <span className="hm-pdp-meta">{t('product.skuLabel')}: </span>
                     <span className="font-medium text-gray-800" dir="ltr">{displaySku}</span>
                   </p>
                 ) : null}
@@ -4132,7 +4159,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                   onReviewAdded={onReviewAdded}
                   showSuggestedProducts={false}
                   showMainDescription={true}
-                  showOverviewSections={true}
+                  showOverviewSections={true} showAboutThisItem={false}
                   compactMobile={true}
                   aPlusViewport="mobile"
                   showAPlusContent={false}
@@ -4178,13 +4205,13 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                 />
                 <TimeDeliveryBadge productId={product?._id} arabic={isArabic} page="productPage" className="mt-2" />
                 {localizedShortDescription ? (
-                  <p className="mt-2 text-sm leading-relaxed text-gray-600">
+                  <p className="hm-pdp-copy mt-2 text-sm leading-relaxed text-gray-600">
                     {localizedShortDescription}
                   </p>
                 ) : null}
                 {mobileProductBrand ? (
                   <p className="mt-2 text-sm leading-snug text-gray-600">
-                    <span className="text-gray-500">{t('product.brandLabel')}: </span>
+                    <span className="hm-pdp-meta">{t('product.brandLabel')}: </span>
                     {brandPageHref ? (
                       <Link href={brandPageHref} className="font-medium text-gray-800 underline-offset-2 hover:underline">
                         {mobileProductBrand}
@@ -4196,7 +4223,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                 ) : null}
                 {displaySku ? (
                   <p className={`${mobileProductBrand ? 'mt-1' : 'mt-2'} text-sm leading-snug text-gray-600`}>
-                    <span className="text-gray-500">{t('product.skuLabel')}: </span>
+                    <span className="hm-pdp-meta">{t('product.skuLabel')}: </span>
                     <span className="font-medium text-gray-800" dir="ltr">{displaySku}</span>
                   </p>
                 ) : null}
@@ -4332,7 +4359,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                 onReviewAdded={onReviewAdded}
                 showSuggestedProducts={false}
                 showMainDescription={true}
-                showOverviewSections={true}
+                showOverviewSections={true} showAboutThisItem={false}
                 showAPlusContent={false}
                 aPlusViewport="desktop"
               />
@@ -4475,20 +4502,26 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                   <button
                     onClick={handleAddToCart}
                     disabled={!isSelectionInStock}
+                    aria-busy={isAddingToCart}
+                    aria-disabled={isBuyActionPending}
                     className={`h-9 w-full rounded-lg px-3 text-[13px] font-semibold transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.99] ${
                       !isSelectionInStock
                         ? 'cursor-not-allowed bg-slate-200 text-slate-500 shadow-none'
                         : 'bg-[#F8FEE6] text-[#05090D] shadow-sm hover:bg-[#E5FA94] hover:shadow-[0_6px_16px_rgba(5,9,13,0.12)]'
                     }`}
                   >
-                    {!isSelectionInStock
-                      ? t('common.outOfStock')
-                      : t('common.addToCart')}
+                    <ButtonLoader loading={isAddingToCart}>
+                      {!isSelectionInStock
+                        ? t('common.outOfStock')
+                        : t('common.addToCart')}
+                    </ButtonLoader>
                   </button>
 
                   <button
                     onClick={handleOrderNow}
                     disabled={!isSelectionInStock}
+                    aria-busy={isOrderingNow}
+                    aria-disabled={isBuyActionPending}
                     className={isMansoryNoonProduct(product)
                       ? 'flex h-[52px] w-full flex-col items-center justify-center rounded-xl bg-[#C8F404] px-4 text-[#05090D] shadow-[0_8px_18px_rgba(5,9,13,0.28)] transition hover:bg-[#ADD300] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none'
                       : `h-9 w-full rounded-lg px-3 text-[13px] font-semibold transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.99] ${
@@ -4497,9 +4530,9 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                           : 'bg-[#C8F404] text-[#05090D] shadow-sm hover:bg-[#ADD300] hover:shadow-[0_6px_16px_rgba(5,9,13,0.28)]'
                       }`}
                   >
-                    <span className={isMansoryNoonProduct(product) ? 'text-[15px] font-bold leading-none' : ''}>
+                    <ButtonLoader loading={isOrderingNow} className={isMansoryNoonProduct(product) ? 'text-[15px] font-bold leading-none' : ''}>
                       {t('common.buyNow')}
-                    </span>
+                    </ButtonLoader>
                   </button>
                 </div>
                 )
@@ -4907,17 +4940,20 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
                   <button
                     type="button"
                     onClick={handleAddToCart}
+                    aria-busy={isAddingToCart}
+                    aria-disabled={isBuyActionPending}
                     className="h-10 rounded-lg bg-[#F8FEE6] px-4 text-[13px] font-semibold text-[#05090D] shadow-sm hover:bg-[#E5FA94]"
                   >
-                    {t('common.addToCart')}
+                    <ButtonLoader loading={isAddingToCart}>{t('common.addToCart')}</ButtonLoader>
                   </button>
                   <button
                     type="button"
                     onClick={handleOrderNow}
-                    disabled={isOrderingNow}
-                    className="h-10 rounded-lg bg-[#C8F404] px-4 text-[13px] font-semibold text-[#05090D] shadow-sm hover:bg-[#ADD300] disabled:cursor-not-allowed disabled:bg-slate-200"
+                    aria-busy={isOrderingNow}
+                    aria-disabled={isBuyActionPending}
+                    className="h-10 rounded-lg bg-[#C8F404] px-4 text-[13px] font-semibold text-[#05090D] shadow-sm hover:bg-[#ADD300]"
                   >
-                    {t('common.buyNow')}
+                    <ButtonLoader loading={isOrderingNow}>{t('common.buyNow')}</ButtonLoader>
                   </button>
                 </>
               )}
@@ -4932,6 +4968,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
         onAddToCart={handleAddToCart}
         isOutOfStock={!isSelectionInStock}
         isOrdering={isOrderingNow}
+        isAddingToCart={isAddingToCart}
         quantity={quantity}
         formatQuantity={(value) => formatCount(value)}
         notifyProductId={product._id}

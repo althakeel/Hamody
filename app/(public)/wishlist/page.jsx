@@ -419,7 +419,7 @@ function WishlistAuthed() {
     return (
       <>
         <PageTitle title={t('wishlist.title')} />
-        <div className="storefront-navbar-inner min-h-[40dvh] bg-[#FBF7F0] py-6">
+        <div className="storefront-navbar-inner min-h-[40dvh] py-6">
           <CatalogGridSkeleton count={8} />
         </div>
       </>
@@ -430,7 +430,7 @@ function WishlistAuthed() {
     <>
       <PageTitle title={t('wishlist.title')} />
 
-      <div className="storefront-navbar-inner min-h-[40dvh] bg-[#FBF7F0] py-6 sm:py-8" dir={isArabic ? 'rtl' : 'ltr'}>
+      <div className="storefront-navbar-inner min-h-[40dvh] py-6 sm:py-8" dir={isArabic ? 'rtl' : 'ltr'}>
         {!isSignedIn && wishlist.length > 0 ? (
           <div className="mb-6 rounded-xl border border-[#E7D7B8] bg-[#F8F1DE] px-4 py-3 text-sm text-[#6B5A4E]">
             {t('wishlist.guestHint')}{' '}
