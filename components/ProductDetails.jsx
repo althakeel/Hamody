@@ -135,8 +135,12 @@ const MANSORY_NOON_CODE = 'SAVE500';
 const MANSORY_NOON_HREF = 'https://www.noon.com/uae-en/mansory-electric-scooter-sm10-special-edition/Z8DD81D65F9B4C82D2DA8Z/p/?o=a2c207db1205b88e';
 const MANSORY_JOMLA_HREF = 'https://jomla.ae/en/product/mansory-x10-3-wheel-electric-scooter-speed-up-to-20km-hr-typical-range-to-35km-infoinity-black/';
 
+// Set to true to show the noon / Jomla buttons and the noon offer again.
+const SHOW_MANSORY_MARKETPLACES = false;
+
 function isMansoryNoonProduct(product) {
-  return String(product?.slug || '').trim().toLowerCase() === MANSORY_NOON_SLUG;
+  return SHOW_MANSORY_MARKETPLACES
+    && String(product?.slug || '').trim().toLowerCase() === MANSORY_NOON_SLUG;
 }
 
 const PLACEHOLDER_IMAGE = 'https://hamody-images.s3.ap-south-1.amazonaws.com/uploads/placeholder.png';
