@@ -8,6 +8,7 @@ import { useAuth } from '@/lib/useAuth';
 import {
   SIDEBAR_ACCESS_COMPONENTS,
   canAccessDashboardArea,
+  canAccessStorePath,
 } from '@/lib/storeDashboardPermissions';
 
 const EXTRA_PAGES = [
@@ -42,7 +43,9 @@ export default function StoreDashboardSearch({
     [...SIDEBAR_ACCESS_COMPONENTS, ...EXTRA_PAGES].forEach((item) => {
       if (!item.href || item.action || seen.has(item.href)) return;
       if (item.id === 'viewActivityHistory' && !isOwner && !canViewActivityHistory) return;
-      if (item.id !== 'settings' && item.id !== 'viewActivityHistory' && !canAccessDashboardArea(permissions, item.id, { isOwner })) {
+      if (item.id === 'landingPages') {
+        if (!canAccessStorePath(item.href, permissions, { isOwner })) return;
+      } else if (item.id !== 'settings' && item.id !== 'viewActivityHistory' && !canAccessDashboardArea(permissions, item.id, { isOwner })) {
         return;
       }
       seen.add(item.href);

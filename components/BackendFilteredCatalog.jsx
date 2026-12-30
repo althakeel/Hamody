@@ -123,7 +123,7 @@ export default function BackendFilteredCatalog({
         <div className="flex gap-6">
           <div className="hidden shrink-0 lg:block">
             <ProductFilterSidebar
-              products={[]}
+              products={products}
               categoryOptions={categoryOptions}
               onFilterChange={handleFilterChange}
               initialFilters={filters}

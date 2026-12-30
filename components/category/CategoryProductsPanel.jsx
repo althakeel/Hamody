@@ -340,7 +340,7 @@ export default function CategoryProductsPanel({
 
       <div className="flex gap-6" ref={gridRef}>
         <div className="hidden w-56 shrink-0 lg:block">
-          <ProductFilterSidebar {...sidebarProps} />
+          <ProductFilterSidebar key={categoryId || moreProductsHref || 'catalog'} {...sidebarProps} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -403,6 +403,7 @@ export default function CategoryProductsPanel({
         closeLabel={t('category.closeFilters')}
       >
         <ProductFilterSidebar
+          key={`sheet-${categoryId || moreProductsHref || 'catalog'}`}
           {...sidebarProps}
           sheet
           onRegisterClear={(clear) => { clearSheetFiltersRef.current = clear; }}

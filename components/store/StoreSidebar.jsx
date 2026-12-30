@@ -40,7 +40,8 @@ const StoreSidebar = ({ storeInfo, isOwner = false, isSuperAdmin = false, permis
     const canAccessHref = (href) => {
 
         if (href === '/store/landing-pages') {
-            return canAccessDashboardArea(permissions, 'customize', { isOwner })
+            return canAccessDashboardArea(permissions, 'landingPages', { isOwner })
+                || canAccessDashboardArea(permissions, 'customize', { isOwner })
                 || canAccessDashboardArea(permissions, 'promotionalEmails', { isOwner });
         }
 

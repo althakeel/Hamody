@@ -103,6 +103,9 @@ export default function ProductFilterSidebar({
     maxPrice: 10000,
   });
   const [categoryVisibleCount, setCategoryVisibleCount] = useState(6);
+  // Highest price seen while no price filter is active, so a filtered list never shrinks the slider.
+  const catalogMaxPriceRef = useRef(0);
+  const priceEditedRef = useRef(false);
 
   const localizeCategoryLabel = (name) => decodeHtmlEntities(
     getLocalizedCategoryName({ name }, language),
@@ -129,23 +132,18 @@ export default function ProductFilterSidebar({
   }, [sortOpen]);
 
   useEffect(() => {
+    const categories = new Set();
+    const isValidCategory = (cat) => cat
+      && cat.length < 50
+      && !/^[a-f0-9]{24}$/i.test(cat)
+      && !/^[0-9a-f]{12,}$/i.test(cat);
+
     if (Array.isArray(categoryOptions) && categoryOptions.length > 0) {
-      setAvailableFilters((prev) => ({
-        ...prev,
-        categories: categoryOptions,
-      }));
-      return;
-    }
-    if (products && products.length > 0) {
-      const categories = new Set();
-      let maxPrice = 0;
-
+      categoryOptions.forEach((cat) => {
+        if (cat) categories.add(cat);
+      });
+    } else if (products && products.length > 0) {
       products.forEach((product) => {
-        const isValidCategory = (cat) => cat
-          && cat.length < 50
-          && !/^[a-f0-9]{24}$/i.test(cat)
-          && !/^[0-9a-f]{12,}$/i.test(cat);
-
         if (product.category && isValidCategory(product.category)) {
           categories.add(product.category);
         }
@@ -156,29 +154,37 @@ export default function ProductFilterSidebar({
             }
           });
         }
+      });
+    }
+
+    let pageMax = 0;
+    if (products && products.length > 0) {
+      products.forEach((product) => {
         const priceValue = Number(product.price) || Number(product.AED) || 0;
-        if (priceValue > maxPrice) maxPrice = priceValue;
+        if (priceValue > pageMax) pageMax = priceValue;
       });
+      pageMax = Math.max(1, Math.ceil(Number(pageMax) || 0));
+      // Only raise the ceiling. Filtered or paged lists must not shrink the slider.
+      catalogMaxPriceRef.current = Math.max(catalogMaxPriceRef.current, pageMax);
+    }
 
-      const nextMax = Math.max(100000, Math.ceil(Number(maxPrice) || 0));
+    const catalogMax = catalogMaxPriceRef.current;
+    if (!categories.size && !catalogMax) return;
 
-      setAvailableFilters({
-        categories: Array.from(categories).sort(),
-        maxPrice: Math.max(1, Math.ceil(Number(maxPrice) || 0)) || 100000,
-      });
+    setAvailableFilters((prev) => ({
+      categories: categories.size ? Array.from(categories).sort() : prev.categories,
+      maxPrice: catalogMax || prev.maxPrice,
+    }));
 
-      // Keep a wide default max so auto-sync never blanks the product grid.
+    // Show the catalog's real price range until the shopper edits it.
+    // The emitted max stays at the wide default so pages do not treat it as a filter.
+    if (!priceEditedRef.current && catalogMax) {
       setFilters((prev) => {
-        const currentMax = Number(prev.priceRange?.max);
-        const safeCurrent = Number.isFinite(currentMax) && currentMax >= 10 ? currentMax : nextMax;
-        const nextPriceMax = Math.max(safeCurrent, nextMax);
-        if (nextPriceMax === currentMax) return prev;
+        const min = Number(prev.priceRange?.min) || 0;
+        if (prev.priceRange?.max === catalogMax && min === 0) return prev;
         return {
           ...prev,
-          priceRange: {
-            ...prev.priceRange,
-            max: nextPriceMax,
-          },
+          priceRange: { min: 0, max: catalogMax },
         };
       });
     }
@@ -188,10 +194,12 @@ export default function ProductFilterSidebar({
     const timer = setTimeout(() => {
       const minRaw = filters.priceRange?.min;
       const maxRaw = filters.priceRange?.max;
+      const untouchedMax = !priceEditedRef.current
+        && (maxRaw === '' || maxRaw == null || Number(maxRaw) === availableFilters.maxPrice);
+      const max = untouchedMax
+        ? 100000
+        : (maxRaw === '' || maxRaw == null ? (availableFilters.maxPrice || 100000) : Number(maxRaw) || 0);
       const min = minRaw === '' || minRaw == null ? 0 : Number(minRaw) || 0;
-      const max = maxRaw === '' || maxRaw == null
-        ? (availableFilters.maxPrice || 100000)
-        : Number(maxRaw) || 0;
 
       const nextFilters = {
         ...filters,
@@ -228,6 +236,7 @@ export default function ProductFilterSidebar({
   const handlePriceChange = (type, value) => {
     // Allow clearing the field while typing so a leading "0" can be removed.
     // Empty input is treated as null in state and coerced when applying filters.
+    priceEditedRef.current = true;
     const nextValue = value === '' ? '' : Math.max(0, Number.parseInt(value, 10) || 0);
     setFilters((prev) => ({
       ...prev,
@@ -257,11 +266,12 @@ export default function ProductFilterSidebar({
   const clearAllFilters = () => {
     setFilters({
       categories: [],
-      priceRange: { min: 0, max: availableFilters.maxPrice },
+      priceRange: { min: 0, max: catalogMaxPriceRef.current || availableFilters.maxPrice },
       rating: 0,
       inStock: false,
     });
-    setSortBy('popularity');
+    setSortBy(initialFilters.sortBy || 'popularity');
+    priceEditedRef.current = false;
   };
 
   useEffect(() => {
@@ -270,9 +280,13 @@ export default function ProductFilterSidebar({
     return undefined;
   });
 
+  const defaultSort = initialFilters.sortBy || 'popularity';
+  const priceMax = Number(filters.priceRange?.max);
   const hasActiveFilters = () => filters.categories.length > 0
     || filters.inStock
-    || sortBy !== 'popularity';
+    || sortBy !== defaultSort
+    || (Number(filters.priceRange?.min) || 0) > 0
+    || (Number.isFinite(priceMax) && priceMax > 0 && priceMax < availableFilters.maxPrice);
 
   const filteredCategories = availableFilters.categories.filter((cat) =>
     cat.toLowerCase().includes(categorySearch.toLowerCase())
@@ -524,7 +538,7 @@ export default function ProductFilterSidebar({
                   type="range"
                   min="0"
                   max={availableFilters.maxPrice}
-                  value={filters.priceRange.max}
+                  value={Math.min(Number(filters.priceRange.max) || availableFilters.maxPrice, availableFilters.maxPrice)}
                   onChange={(e) => handlePriceChange('max', e.target.value)}
                   className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-orange-600"
                 />

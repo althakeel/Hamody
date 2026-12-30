@@ -34,6 +34,7 @@ import {
   resolveEmailProductImage,
   isFullEmailDocument,
 } from '@/lib/emailCampaignBuilder';
+import { readableUploadUrl, emailUploadUrl } from '@/lib/readableUploadUrl';
 import { getMjmlStarter, isMjmlMarkup } from '@/lib/emailMjmlDetect';
 
 const UPLOADED_IMAGES_KEY = 'hamody-email-uploaded-images';
@@ -246,7 +247,7 @@ function ImageField({
       {error ? <p className="text-xs text-red-600">{error}</p> : null}
 
       {value ? (
-        <img src={value} alt="" className="mt-1 h-20 w-auto max-w-full rounded-lg border border-gray-200 object-contain bg-white" />
+        <img src={readableUploadUrl(value) || value} alt="" className="mt-1 h-20 w-auto max-w-full rounded-lg border border-gray-200 object-contain bg-white" />
       ) : null}
 
       {allowPickExisting && heroImages?.length > 0 && (
@@ -260,7 +261,7 @@ function ImageField({
                 onClick={() => onChange(url)}
                 className={`h-14 w-14 shrink-0 overflow-hidden rounded-lg border-2 ${value === url ? 'border-teal-600' : 'border-transparent'}`}
               >
-                <img src={url} alt="" className="h-full w-full object-cover" />
+                <img src={readableUploadUrl(url) || url} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
@@ -287,8 +288,9 @@ function HtmlImageLinkTools({
     [heroImages],
   );
 
+  const publicUrl = emailUploadUrl(url);
   const imgSnippet = url
-    ? `<img src="${url}" alt="" width="560" style="width:100%;max-width:100%;height:auto;display:block;border:0;" />`
+    ? `<img src="${publicUrl}" alt="" width="560" style="width:100%;max-width:100%;height:auto;display:block;border:0;" />`
     : '';
 
   const copyText = async (text, key) => {
@@ -352,7 +354,7 @@ function HtmlImageLinkTools({
         <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-2.5">
           <div className="flex items-start gap-2">
             <img
-              src={url}
+              src={readableUploadUrl(url) || url}
               alt=""
               className="h-14 w-14 shrink-0 rounded-md border border-slate-200 object-cover bg-slate-50"
             />
@@ -361,7 +363,7 @@ function HtmlImageLinkTools({
                 Image link
                 <input
                   readOnly
-                  value={url}
+                  value={publicUrl}
                   onFocus={(e) => e.target.select()}
                   className="mt-1 w-full rounded border border-slate-300 bg-slate-50 px-2 py-1.5 font-mono text-[11px] text-slate-800"
                 />
@@ -369,7 +371,7 @@ function HtmlImageLinkTools({
               <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={() => copyText(url, 'url')}
+                  onClick={() => copyText(publicUrl, 'url')}
                   className="rounded-md border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-50"
                 >
                   {copied === 'url' ? 'Copied link' : 'Copy link'}
@@ -418,7 +420,7 @@ function HtmlImageLinkTools({
                   url === item ? 'border-violet-600' : 'border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <img src={item} alt="" className="h-full w-full object-cover" />
+                <img src={readableUploadUrl(item) || item} alt="" className="h-full w-full object-cover" />
               </button>
             ))}
           </div>
