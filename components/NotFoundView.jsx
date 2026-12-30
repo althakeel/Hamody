@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
 const TOP_CATEGORIES = [
-  { name: 'Camping & Outdoor', nameAr: 'التخييم والهواء الطلق', href: '/category/camping-outdoor' },
+  { name: 'Outdoor & Camping', nameAr: 'الرحلات والتخييم', href: '/category/outdoor-camping' },
   { name: 'Kitchen & Dining', nameAr: 'المطبخ والطعام', href: '/category/kitchen-dining' },
   { name: 'Home & Living', nameAr: 'المنزل والمعيشة', href: '/category/home-living' },
   { name: 'All products', nameAr: 'كل المنتجات', href: '/shop' },
