@@ -282,7 +282,7 @@ export function HomeSideImageSliderSkeleton({
 
 export function HomeCategorySlidersSkeleton() {
   return (
-    <section className="w-full bg-[#F7F1E6]" aria-hidden="true">
+    <section className="w-full bg-[#fff]" aria-hidden="true">
       <div className={`${HOME_BANNER_COLUMN_CLASS} py-10`}>
         <div className="flex flex-col items-start gap-3">
           <div className="h-3 w-24 animate-pulse rounded bg-[#E4D8C6]" />

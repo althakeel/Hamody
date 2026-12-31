@@ -927,8 +927,10 @@ function OudBannerSlider({ config = null }) {
                 decoding="async"
                 draggable={false}
               />
-              <div className="oud-banner-slider__veil" aria-hidden="true" />
-              <div className="oud-banner-slider__copy" dir={isArabic ? 'rtl' : 'ltr'}>
+              <div
+                className={`oud-banner-slider__copy${slide.id === 'oud-courtyard' ? ' is-on-dark' : ''}`}
+                dir={isArabic ? 'rtl' : 'ltr'}
+              >
                 <h2 className="oud-banner-slider__title">{slide.title}</h2>
                 <p className="oud-banner-slider__sub">{slide.sub}</p>
                 {slide.cta ? <span className="oud-banner-slider__btn">{slide.cta}</span> : null}

@@ -598,7 +598,7 @@ html:not(:has([data-store-language-scope])) body *:not(svg):not(path):not(circle
 
 html:has([data-home-page]),
 html:has([data-home-page]) body {
-    background-color: #F7F1E6;
+    background-color: #fff;
 }
 
 /* Shop showcase (homepage) — bundled in globals to avoid extra render-blocking CSS chunk */
@@ -1361,14 +1361,6 @@ html:has([data-home-page]) body {
         }
     }
 
-    .oud-banner-slider__veil {
-        position: absolute;
-        inset: 0;
-        z-index: 5;
-        pointer-events: none;
-        background: linear-gradient(to right, rgba(243, 230, 211, 0.92) 0%, rgba(243, 230, 211, 0.55) 38%, rgba(243, 230, 211, 0) 68%);
-    }
-
     .oud-banner-slider__copy {
         position: absolute;
         inset: 0 auto 0 0;
@@ -1382,10 +1374,6 @@ html:has([data-home-page]) body {
         text-align: start;
         pointer-events: none;
         color: #2a2116;
-    }
-
-    .oud-banner-slider__veil:has(+ .oud-banner-slider__copy[dir='rtl']) {
-        background: linear-gradient(to left, rgba(243, 230, 211, 0.92) 0%, rgba(243, 230, 211, 0.55) 38%, rgba(243, 230, 211, 0) 68%);
     }
 
     .oud-banner-slider__copy[dir='rtl'] {
@@ -1404,6 +1392,7 @@ html:has([data-home-page]) body {
         font-size: 18px;
         line-height: 1.15;
         letter-spacing: -0.012em;
+        text-shadow: 0 1px 10px rgba(247, 241, 230, 0.92), 0 0 2px rgba(247, 241, 230, 0.95);
     }
 
     .oud-banner-slider__sub {
@@ -1412,6 +1401,17 @@ html:has([data-home-page]) body {
         font-size: 11px;
         line-height: 1.3;
         color: #2a2116;
+        text-shadow: 0 1px 8px rgba(247, 241, 230, 0.92), 0 0 2px rgba(247, 241, 230, 0.95);
+    }
+
+    .oud-banner-slider__copy.is-on-dark,
+    .oud-banner-slider__copy.is-on-dark .oud-banner-slider__sub {
+        color: #f7f1e6;
+    }
+
+    .oud-banner-slider__copy.is-on-dark .oud-banner-slider__title,
+    .oud-banner-slider__copy.is-on-dark .oud-banner-slider__sub {
+        text-shadow: 0 1px 10px rgba(20, 12, 8, 0.62);
     }
 
     .oud-banner-slider__btn {

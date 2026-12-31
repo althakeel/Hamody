@@ -79,7 +79,7 @@ export default function HomePageClient({ initialData }) {
   ];
 
   return (
-    <div data-home-page className={`flex-1 bg-[#F7F1E6] ${shopShowcaseConfig?.fullWidthBannerEnabled ? '' : 'pt-5 sm:pt-6'}`}>
+    <div data-home-page className={`flex-1 bg-[#fff] ${shopShowcaseConfig?.fullWidthBannerEnabled ? '' : 'pt-5 sm:pt-6'}`}>
       {shopShowcaseConfig?.fullWidthBannerEnabled ? null : (
         <HeroBannerSlider showcaseConfig={shopShowcaseConfig} showcaseReady />
       )}

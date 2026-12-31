@@ -158,8 +158,8 @@ export default function CategoryInterestSection({ initialBrands = [] }) {
     <section className="w-full min-w-0 overflow-x-clip" aria-label={t('topBrands.title')}>
       <div className="hamody-brand-carousel min-w-0">
         <div ref={viewportRef} className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-y-0 start-0 z-10 w-12 bg-gradient-to-r from-[#F7F1E6] to-transparent rtl:bg-gradient-to-l sm:w-16" />
-          <div className="pointer-events-none absolute inset-y-0 end-0 z-10 w-12 bg-gradient-to-l from-[#F7F1E6] to-transparent rtl:bg-gradient-to-r sm:w-16" />
+          <div className="pointer-events-none absolute inset-y-0 start-0 z-10 w-12 bg-gradient-to-r from-[#fff] to-transparent rtl:bg-gradient-to-l sm:w-16" />
+          <div className="pointer-events-none absolute inset-y-0 end-0 z-10 w-12 bg-gradient-to-l from-[#fff] to-transparent rtl:bg-gradient-to-r sm:w-16" />
           <div
             ref={trackRef}
             className="flex w-max items-center will-change-transform"

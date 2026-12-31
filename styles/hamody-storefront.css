@@ -33,7 +33,7 @@ html:not(:has([data-store-language-scope])) body {
 
 html:has([data-home-page]),
 html:has([data-home-page]) body {
-  background-color: #F7F1E6;
+  background-color: #fff;
 }
 
 [data-home-page] .hm-card-media {
@@ -322,7 +322,7 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
   padding: 8px;
   border: 1px solid #B89572;
   border-radius: 50% 50% 0 0;
-  background: #CFAA87;
+  background: #fff;
 }
 
 .hm-arch__fill {
@@ -1372,6 +1372,7 @@ html:not(:has([data-store-language-scope])) :is(
   .oud-dive__btn,
   .oud-dive__w,
   .oud-banner-slider__btn,
+  .oud-banner-slider__copy.is-on-dark,
   .shop-showcase-product-title,
   .shop-showcase-product-subtitle,
   .shop-showcase-product-button
@@ -1383,6 +1384,7 @@ html:not(:has([data-store-language-scope])) :is(
   .oud-dive__btn,
   .oud-dive__w,
   .oud-banner-slider__btn,
+  .oud-banner-slider__copy.is-on-dark,
   .shop-showcase-product-title,
   .shop-showcase-product-subtitle,
   .shop-showcase-product-button
