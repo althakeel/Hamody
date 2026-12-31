@@ -21,6 +21,9 @@ import {
   GripVertical,
   ChevronUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsUp,
   X,
 } from 'lucide-react'
 
@@ -40,18 +43,32 @@ function buildPreviewFromSelection(selectedIds, productPool = []) {
     .filter(Boolean)
 }
 
-function buildCategoryIndex(categories = []) {
+function flattenCategoryNodes(categories = []) {
   const nodes = []
-  for (const category of categories) {
-    const id = String(category?._id || '').trim()
-    const name = String(category?.name || '').trim()
-    if (!id || !name) continue
-    nodes.push({
-      id,
-      name,
-      parentId: category?.parentId ? String(category.parentId) : '',
-    })
+  const seen = new Set()
+  const walk = (list) => {
+    for (const category of Array.isArray(list) ? list : []) {
+      const id = String(category?._id || category?.id || '').trim()
+      const name = String(category?.name || '').trim()
+      if (id && name && !seen.has(id)) {
+        seen.add(id)
+        nodes.push({
+          id,
+          name,
+          parentId: category?.parentId ? String(category.parentId) : '',
+        })
+      }
+      if (Array.isArray(category?.children) && category.children.length) {
+        walk(category.children)
+      }
+    }
   }
+  walk(categories)
+  return nodes
+}
+
+function buildCategoryIndex(categories = []) {
+  const nodes = flattenCategoryNodes(categories)
 
   const byParent = new Map()
   for (const node of nodes) {
@@ -143,6 +160,8 @@ export default function ExploreInterestsPage() {
   const [categories, setCategories] = useState([])
   const [selectedCategoryId, setSelectedCategoryId] = useState('')
   const [homepageCategoryIds, setHomepageCategoryIds] = useState([])
+  const [productFilterMode, setProductFilterMode] = useState('all')
+  const [pickerView, setPickerView] = useState('catalog')
   const [categoryQuery, setCategoryQuery] = useState('')
   const [sortBy, setSortBy] = useState('name')
   const [stockFilter, setStockFilter] = useState('all')
@@ -284,11 +303,11 @@ export default function ExploreInterestsPage() {
         })
         initialSelected = (settingsData?.productIds || []).map(normalizeProductId)
         setSelectedProducts(initialSelected)
-        setHomepageCategoryIds(
-          Array.isArray(settingsData?.categoryIds)
-            ? settingsData.categoryIds.map((id) => String(id || '').trim()).filter(Boolean)
-            : []
-        )
+        const initialCategoryIds = Array.isArray(settingsData?.categoryIds)
+          ? settingsData.categoryIds.map((id) => String(id || '').trim()).filter(Boolean)
+          : []
+        setHomepageCategoryIds(initialCategoryIds)
+        setProductFilterMode(initialCategoryIds.length ? 'checked' : 'all')
         setEnabled(typeof settingsData?.enabled === 'boolean' ? settingsData.enabled : true)
         settingsLoaded = true
       } catch (error) {
@@ -319,7 +338,7 @@ export default function ExploreInterestsPage() {
           total: initialProducts.length,
           totalPages: 1,
         })
-        skipNextProductsFetchRef.current = true
+        skipNextProductsFetchRef.current = false
       } catch (error) {
         console.error(error)
         toast.error('Failed to load products')
@@ -355,14 +374,31 @@ export default function ExploreInterestsPage() {
 
   const categoryIndex = useMemo(() => buildCategoryIndex(categories), [categories])
 
-  const categoryScopeIds = useMemo(
-    () => (selectedCategoryId ? collectBranchIds(selectedCategoryId, categoryIndex.byParent) : []),
-    [selectedCategoryId, categoryIndex]
-  )
+  const categoryScopeIds = useMemo(() => {
+    if (selectedCategoryId) return collectBranchIds(selectedCategoryId, categoryIndex.byParent)
+    if (productFilterMode !== 'checked' || !homepageCategoryIds.length) return []
+    const ids = []
+    const seen = new Set()
+    for (const categoryId of homepageCategoryIds) {
+      for (const id of collectBranchIds(categoryId, categoryIndex.byParent)) {
+        if (seen.has(id)) continue
+        seen.add(id)
+        ids.push(id)
+      }
+    }
+    return ids
+  }, [selectedCategoryId, productFilterMode, homepageCategoryIds, categoryIndex])
 
   const categoryScopeKey = categoryScopeIds.join(',')
 
   const selectedCategoryName = categoryIndex.flat.find((category) => category.id === selectedCategoryId)?.name || ''
+  const checkedCategoryNames = homepageCategoryIds
+    .map((id) => categoryIndex.flat.find((category) => category.id === id)?.name)
+    .filter(Boolean)
+  const productFilterLabel = selectedCategoryName
+    || (productFilterMode === 'checked' && checkedCategoryNames.length
+      ? checkedCategoryNames.join(', ')
+      : '')
 
   const visibleCategories = useMemo(() => {
     const query = categoryQuery.trim().toLowerCase()
@@ -372,7 +408,9 @@ export default function ExploreInterestsPage() {
 
   const chooseCategory = (categoryId) => {
     setSelectedCategoryId(categoryId)
+    setProductFilterMode(categoryId ? 'focused' : 'all')
     setPagination((current) => ({ ...current, page: 1 }))
+    setPickerView('catalog')
   }
 
   const homepageCategoryRank = useMemo(() => {
@@ -384,14 +422,20 @@ export default function ExploreInterestsPage() {
   }, [homepageCategoryIds])
 
   const toggleHomepageCategory = (categoryId) => {
-    setHomepageCategoryIds((current) => {
-      if (current.includes(categoryId)) return current.filter((id) => id !== categoryId)
-      if (current.length >= 40) {
-        toast.error('You can show up to 40 categories on the homepage')
-        return current
-      }
-      return [...current, categoryId]
-    })
+    const alreadyChecked = homepageCategoryIds.includes(categoryId)
+    if (!alreadyChecked && homepageCategoryIds.length >= 40) {
+      toast.error('You can show up to 40 categories on the homepage')
+      return
+    }
+    const next = alreadyChecked
+      ? homepageCategoryIds.filter((id) => id !== categoryId)
+      : [...homepageCategoryIds, categoryId]
+    setHomepageCategoryIds(next)
+    if (alreadyChecked && selectedCategoryId === categoryId) setSelectedCategoryId('')
+    else if (!alreadyChecked) setSelectedCategoryId('')
+    setProductFilterMode(next.length ? 'checked' : 'all')
+    setPagination((current) => ({ ...current, page: 1 }))
+    setPickerView('catalog')
   }
 
   useEffect(() => {
@@ -454,7 +498,20 @@ export default function ExploreInterestsPage() {
   }
 
   const loadSelectedDetails = useCallback(async (ids = selectedProducts) => {
-    const missing = ids.map(normalizeProductId).filter((id) => id && !previewCacheRef.current.has(id))
+    const normalizedIds = ids.map(normalizeProductId).filter(Boolean)
+    setSelectedDetails((current) => {
+      const next = { ...current }
+      let changed = false
+      for (const id of normalizedIds) {
+        if (next[id]) continue
+        const cached = previewCacheRef.current.get(id)
+        if (!cached) continue
+        next[id] = cached
+        changed = true
+      }
+      return changed ? next : current
+    })
+    const missing = normalizedIds.filter((id) => !previewCacheRef.current.has(id))
     if (!missing.length) return
     try {
       const token = await getToken()
@@ -480,6 +537,11 @@ export default function ExploreInterestsPage() {
       // The order list still shows a placeholder name if details are missing.
     }
   }, [cachePreviewProducts, getToken, selectedProducts])
+
+  useEffect(() => {
+    if (pickerView !== 'selected' || !selectedProducts.length) return
+    loadSelectedDetails(selectedProducts)
+  }, [pickerView, selectedProducts, loadSelectedDetails])
 
   const toggleProduct = (productId) => {
     const id = normalizeProductId(productId)
@@ -695,13 +757,13 @@ export default function ExploreInterestsPage() {
           <div>
             <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
               <Compass size={14} />
-              Homepage section
+              Merchandising
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
               Explore Your Interests
             </h1>
             <p className="mt-1 text-sm text-slate-500">
-              Curate the Recommended tab and control the category-interest carousel on your storefront.
+              Check categories to load those products on the right, then pick and order the Recommended list.
             </p>
           </div>
 
@@ -809,11 +871,11 @@ export default function ExploreInterestsPage() {
               <div className="border-b border-slate-100 px-4 py-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Categories</p>
                 <p className="mt-1 text-[11px] text-slate-500">
-                  Check a main, sub, or child category to show it beside Recommended. Click the name to filter the product list. Check order is the homepage order.
+                  Check a category to load its products on the right and show it beside Recommended. Click a name to focus that category. Check order is the homepage order.
                 </p>
                 <p className="mt-2 text-[11px] font-medium text-violet-700">
                   {homepageCategoryIds.length} on the homepage
-                  {homepageCategoryIds.length === 0 ? ' · automatic main categories until you choose some' : ''}
+                  {homepageCategoryIds.length === 0 ? ' · automatic main categories until you choose some' : ' · products on the right follow these categories'}
                 </p>
                 <input
                   type="text"
@@ -828,7 +890,7 @@ export default function ExploreInterestsPage() {
                   type="button"
                   onClick={() => chooseCategory('')}
                   className={`flex w-full items-center rounded-lg px-3 py-2 text-left text-sm ${
-                    selectedCategoryId
+                    selectedCategoryId || productFilterMode === 'checked'
                       ? 'text-slate-700 hover:bg-slate-50'
                       : 'bg-violet-50 font-semibold text-violet-800'
                   }`}
@@ -884,14 +946,35 @@ export default function ExploreInterestsPage() {
                     <h2 className="text-base font-semibold text-slate-900">Recommended products</h2>
                     <p className="text-xs text-slate-500">
                       {selectedProducts.length} selected · {pagination.total}{' '}
-                      {selectedCategoryName ? `in ${selectedCategoryName}` : 'total in catalog'}
+                      {productFilterLabel ? `in ${productFilterLabel}` : 'total in catalog'}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-2">
+                    <div className="flex overflow-hidden rounded-lg border border-slate-200">
+                      <button
+                        type="button"
+                        onClick={() => setPickerView('catalog')}
+                        className={`px-3 py-1.5 text-xs font-medium transition ${
+                          pickerView === 'catalog' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        Catalog
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPickerView('selected')}
+                        disabled={!selectedProducts.length}
+                        className={`px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                          pickerView === 'selected' ? 'bg-slate-900 text-white' : 'bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        Selected{selectedProducts.length ? ` (${selectedProducts.length})` : ''}
+                      </button>
+                    </div>
                     <button
                       type="button"
                       onClick={selectCurrentPage}
-                      disabled={productsLoading || !products.length}
+                      disabled={productsLoading || !products.length || pickerView !== 'catalog'}
                       className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                     >
                       Select page
@@ -902,7 +985,7 @@ export default function ExploreInterestsPage() {
                       disabled={selectingAll || productsLoading}
                       className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
                     >
-                      {selectingAll ? 'Selecting...' : `Select all${debouncedSearch || selectedCategoryName ? ' matching' : ''}`}
+                      {selectingAll ? 'Selecting...' : `Select all${debouncedSearch || productFilterLabel ? ' matching' : ''}`}
                     </button>
                     <button
                       type="button"
@@ -914,6 +997,23 @@ export default function ExploreInterestsPage() {
                   </div>
                 </div>
 
+                {productFilterLabel ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">Showing</span>
+                    <span className="rounded-full bg-violet-50 px-2.5 py-1 text-xs font-medium text-violet-800">
+                      {productFilterLabel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => chooseCategory('')}
+                      className="text-xs font-medium text-slate-500 hover:text-slate-800"
+                    >
+                      Show all products
+                    </button>
+                  </div>
+                ) : null}
+
+                {pickerView === 'catalog' ? (
                 <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-[1fr_150px_130px_170px]">
                   <div className="relative">
                     <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -965,6 +1065,11 @@ export default function ExploreInterestsPage() {
                     <option value="oldest">Oldest first</option>
                   </select>
                 </div>
+                ) : (
+                  <p className="mt-3 text-xs text-slate-500">
+                    Larger images show every selected product. Drag a card to change the homepage order, then click Save changes.
+                  </p>
+                )}
 
                 <div className="mt-4 flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-slate-600">
@@ -980,7 +1085,7 @@ export default function ExploreInterestsPage() {
                   </button>
                 </div>
 
-                {pagination.total > 0 ? (
+                {pickerView === 'catalog' && pagination.total > 0 ? (
                   <div className="mt-4 border-t border-slate-100 pt-4">
                     {renderPagination()}
                   </div>
@@ -988,7 +1093,106 @@ export default function ExploreInterestsPage() {
               </div>
 
               <div ref={productsGridRef} className="relative p-4 sm:p-6">
-                {productsLoading ? (
+                {pickerView === 'selected' ? (
+                  selectedProducts.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-16 text-center">
+                      <Package size={40} className="text-slate-300" />
+                      <p className="mt-3 text-sm font-medium text-slate-600">No selected products</p>
+                      <p className="text-xs text-slate-400">Switch to Catalog and pick products</p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                      {selectedProducts.map((id, index) => {
+                        const product = selectedDetails[normalizeProductId(id)]
+                        return (
+                          <div
+                            key={id}
+                            draggable
+                            onDragStart={() => setDragIndex(index)}
+                            onDragOver={(event) => event.preventDefault()}
+                            onDrop={() => {
+                              if (dragIndex == null) return
+                              moveSelectedProduct(dragIndex, index)
+                              setDragIndex(null)
+                            }}
+                            onDragEnd={() => setDragIndex(null)}
+                            className={`group relative cursor-grab rounded-2xl border bg-white p-3 text-left ${
+                              dragIndex === index ? 'border-[#7B2BFF] opacity-50' : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
+                            }`}
+                          >
+                            <span className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#7B2BFF] px-1.5 text-[11px] font-semibold text-white">
+                              {index + 1}
+                            </span>
+                            <div className="absolute right-2 top-2 flex items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => moveSelectedProduct(index, index - 1)}
+                                disabled={index === 0}
+                                className="rounded-full border border-slate-200 bg-white p-1 text-slate-400 hover:border-violet-300 hover:text-violet-700 disabled:opacity-40"
+                                aria-label={`Move ${product?.name || 'product'} earlier`}
+                              >
+                                <ChevronLeft size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveSelectedProduct(index, index + 1)}
+                                disabled={index === selectedProducts.length - 1}
+                                className="rounded-full border border-slate-200 bg-white p-1 text-slate-400 hover:border-violet-300 hover:text-violet-700 disabled:opacity-40"
+                                aria-label={`Move ${product?.name || 'product'} later`}
+                              >
+                                <ChevronRight size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => moveSelectedProduct(index, 0)}
+                                className="rounded-full border border-slate-200 bg-white p-1 text-slate-400 hover:border-violet-300 hover:text-violet-700"
+                                aria-label={`Move ${product?.name || 'product'} to first`}
+                              >
+                                <ChevronsUp size={12} />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => toggleProduct(id)}
+                                className="rounded-full border border-slate-200 bg-white p-1 text-slate-400 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                                aria-label={`Remove ${product?.name || 'product'}`}
+                              >
+                                <X size={12} />
+                              </button>
+                              <span className="rounded-full border border-slate-200 bg-white p-1 text-slate-400" title="Drag to reorder">
+                                <GripVertical size={12} />
+                              </span>
+                            </div>
+                            <div className="mb-3 mt-5 flex justify-center">
+                              {product ? (
+                                <ProductThumb product={product} size={128} />
+                              ) : (
+                                <div className="flex h-32 w-32 items-center justify-center rounded-xl bg-slate-100 text-slate-300">
+                                  <Package size={28} />
+                                </div>
+                              )}
+                            </div>
+                            <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-800">
+                              {product?.name || `Product ${String(id).slice(-6)}`}
+                            </p>
+                            {product?.sku ? (
+                              <p className="mt-1 truncate text-[11px] text-slate-400">{product.sku}</p>
+                            ) : null}
+                            <div className="mt-2 flex items-center justify-between gap-1">
+                              <span className="text-sm font-bold text-slate-900">
+                                {currency}{Number(product?.price || 0).toFixed(0)}
+                              </span>
+                              <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                                product?.inStock ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-600'
+                              }`}>
+                                {product?.inStock ? 'In stock' : 'Out'}
+                              </span>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )
+                ) : productsLoading ? (
                   <div className="flex items-center justify-center py-20">
                     <Loader size={28} className="animate-spin text-violet-500" />
                   </div>
@@ -997,8 +1201,8 @@ export default function ExploreInterestsPage() {
                     <Package size={40} className="text-slate-300" />
                     <p className="mt-3 text-sm font-medium text-slate-600">No products found</p>
                     <p className="text-xs text-slate-400">
-                      {selectedCategoryName
-                        ? `Nothing in ${selectedCategoryName} matches these filters.`
+                      {productFilterLabel
+                        ? `Nothing in ${productFilterLabel} matches these filters.`
                         : 'Try a different search term'}
                     </p>
                   </div>
@@ -1061,7 +1265,7 @@ export default function ExploreInterestsPage() {
                 )}
               </div>
 
-              {pagination.total > 0 ? (
+              {pickerView === 'catalog' && pagination.total > 0 ? (
                 <div className="border-t border-slate-100 px-4 py-4 sm:px-6">
                   {renderPagination()}
                 </div>

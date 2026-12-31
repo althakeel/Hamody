@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
-import { FEATURED_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows, featuredVisibleCount } from '@/lib/featuredProductLimit'
+import { FEATURED_PRODUCT_SAVE_MAX, clampFeaturedColumns, clampFeaturedRows, featuredVisibleCount } from '@/lib/featuredProductLimit'
 import { useAuth } from '@/lib/useAuth'
 import axios from 'axios'
 import { toast } from 'react-hot-toast'
@@ -14,22 +14,24 @@ import {
     Loader,
     Package,
     Search,
-    Tag,
+    BadgeCheck,
     FolderTree,
     Sparkles,
     Clock,
     Check,
     Eye,
     Languages,
-    ChevronUp,
-    ChevronDown,
+    GripVertical,
+    ChevronsUp,
+    ChevronLeft,
+    ChevronRight,
     X,
 } from 'lucide-react'
 
 const SOURCE_OPTIONS = [
     { id: 'manual', label: 'Manual', icon: Package, description: 'Pick products yourself' },
     { id: 'category', label: 'Category', icon: FolderTree, description: 'Pull from categories' },
-    { id: 'tag', label: 'Tags', icon: Tag, description: 'Match product tags' },
+    { id: 'brand', label: 'Brands', icon: BadgeCheck, description: 'Pull from brands' },
     { id: 'latest', label: 'Latest', icon: Clock, description: 'Newest catalog items' },
 ]
 
@@ -112,9 +114,36 @@ function expandSelectedCategories(flatCategories = [], selectedIds = []) {
 function buildPreviewFromSelection(selectedIds, productPool = []) {
     const poolMap = new Map(productPool.map((product) => [normalizeProductId(product), product]))
     return selectedIds
-        .slice(0, FEATURED_PRODUCT_MAX)
         .map((id) => poolMap.get(normalizeProductId(id)))
         .filter(Boolean)
+}
+
+function moveIdInList(ids, fromId, toId) {
+    const next = [...ids]
+    const fromIndex = next.indexOf(fromId)
+    const toIndex = next.indexOf(toId)
+    if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return ids
+    const [moved] = next.splice(fromIndex, 1)
+    next.splice(toIndex, 0, moved)
+    return next
+}
+
+async function fetchStoreProductsByIds(ids, getToken) {
+    const normalized = [...new Set((ids || []).map(normalizeProductId).filter(Boolean))]
+    if (!normalized.length) return []
+
+    const token = await getToken()
+    const loaded = []
+    for (let index = 0; index < normalized.length; index += 80) {
+        const chunk = normalized.slice(index, index + 80)
+        const { data } = await axios.post(
+            '/api/store/product/by-ids',
+            { ids: chunk },
+            { headers: { Authorization: `Bearer ${token}` } },
+        )
+        loaded.push(...(Array.isArray(data?.products) ? data.products : []))
+    }
+    return loaded
 }
 
 function ProductThumb({ product, size = 72 }) {
@@ -149,6 +178,7 @@ function ProductThumb({ product, size = 72 }) {
                 src={imageSrc}
                 alt={product?.name || 'Product'}
                 fill
+                draggable={false}
                 className="object-cover"
                 onError={() => setFailed(true)}
             />
@@ -162,15 +192,16 @@ export default function FeaturedProducts() {
     const [products, setProducts] = useState([])
     const [previewProducts, setPreviewProducts] = useState([])
     const [categories, setCategories] = useState([])
+    const [brands, setBrands] = useState([])
     const [selectedProducts, setSelectedProducts] = useState([])
     const [sourceMode, setSourceMode] = useState('manual')
     const [selectedCategoryIds, setSelectedCategoryIds] = useState([])
-    const [selectedTags, setSelectedTags] = useState([])
+    const [selectedBrands, setSelectedBrands] = useState([])
     const [excludedProductIds, setExcludedProductIds] = useState([])
     const [removalSelection, setRemovalSelection] = useState([])
     const [columns, setColumns] = useState(5)
     const [rows, setRows] = useState(2)
-    const [tagInput, setTagInput] = useState('')
+    const [brandSearch, setBrandSearch] = useState('')
     const [sectionTitle, setSectionTitle] = useState('Craziest sale of the year!')
     const [sectionDescription, setSectionDescription] = useState("Grab the best deals before they're gone!")
     const [sectionTitleAr, setSectionTitleAr] = useState('')
@@ -183,6 +214,16 @@ export default function FeaturedProducts() {
     const [searchQuery, setSearchQuery] = useState('')
     const [debouncedSearch, setDebouncedSearch] = useState('')
     const [sortBy, setSortBy] = useState('name')
+    const [pickerView, setPickerView] = useState('catalog')
+    const [dragProductId, setDragProductId] = useState('')
+    const dragProductIdRef = useRef('')
+    const htmlDragIdRef = useRef('')
+    const dragListenersRef = useRef(null)
+    const [dragOverId, setDragOverId] = useState('')
+    const [dragPoint, setDragPoint] = useState({ x: 0, y: 0 })
+    const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+    const [selectedProductDetails, setSelectedProductDetails] = useState([])
+    const [selectedDetailsLoading, setSelectedDetailsLoading] = useState(false)
     const [pagination, setPagination] = useState({ page: 1, limit: PRODUCTS_PER_PAGE, total: 0, totalPages: 1 })
     const searchDebounceRef = useRef(null)
     const previewDebounceRef = useRef(null)
@@ -197,7 +238,7 @@ export default function FeaturedProducts() {
     }, [])
 
     const fetchPreviewProducts = useCallback(async (productIds = [], productPool = []) => {
-        const ids = productIds.slice(0, FEATURED_PRODUCT_MAX).map(normalizeProductId).filter(Boolean)
+        const ids = productIds.map(normalizeProductId).filter(Boolean)
         if (!ids.length) {
             setPreviewProducts([])
             return
@@ -221,12 +262,7 @@ export default function FeaturedProducts() {
         }
 
         try {
-            const token = await getToken()
-            const { data } = await axios.get('/api/store/product', {
-                params: { ids: missingIds.join(',') },
-                headers: { Authorization: `Bearer ${token}` },
-            })
-            cachePreviewProducts(data.products || [])
+            cachePreviewProducts(await fetchStoreProductsByIds(missingIds, getToken))
             setPreviewProducts(ids.map((id) => previewCacheRef.current.get(id)).filter(Boolean))
         } catch {
             setPreviewProducts(buildPreviewFromSelection(ids, productPool))
@@ -238,7 +274,7 @@ export default function FeaturedProducts() {
         search = '',
         sort = 'name',
         categories = '',
-        tags = '',
+        brands: brandFilter = '',
         silent = false,
     } = {}) => {
         productsAbortRef.current?.abort()
@@ -255,7 +291,7 @@ export default function FeaturedProducts() {
                     search: search || undefined,
                     sort,
                     categories: categories || undefined,
-                    tags: tags || undefined,
+                    brands: brandFilter || undefined,
                 },
                 headers: { Authorization: `Bearer ${token}` },
                 signal: controller.signal,
@@ -288,11 +324,14 @@ export default function FeaturedProducts() {
             setLoading(true)
             const token = await getToken()
 
-            const [savedResponse, categoriesResponse, productsResponse] = await Promise.all([
+            const [savedResponse, categoriesResponse, brandsResponse, productsResponse] = await Promise.all([
                 axios.get('/api/store/featured-products', {
                     headers: { Authorization: `Bearer ${token}` },
                 }),
                 axios.get('/api/store/categories'),
+                axios.get('/api/store/brands', {
+                    headers: { Authorization: `Bearer ${token}` },
+                }),
                 axios.get('/api/store/product', {
                     params: { page: 1, limit: PRODUCTS_PER_PAGE, sort: sortBy },
                     headers: { Authorization: `Bearer ${token}` },
@@ -303,10 +342,15 @@ export default function FeaturedProducts() {
             const initialSelected = (savedData.productIds || []).map(normalizeProductId)
 
             setCategories(flattenCategories(categoriesResponse.data?.categories || []))
-            setSelectedProducts(initialSelected.slice(0, FEATURED_PRODUCT_MAX))
-            setSourceMode(savedData.sourceMode || 'manual')
+            setBrands(
+                (brandsResponse.data?.brands || [])
+                    .map((brand) => String(brand?.name || brand || '').trim())
+                    .filter(Boolean)
+            )
+            setSelectedProducts(initialSelected.slice(0, FEATURED_PRODUCT_SAVE_MAX))
+            setSourceMode(savedData.sourceMode === 'tag' ? 'brand' : (savedData.sourceMode || 'manual'))
             setSelectedCategoryIds(savedData.categoryIds || [])
-            setSelectedTags(Array.isArray(savedData.tags) ? savedData.tags.map((tag) => String(tag || '').trim()).filter(Boolean) : [])
+            setSelectedBrands(Array.isArray(savedData.brands) ? savedData.brands.map((brand) => String(brand || '').trim()).filter(Boolean) : [])
             setExcludedProductIds((savedData.excludedProductIds || []).map(normalizeProductId).filter(Boolean))
             setColumns(clampFeaturedColumns(savedData.columns))
             setRows(clampFeaturedRows(savedData.rows))
@@ -354,12 +398,12 @@ export default function FeaturedProducts() {
         return expandSelectedCategories(categories, selectedCategoryIds).join(',')
     }, [categories, selectedCategoryIds, sourceMode])
 
-    const tagQuery = useMemo(() => {
-        if (sourceMode !== 'tag' && sourceMode !== 'category') return ''
-        return selectedTags.join(',')
-    }, [selectedTags, sourceMode])
+    const brandQuery = useMemo(() => {
+        if (sourceMode !== 'brand' && sourceMode !== 'category') return ''
+        return selectedBrands.join(',')
+    }, [selectedBrands, sourceMode])
 
-    const sourceFilterKey = `${sourceMode}|${categoryQuery}|${tagQuery}|${sourceMode === 'manual' ? debouncedSearch : ''}|${sourceMode === 'latest' ? 'newest' : sortBy}`
+    const sourceFilterKey = `${sourceMode}|${categoryQuery}|${brandQuery}|${sourceMode === 'manual' ? debouncedSearch : ''}|${sourceMode === 'latest' ? 'newest' : sortBy}`
     const sourceFilterKeyRef = useRef(sourceFilterKey)
 
     useEffect(() => {
@@ -380,7 +424,7 @@ export default function FeaturedProducts() {
             setPagination((current) => ({ ...current, total: 0, totalPages: 1 }))
             return
         }
-        if (sourceMode === 'tag' && !tagQuery) {
+        if (sourceMode === 'brand' && !brandQuery) {
             setProducts([])
             setPagination((current) => ({ ...current, total: 0, totalPages: 1 }))
             return
@@ -390,10 +434,10 @@ export default function FeaturedProducts() {
             search: sourceMode === 'manual' ? debouncedSearch : '',
             sort: sourceMode === 'latest' ? 'newest' : sortBy,
             categories: categoryQuery,
-            tags: tagQuery,
+            brands: brandQuery,
             silent: pagination.page > 1,
         })
-    }, [loading, sourceMode, pagination.page, debouncedSearch, sortBy, categoryQuery, tagQuery, sourceFilterKey, fetchProductsPage])
+    }, [loading, sourceMode, pagination.page, debouncedSearch, sortBy, categoryQuery, brandQuery, sourceFilterKey, fetchProductsPage])
 
     useEffect(() => {
         if (sourceMode !== 'manual') return
@@ -416,6 +460,42 @@ export default function FeaturedProducts() {
         }
     }, [selectedProducts, sourceMode, products, fetchPreviewProducts])
 
+    useEffect(() => {
+        if (sourceMode !== 'manual') return
+
+        const ids = selectedProducts.map(normalizeProductId).filter(Boolean)
+        if (!ids.length) return
+
+        cachePreviewProducts(products)
+        const fromCache = ids.map((id) => previewCacheRef.current.get(id)).filter(Boolean)
+        if (fromCache.length) setSelectedProductDetails(fromCache)
+
+        const missingIds = ids.filter((id) => !previewCacheRef.current.has(id))
+        if (!missingIds.length) {
+            setSelectedProductDetails(ids.map((id) => previewCacheRef.current.get(id)).filter(Boolean))
+            return
+        }
+
+        let cancelled = false
+        setSelectedDetailsLoading(fromCache.length === 0)
+        fetchStoreProductsByIds(missingIds, getToken)
+            .then((loaded) => {
+                if (cancelled) return
+                cachePreviewProducts(loaded)
+                setSelectedProductDetails(ids.map((id) => previewCacheRef.current.get(id)).filter(Boolean))
+            })
+            .catch(() => {
+                if (!cancelled) toast.error('Failed to load selected product images')
+            })
+            .finally(() => {
+                if (!cancelled) setSelectedDetailsLoading(false)
+            })
+
+        return () => {
+            cancelled = true
+        }
+    }, [cachePreviewProducts, getToken, products, selectedProducts, sourceMode])
+
     const toggleProduct = (productId) => {
         const id = normalizeProductId(productId)
         const product = products.find((item) => normalizeProductId(item) === id)
@@ -424,8 +504,8 @@ export default function FeaturedProducts() {
         }
         setSelectedProducts((prev) => {
             if (prev.includes(id)) return prev.filter((existingId) => existingId !== id)
-            if (prev.length >= FEATURED_PRODUCT_MAX) {
-                toast.error(`You can feature up to ${FEATURED_PRODUCT_MAX} products`)
+            if (prev.length >= FEATURED_PRODUCT_SAVE_MAX) {
+                toast.error(`You can feature up to ${FEATURED_PRODUCT_SAVE_MAX} products`)
                 return prev
             }
             return [...prev, id]
@@ -439,14 +519,14 @@ export default function FeaturedProducts() {
             for (const rawId of ids) {
                 const id = normalizeProductId(rawId)
                 if (!id || next.includes(id)) continue
-                if (next.length >= FEATURED_PRODUCT_MAX) {
+                if (next.length >= FEATURED_PRODUCT_SAVE_MAX) {
                     reachedMax = true
                     break
                 }
                 next.push(id)
             }
             if (reachedMax) {
-                toast.error(`You can feature up to ${FEATURED_PRODUCT_MAX} products`)
+                toast.error(`You can feature up to ${FEATURED_PRODUCT_SAVE_MAX} products`)
             }
             return next
         })
@@ -473,12 +553,12 @@ export default function FeaturedProducts() {
                 for (const rawId of incoming) {
                     const id = normalizeProductId(rawId)
                     if (!id || next.includes(id)) continue
-                    if (next.length >= FEATURED_PRODUCT_MAX) break
+                    if (next.length >= FEATURED_PRODUCT_SAVE_MAX) break
                     next.push(id)
                 }
                 return next
             })
-            toast.success(`Selected up to ${FEATURED_PRODUCT_MAX} products`)
+            toast.success(`Selected ${Math.min(incoming.length, FEATURED_PRODUCT_SAVE_MAX)} product(s)`)
         } catch {
             toast.error('Failed to select all products')
         } finally {
@@ -494,18 +574,21 @@ export default function FeaturedProducts() {
         ))
     }
 
-    const addTags = (raw) => {
-        const parts = String(raw || '').split(/[,،\n]/).map((tag) => tag.trim()).filter(Boolean)
-        if (!parts.length) return
-        setSelectedTags((prev) => {
-            const next = [...prev]
-            for (const part of parts) {
-                if (!next.some((tag) => tag.toLowerCase() === part.toLowerCase())) next.push(part)
-            }
-            return next
-        })
-        setTagInput('')
+    const toggleBrand = (brandName) => {
+        const name = String(brandName || '').trim()
+        if (!name) return
+        setSelectedBrands((prev) => (
+            prev.some((item) => item.toLowerCase() === name.toLowerCase())
+                ? prev.filter((item) => item.toLowerCase() !== name.toLowerCase())
+                : [...prev, name]
+        ))
     }
+
+    const visibleBrands = useMemo(() => {
+        const query = brandSearch.trim().toLowerCase()
+        if (!query) return brands
+        return brands.filter((brand) => brand.toLowerCase().includes(query))
+    }, [brands, brandSearch])
 
     const translateCopyToArabic = async () => {
         const englishTitle = String(sectionTitle || '').trim()
@@ -544,32 +627,132 @@ export default function FeaturedProducts() {
         }
     }
 
-    const moveSelectedProduct = (productId, direction) => {
+    const moveSelectedProduct = (fromId, toId) => {
+        const from = normalizeProductId(fromId)
+        const to = normalizeProductId(toId)
+        if (!from || !to || from === to) return
         setSelectedProducts((prev) => {
-            const index = prev.indexOf(productId)
-            const nextIndex = index + direction
-            if (index < 0 || nextIndex < 0 || nextIndex >= prev.length) return prev
-            const next = [...prev]
-            const [item] = next.splice(index, 1)
-            next.splice(nextIndex, 0, item)
+            const next = moveIdInList(prev, from, to)
+            if (next === prev) return prev
             return next
         })
     }
 
+    const updateArrangeDrag = (event) => {
+        const draggingId = dragProductIdRef.current
+        if (!draggingId) return
+        event.preventDefault()
+        setDragPoint({ x: event.clientX, y: event.clientY })
+        const under = document.elementFromPoint(event.clientX, event.clientY)
+        const overId = under?.closest?.('[data-arrange-id]')?.getAttribute('data-arrange-id')
+        if (overId) {
+            setDragOverId(overId)
+            moveSelectedProduct(draggingId, overId)
+        }
+    }
+
+    const endArrangeDrag = () => {
+        const listeners = dragListenersRef.current
+        if (listeners) {
+            window.removeEventListener('pointermove', listeners.onMove, { passive: false })
+            window.removeEventListener('pointerup', listeners.onUp)
+            window.removeEventListener('mousemove', listeners.onMove, { passive: false })
+            window.removeEventListener('mouseup', listeners.onUp)
+            dragListenersRef.current = null
+        }
+        htmlDragIdRef.current = ''
+        if (!dragProductIdRef.current) {
+            setDragOverId('')
+            return
+        }
+        dragProductIdRef.current = ''
+        setDragProductId('')
+        setDragOverId('')
+    }
+
+    const startHtmlDrag = (event, id) => {
+        if (event.target.closest('button')) {
+            event.preventDefault()
+            return
+        }
+        htmlDragIdRef.current = id
+        dragProductIdRef.current = id
+        setDragProductId(id)
+        setDragOverId(id)
+        event.dataTransfer.effectAllowed = 'move'
+        event.dataTransfer.setData('text/plain', id)
+    }
+
+    const updateHtmlDrag = (event, id) => {
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        const draggingId = htmlDragIdRef.current || dragProductIdRef.current
+        if (!draggingId) return
+        setDragOverId(id)
+        if (draggingId !== id) moveSelectedProduct(draggingId, id)
+    }
+
+    const startArrangeDrag = (event, id) => {
+        if (event.button != null && event.button !== 0) return
+        if (event.target.closest('button')) return
+        const card = event.currentTarget
+        const rect = card.getBoundingClientRect()
+        setDragOffset({
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top,
+        })
+        dragProductIdRef.current = id
+        setDragProductId(id)
+        setDragPoint({ x: event.clientX, y: event.clientY })
+        if (typeof event.pointerId === 'number') {
+            try {
+                card.setPointerCapture?.(event.pointerId)
+            } catch {
+                // Pointer capture is optional when the browser has no active pointer.
+            }
+        }
+        if (!dragListenersRef.current) {
+            const onMove = (moveEvent) => updateArrangeDrag(moveEvent)
+            const onUp = () => endArrangeDrag()
+            dragListenersRef.current = { onMove, onUp }
+            window.addEventListener('pointermove', onMove, { passive: false })
+            window.addEventListener('pointerup', onUp)
+            window.addEventListener('mousemove', onMove, { passive: false })
+            window.addEventListener('mouseup', onUp)
+        }
+    }
+
+    const moveSelectedToTop = (productId) => {
+        const id = normalizeProductId(productId)
+        if (!id) return
+        setSelectedProducts((prev) => {
+            if (!prev.includes(id) || prev[0] === id) return prev
+            return [id, ...prev.filter((existingId) => existingId !== id)]
+        })
+    }
+
+    const moveSelectedBy = (productId, delta) => {
+        const id = normalizeProductId(productId)
+        if (!id || !delta) return
+        setSelectedProducts((prev) => {
+            const index = prev.indexOf(id)
+            const nextIndex = index + delta
+            if (index < 0 || nextIndex < 0 || nextIndex >= prev.length) return prev
+            const next = [...prev]
+            const [moved] = next.splice(index, 1)
+            next.splice(nextIndex, 0, moved)
+            return next
+        })
+    }
+
+    const removeSelectedProduct = (productId) => {
+        const id = normalizeProductId(productId)
+        if (!id) return
+        setSelectedProducts((prev) => prev.filter((existingId) => existingId !== id))
+    }
+
     const saveFeaturedProducts = async () => {
         try {
-            const pendingTags = String(tagInput || '').split(/[,،\n]/).map((tag) => tag.trim()).filter(Boolean)
-            const normalizedTags = [...selectedTags]
-            for (const tag of pendingTags) {
-                if (!normalizedTags.some((item) => item.toLowerCase() === tag.toLowerCase())) {
-                    normalizedTags.push(tag)
-                }
-            }
-            if (pendingTags.length) {
-                setSelectedTags(normalizedTags)
-                setTagInput('')
-            }
-
             if (sourceMode === 'manual' && selectedProducts.length === 0) {
                 toast.error('Select at least one product')
                 return
@@ -580,8 +763,8 @@ export default function FeaturedProducts() {
                 return
             }
 
-            if (sourceMode === 'tag' && normalizedTags.length === 0) {
-                toast.error('Add at least one tag')
+            if (sourceMode === 'brand' && selectedBrands.length === 0) {
+                toast.error('Select at least one brand')
                 return
             }
 
@@ -589,10 +772,11 @@ export default function FeaturedProducts() {
             const token = await getToken()
             await axios.post('/api/store/featured-products',
                 {
-                    productIds: selectedProducts.slice(0, FEATURED_PRODUCT_MAX),
+                    productIds: selectedProducts.slice(0, FEATURED_PRODUCT_SAVE_MAX),
                     sourceMode,
                     categoryIds: selectedCategoryIds,
-                    tags: normalizedTags,
+                    tags: [],
+                    brands: selectedBrands,
                     excludedProductIds,
                     columns: clampFeaturedColumns(columns),
                     rows: clampFeaturedRows(rows),
@@ -620,9 +804,9 @@ export default function FeaturedProducts() {
     const sourceSummary = sourceMode === 'manual'
         ? `${selectedProducts.length} selected`
         : sourceMode === 'category'
-            ? `${selectedCategoryIds.length} categories${selectedTags.length ? ` · ${selectedTags.length} tags` : ''}`
-            : sourceMode === 'tag'
-                ? `${selectedTags.length} tags`
+            ? `${selectedCategoryIds.length} categories${selectedBrands.length ? ` · ${selectedBrands.length} brands` : ''}`
+            : sourceMode === 'brand'
+                ? `${selectedBrands.length} brands`
                 : 'Auto from latest'
 
     const visibleCount = featuredVisibleCount(columns, rows)
@@ -671,13 +855,13 @@ export default function FeaturedProducts() {
                     <div>
                         <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
                             <Sparkles size={14} />
-                            Homepage section
+                            Merchandising
                         </div>
                         <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                             Featured Products
                         </h1>
                         <p className="mt-1 text-sm text-slate-500">
-                            Choose what appears in the Top Picks / featured section on your storefront.
+                            Pick products, review the selected images, and drag to set the homepage order.
                         </p>
                     </div>
 
@@ -875,53 +1059,46 @@ export default function FeaturedProducts() {
                                 </div>
                             )}
 
-                            {(sourceMode === 'tag' || sourceMode === 'category') && (
+                            {(sourceMode === 'brand' || sourceMode === 'category') && (
                                 <div className="mt-4">
-                                    <label className="mb-2 block text-xs font-medium text-slate-500">Tags</label>
-                                    <div className="rounded-xl border border-slate-200 bg-white p-2">
-                                        {selectedTags.length ? (
-                                            <div className="mb-2 flex flex-wrap gap-1.5">
-                                                {selectedTags.map((tag) => (
-                                                    <span key={tag} className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-1 text-xs font-medium text-emerald-800">
-                                                        {tag}
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => setSelectedTags((prev) => prev.filter((item) => item !== tag))}
-                                                            className="text-emerald-700 hover:text-emerald-900"
-                                                            aria-label={`Remove ${tag}`}
-                                                        >
-                                                            <X size={12} />
-                                                        </button>
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        ) : null}
-                                        <input
-                                            type="text"
-                                            value={tagInput}
-                                            onChange={(e) => {
-                                                const value = e.target.value
-                                                if (value.includes(',') || value.includes('،')) {
-                                                    addTags(value)
-                                                    return
-                                                }
-                                                setTagInput(value)
-                                            }}
-                                            onKeyDown={(e) => {
-                                                if (e.key === 'Enter' || e.key === ',') {
-                                                    e.preventDefault()
-                                                    addTags(tagInput)
-                                                }
-                                            }}
-                                            onBlur={() => addTags(tagInput)}
-                                            placeholder="Type a tag, then press Enter or comma"
-                                            className="w-full rounded-lg px-2 py-1.5 text-sm focus:outline-none"
-                                        />
+                                    <label className="mb-2 block text-xs font-medium text-slate-500">Brands</label>
+                                    <input
+                                        type="text"
+                                        value={brandSearch}
+                                        onChange={(e) => setBrandSearch(e.target.value)}
+                                        placeholder="Search brands"
+                                        className="mb-2 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-emerald-400 focus:outline-none"
+                                    />
+                                    <div className="max-h-48 space-y-1.5 overflow-auto rounded-xl border border-slate-200 bg-white p-2">
+                                        {visibleBrands.length === 0 ? (
+                                            <p className="px-2 py-3 text-sm text-slate-500">No brands found</p>
+                                        ) : (
+                                            visibleBrands.map((brand) => {
+                                                const checked = selectedBrands.some((item) => item.toLowerCase() === brand.toLowerCase())
+                                                return (
+                                                    <button
+                                                        key={brand}
+                                                        type="button"
+                                                        onClick={() => toggleBrand(brand)}
+                                                        className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition ${
+                                                            checked ? 'bg-emerald-100 text-emerald-900' : 'bg-white text-slate-700 hover:bg-slate-100'
+                                                        }`}
+                                                    >
+                                                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                                            checked ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-300'
+                                                        }`}>
+                                                            {checked ? <Check size={10} /> : null}
+                                                        </span>
+                                                        {brand}
+                                                    </button>
+                                                )
+                                            })
+                                        )}
                                     </div>
                                     <p className="mt-1.5 text-[11px] text-slate-400">
                                         {sourceMode === 'category'
-                                            ? 'Optional. The homepage keeps products from the selected categories that also have one of these tags. Leave empty to use categories only.'
-                                            : 'Add as many tags as you need. Press Enter or comma after each one.'}
+                                            ? 'Optional. The homepage keeps products from the selected categories that also match one of these brands. Leave empty to use categories only.'
+                                            : 'Select one or more brands. The homepage shows products from those brands.'}
                                     </p>
                                 </div>
                             )}
@@ -940,7 +1117,7 @@ export default function FeaturedProducts() {
                                 <div>
                                     <h2 className="text-sm font-semibold text-slate-900">Homepage grid</h2>
                                     <p className="mt-1 text-xs text-slate-500">
-                                        {columns} columns × {rows} rows shows {visibleCount} products. Maximum {FEATURED_PRODUCT_MAX}.
+                                        {columns} columns × {rows} rows is the homepage window. Extra selected products continue in the carousel.
                                     </p>
                                 </div>
                                 <div className="flex flex-wrap gap-3">
@@ -974,31 +1151,68 @@ export default function FeaturedProducts() {
                                 <div className="border-b border-slate-100 px-4 py-4 sm:px-6">
                                     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                                         <div>
-                                            <h2 className="text-base font-semibold text-slate-900">Select products</h2>
-                                                <p className="text-xs text-slate-500">
-                                                {selectedProducts.length} of {FEATURED_PRODUCT_MAX} selected · {pagination.total} total products. Number 1 is shown first.
+                                            <h2 className="text-base font-semibold text-slate-900">
+                                                {pickerView === 'selected' ? 'Selected products' : 'Select products'}
+                                            </h2>
+                                            <p className="text-xs text-slate-500">
+                                                {selectedProducts.length} selected · {pagination.total} total products
+                                                {pickerView === 'selected'
+                                                    ? ' · drag images to set 1st, 2nd, and the rest'
+                                                    : ' · open Selected to review images and reorder'}
                                             </p>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
+                                            <div className="flex overflow-hidden rounded-lg border border-slate-200">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPickerView('catalog')}
+                                                    className={`px-3 py-1.5 text-xs font-medium transition ${
+                                                        pickerView === 'catalog'
+                                                            ? 'bg-slate-900 text-white'
+                                                            : 'bg-white text-slate-700 hover:bg-slate-50'
+                                                    }`}
+                                                >
+                                                    Catalog
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPickerView('selected')}
+                                                    disabled={!selectedProducts.length}
+                                                    className={`px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                                                        pickerView === 'selected'
+                                                            ? 'bg-slate-900 text-white'
+                                                            : 'bg-white text-slate-700 hover:bg-slate-50'
+                                                    }`}
+                                                >
+                                                    Selected{selectedProducts.length ? ` (${selectedProducts.length})` : ''}
+                                                </button>
+                                            </div>
+                                            {pickerView === 'catalog' ? (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={selectCurrentPage}
+                                                        disabled={productsLoading || !products.length}
+                                                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                                                    >
+                                                        Select page
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={selectAllProducts}
+                                                        disabled={selectingAll || productsLoading}
+                                                        className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                                                    >
+                                                        {selectingAll ? 'Selecting...' : `Select all${debouncedSearch ? ' matching' : ''}`}
+                                                    </button>
+                                                </>
+                                            ) : null}
                                             <button
                                                 type="button"
-                                                onClick={selectCurrentPage}
-                                                disabled={productsLoading || !products.length}
-                                                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-                                            >
-                                                Select page
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={selectAllProducts}
-                                                disabled={selectingAll || productsLoading}
-                                                className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
-                                            >
-                                                {selectingAll ? 'Selecting...' : `Select all${debouncedSearch ? ' matching' : ''}`}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => setSelectedProducts([])}
+                                                onClick={() => {
+                                                    setSelectedProducts([])
+                                                    setPickerView('catalog')
+                                                }}
                                                 className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                                             >
                                                 Clear
@@ -1006,34 +1220,238 @@ export default function FeaturedProducts() {
                                         </div>
                                     </div>
 
-                                    <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_180px] lg:grid-cols-[1fr_200px]">
-                                        <div className="relative">
-                                            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                                            <input
-                                                type="text"
-                                                placeholder="Search name or SKU..."
-                                                value={searchQuery}
-                                                onChange={(e) => setSearchQuery(e.target.value)}
-                                                className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                                            />
+                                    {pickerView === 'catalog' && selectedProducts.length ? (
+                                        <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3">
+                                            <div className="mb-2 flex items-center justify-between gap-2">
+                                                <p className="text-xs font-medium text-slate-600">
+                                                    Selected images · {selectedProducts.length}
+                                                </p>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setPickerView('selected')}
+                                                    className="text-xs font-medium text-emerald-700 hover:text-emerald-800"
+                                                >
+                                                    Open larger view
+                                                </button>
+                                            </div>
+                                            <div className="flex gap-2 overflow-x-auto pb-1">
+                                                {selectedProducts.map((id, index) => {
+                                                    const product = selectedProductDetails.find((item) => normalizeProductId(item) === id)
+                                                        || products.find((item) => normalizeProductId(item) === id)
+                                                    return (
+                                                        <button
+                                                            key={id}
+                                                            type="button"
+                                                            onClick={() => setPickerView('selected')}
+                                                            className="relative w-[72px] shrink-0 rounded-xl border border-slate-200 bg-white p-1.5 text-left hover:border-emerald-300"
+                                                            title={product?.name || `Product ${index + 1}`}
+                                                        >
+                                                            <span className="absolute left-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-slate-900 px-1 text-[9px] font-semibold text-white">
+                                                                {index + 1}
+                                                            </span>
+                                                            <div className="flex justify-center">
+                                                                {product ? (
+                                                                    <ProductThumb product={product} size={56} />
+                                                                ) : (
+                                                                    <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-slate-100 text-slate-300">
+                                                                        <Package size={16} />
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </button>
+                                                    )
+                                                })}
+                                            </div>
                                         </div>
-                                        <select
-                                            value={sortBy}
-                                            onChange={(e) => {
-                                                setSortBy(e.target.value)
-                                                setPagination((current) => ({ ...current, page: 1 }))
-                                            }}
-                                            className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
-                                        >
-                                            <option value="name">Name A–Z</option>
-                                            <option value="price">Price low–high</option>
-                                            <option value="newest">Newest first</option>
-                                        </select>
-                                    </div>
+                                    ) : null}
+
+                                    {pickerView === 'catalog' ? (
+                                        <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_180px] lg:grid-cols-[1fr_200px]">
+                                            <div className="relative">
+                                                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                                                <input
+                                                    type="text"
+                                                    placeholder="Search name or SKU..."
+                                                    value={searchQuery}
+                                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                                    className="w-full rounded-xl border border-slate-200 py-2.5 pl-9 pr-3 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                                                />
+                                            </div>
+                                            <select
+                                                value={sortBy}
+                                                onChange={(e) => {
+                                                    setSortBy(e.target.value)
+                                                    setPagination((current) => ({ ...current, page: 1 }))
+                                                }}
+                                                className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-100"
+                                            >
+                                                <option value="name">Name A–Z</option>
+                                                <option value="price">Price low–high</option>
+                                                <option value="newest">Newest first</option>
+                                            </select>
+                                        </div>
+                                    ) : (
+                                        <p className="mt-3 text-xs text-slate-500">
+                                            Larger images show every selected product. Drag a card to change the homepage order, then click Save changes.
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="relative p-4 sm:p-6">
-                                    {productsLoading ? (
+                                    {pickerView === 'selected' ? (
+                                        selectedDetailsLoading && selectedProductDetails.length === 0 ? (
+                                            <div className="flex items-center justify-center py-20">
+                                                <Loader size={28} className="animate-spin text-emerald-500" />
+                                            </div>
+                                        ) : selectedProducts.length === 0 ? (
+                                            <div className="flex flex-col items-center justify-center py-16 text-center">
+                                                <Package size={40} className="text-slate-300" />
+                                                <p className="mt-3 text-sm font-medium text-slate-600">No selected products</p>
+                                                <p className="text-xs text-slate-400">Switch to Catalog and pick products</p>
+                                            </div>
+                                        ) : (
+                                            <div className={`grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 ${dragProductId ? 'select-none' : ''}`}>
+                                                {selectedProducts.map((id, index) => {
+                                                    const product = selectedProductDetails.find((item) => normalizeProductId(item) === id)
+                                                    const isDragging = dragProductId === id
+                                                    return (
+                                                        <div
+                                                            key={id}
+                                                            data-arrange-id={id}
+                                                            draggable
+                                                            onDragStart={(event) => startHtmlDrag(event, id)}
+                                                            onDragOver={(event) => updateHtmlDrag(event, id)}
+                                                            onDrop={(event) => {
+                                                                event.preventDefault()
+                                                                endArrangeDrag()
+                                                            }}
+                                                            onDragEnd={endArrangeDrag}
+                                                            onPointerDown={(event) => startArrangeDrag(event, id)}
+                                                            onPointerMove={updateArrangeDrag}
+                                                            onPointerUp={() => {
+                                                                if (!htmlDragIdRef.current) endArrangeDrag()
+                                                            }}
+                                                            onPointerCancel={() => {
+                                                                if (!htmlDragIdRef.current) endArrangeDrag()
+                                                            }}
+                                                            className={`group relative cursor-grab touch-none rounded-2xl border bg-white p-3 text-left active:cursor-grabbing ${
+                                                                isDragging
+                                                                    ? 'opacity-40 shadow-none'
+                                                                    : dragOverId === id
+                                                                        ? 'border-emerald-400 ring-2 ring-emerald-200'
+                                                                        : 'border-slate-200 hover:border-slate-300 hover:shadow-sm'
+                                                            }`}
+                                                        >
+                                                            <span className="absolute left-2 top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-slate-900 px-1.5 text-[11px] font-semibold text-white">
+                                                                {index + 1}
+                                                            </span>
+                                                            <div
+                                                                className="absolute right-2 top-2 flex items-center gap-1"
+                                                                onPointerDown={(event) => event.stopPropagation()}
+                                                                onDragStart={(event) => event.preventDefault()}
+                                                            >
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => moveSelectedBy(id, -1)}
+                                                                    disabled={index === 0}
+                                                                    className="rounded-full border border-slate-200 bg-white p-1 text-slate-400 hover:border-emerald-300 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                                                    title="Move earlier"
+                                                                    aria-label={`Move ${product?.name || 'product'} earlier`}
+                                                                >
+                                                                    <ChevronLeft size={12} />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => moveSelectedBy(id, 1)}
+                                                                    disabled={index === selectedProducts.length - 1}
+                                                                    className="rounded-full border border-slate-200 bg-white p-1 text-slate-400 hover:border-emerald-300 hover:text-emerald-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                                                    title="Move later"
+                                                                    aria-label={`Move ${product?.name || 'product'} later`}
+                                                                >
+                                                                    <ChevronRight size={12} />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => moveSelectedToTop(id)}
+                                                                    className="rounded-full border border-slate-200 bg-white p-1 text-slate-400 hover:border-emerald-300 hover:text-emerald-600"
+                                                                    title="Move to first"
+                                                                    aria-label={`Move ${product?.name || 'product'} to first`}
+                                                                >
+                                                                    <ChevronsUp size={12} />
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => removeSelectedProduct(id)}
+                                                                    className="rounded-full border border-slate-200 bg-white p-1 text-slate-400 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                                                                    title="Remove from selection"
+                                                                    aria-label={`Remove ${product?.name || 'product'}`}
+                                                                >
+                                                                    <X size={12} />
+                                                                </button>
+                                                                <span className="rounded-full border border-slate-200 bg-white p-1 text-slate-400" title="Drag to reorder">
+                                                                    <GripVertical size={12} />
+                                                                </span>
+                                                            </div>
+
+                                                            <div className="mb-3 mt-5 flex justify-center">
+                                                                {product ? (
+                                                                    <ProductThumb product={product} size={128} />
+                                                                ) : (
+                                                                    <div className="flex h-32 w-32 items-center justify-center rounded-xl bg-slate-100 text-slate-300">
+                                                                        <Package size={28} />
+                                                                    </div>
+                                                                )}
+                                                            </div>
+
+                                                            <p className="line-clamp-2 text-sm font-semibold leading-snug text-slate-800">
+                                                                {product?.name || `Product ${id.slice(-6)}`}
+                                                            </p>
+                                                            {product?.sku ? (
+                                                                <p className="mt-1 truncate text-[11px] text-slate-400">{product.sku}</p>
+                                                            ) : null}
+                                                            <div className="mt-2 flex items-center justify-between gap-1">
+                                                                <span className="text-sm font-bold text-slate-900">
+                                                                    {currency}{Number(product?.price || 0).toFixed(0)}
+                                                                </span>
+                                                                <span className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                                                                    product?.inStock
+                                                                        ? 'bg-emerald-50 text-emerald-700'
+                                                                        : 'bg-red-50 text-red-600'
+                                                                }`}>
+                                                                    {product?.inStock ? 'In stock' : 'Out'}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    )
+                                                })}
+                                                {dragProductId ? (
+                                                    <div
+                                                        className="pointer-events-none fixed z-[80] w-[168px] rounded-2xl border border-emerald-300 bg-white p-3 shadow-2xl ring-2 ring-emerald-200"
+                                                        style={{
+                                                            left: dragPoint.x - dragOffset.x,
+                                                            top: dragPoint.y - dragOffset.y,
+                                                            transform: 'scale(1.04) rotate(-1.5deg)',
+                                                        }}
+                                                    >
+                                                        {(() => {
+                                                            const product = selectedProductDetails.find((item) => normalizeProductId(item) === dragProductId)
+                                                            if (!product) return null
+                                                            return (
+                                                                <>
+                                                                    <div className="mb-3 flex justify-center">
+                                                                        <ProductThumb product={product} size={112} />
+                                                                    </div>
+                                                                    <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-800">
+                                                                        {product.name}
+                                                                    </p>
+                                                                </>
+                                                            )
+                                                        })()}
+                                                    </div>
+                                                ) : null}
+                                            </div>
+                                        )
+                                    ) : productsLoading ? (
                                         <div className="flex items-center justify-center py-20">
                                             <Loader size={28} className="animate-spin text-emerald-500" />
                                         </div>
@@ -1069,34 +1487,8 @@ export default function FeaturedProducts() {
                                                         }`}
                                                     >
                                                         {isSelected ? (
-                                                            <span className="absolute left-2 top-2 flex items-center gap-1">
-                                                                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-900 px-1 text-[10px] font-semibold text-white">
-                                                                    {position + 1}
-                                                                </span>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={position <= 0}
-                                                                    onClick={(event) => {
-                                                                        event.stopPropagation()
-                                                                        moveSelectedProduct(productId, -1)
-                                                                    }}
-                                                                    className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 disabled:opacity-30"
-                                                                    aria-label="Move earlier"
-                                                                >
-                                                                    <ChevronUp size={12} />
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={position >= selectedProducts.length - 1}
-                                                                    onClick={(event) => {
-                                                                        event.stopPropagation()
-                                                                        moveSelectedProduct(productId, 1)
-                                                                    }}
-                                                                    className="flex h-5 w-5 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 disabled:opacity-30"
-                                                                    aria-label="Move later"
-                                                                >
-                                                                    <ChevronDown size={12} />
-                                                                </button>
+                                                            <span className="absolute left-2 top-2 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-900 px-1 text-[10px] font-semibold text-white">
+                                                                {position + 1}
                                                             </span>
                                                         ) : null}
                                                         <span className={`absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full border transition ${
@@ -1137,7 +1529,7 @@ export default function FeaturedProducts() {
                                     )}
                                 </div>
 
-                                {pagination.totalPages > 1 ? (
+                                {pickerView === 'catalog' && pagination.totalPages > 1 ? (
                                     <div className="flex flex-col gap-3 border-t border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                                         <p className="text-xs text-slate-500">
                                             Page {pagination.page} of {pagination.totalPages}
@@ -1191,15 +1583,15 @@ export default function FeaturedProducts() {
                                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                         <div>
                                             <h2 className="text-base font-semibold text-slate-900">
-                                                {sourceMode === 'category' && (selectedTags.length ? 'Products in these categories and tags' : 'Products in these categories')}
-                                                {sourceMode === 'tag' && 'Products with these tags'}
+                                                {sourceMode === 'category' && (selectedBrands.length ? 'Products in these categories and brands' : 'Products in these categories')}
+                                                {sourceMode === 'brand' && 'Products from these brands'}
                                                 {sourceMode === 'latest' && 'Newest products'}
                                             </h2>
                                             <p className="text-xs text-slate-500">
                                                 {sourceMode === 'category' && !selectedCategoryIds.length
-                                                    ? 'Select one or more categories on the left. Tags are optional.'
-                                                    : sourceMode === 'tag' && !selectedTags.length
-                                                        ? 'Add one or more tags on the left.'
+                                                    ? 'Select one or more categories on the left. Brands are optional.'
+                                                    : sourceMode === 'brand' && !selectedBrands.length
+                                                        ? 'Select one or more brands on the left.'
                                                         : 'Select products, then remove the ones that should stay off the homepage.'}
                                             </p>
                                         </div>
@@ -1234,8 +1626,8 @@ export default function FeaturedProducts() {
                                             <p className="mt-3 text-sm font-medium text-slate-600">
                                                 {sourceMode === 'category' && !selectedCategoryIds.length
                                                     ? 'No category selected'
-                                                    : sourceMode === 'tag' && !selectedTags.length
-                                                        ? 'No tags added'
+                                                    : sourceMode === 'brand' && !selectedBrands.length
+                                                        ? 'No brands selected'
                                                         : 'No products found'}
                                             </p>
                                         </div>

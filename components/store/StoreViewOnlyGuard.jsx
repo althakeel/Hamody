@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 
 const ALLOW_SELECTOR = '[data-view-allow], nav, aside, header';
+const LOCK_ATTR = 'data-view-only-locked';
 
 function isSearchField(element) {
   if (!(element instanceof HTMLElement)) return false;
@@ -24,6 +25,20 @@ function isAllowedControl(element) {
   return /^(next|previous|prev|page|close|cancel|back|show|hide|filter|search)\b/.test(label.trim());
 }
 
+function unlockRoot(root) {
+  if (!(root instanceof HTMLElement)) return;
+  root.querySelectorAll(`[${LOCK_ATTR}]`).forEach((node) => {
+    if (!(node instanceof HTMLElement)) return;
+    if (node instanceof HTMLButtonElement || node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement) {
+      node.disabled = false;
+    }
+    if (node.getAttribute('contenteditable') === 'false') {
+      node.setAttribute('contenteditable', 'true');
+    }
+    node.removeAttribute(LOCK_ATTR);
+  });
+}
+
 export default function StoreViewOnlyGuard({ enabled = false }) {
   useEffect(() => {
     if (!enabled || typeof document === 'undefined') return undefined;
@@ -36,12 +51,18 @@ export default function StoreViewOnlyGuard({ enabled = false }) {
         if (!(node instanceof HTMLElement)) return;
         if (isAllowedControl(node) || node.closest('[data-view-allow]')) return;
         if (node instanceof HTMLButtonElement || node instanceof HTMLInputElement || node instanceof HTMLTextAreaElement || node instanceof HTMLSelectElement) {
-          node.disabled = true;
+          if (!node.disabled) {
+            node.disabled = true;
+            node.setAttribute(LOCK_ATTR, 'true');
+          } else if (node.getAttribute(LOCK_ATTR) === 'true') {
+            node.disabled = true;
+          }
         }
       });
       root.querySelectorAll('[contenteditable="true"]').forEach((node) => {
         if (node instanceof HTMLElement && !node.closest('[data-view-allow]')) {
           node.setAttribute('contenteditable', 'false');
+          node.setAttribute(LOCK_ATTR, 'true');
         }
       });
     };
@@ -61,7 +82,7 @@ export default function StoreViewOnlyGuard({ enabled = false }) {
 
     lock();
     const observer = new MutationObserver(lock);
-    observer.observe(root, { childList: true, subtree: true });
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'contenteditable'] });
     root.addEventListener('click', block, true);
     root.addEventListener('submit', block, true);
     root.addEventListener('change', block, true);
@@ -71,6 +92,7 @@ export default function StoreViewOnlyGuard({ enabled = false }) {
       root.removeEventListener('click', block, true);
       root.removeEventListener('submit', block, true);
       root.removeEventListener('change', block, true);
+      unlockRoot(root);
     };
   }, [enabled]);
 

@@ -219,7 +219,7 @@ export default function CustomizePage() {
       {
         title: 'Explore more',
         homeTitle: homeName(promo.title || 'Explore More', promo.titleAr || 'استكشف المزيد'),
-        description: 'New Arrivals and Special Offers cards.',
+        description: 'New Arrivals and Special Offers cards, with product, category, and brand merchandising.',
         href: '/store/customize/explore-more',
         icon: LayoutTemplate,
       },

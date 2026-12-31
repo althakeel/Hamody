@@ -32,7 +32,7 @@ import { isStorefrontProductInStock } from '@/lib/productVisibility'
 import { GTM_EVENTS } from '@/lib/gtmEvents'
 import { STORE_CURRENCY } from '@/lib/storeCurrency'
 import { getProductPath } from '@/lib/productUrl'
-import CurrencySymbol from '@/components/CurrencySymbol'
+import CurrencySymbol, { StruckPrice } from '@/components/CurrencySymbol'
 import NewProductTagBadge from '@/components/NewProductTagBadge'
 import { cardImageSrc } from '@/lib/cardImage'
 
@@ -107,6 +107,7 @@ const ProductCard = ({
   itemListName,
   itemListIndex,
   variant = 'default',
+  discountTag = 'default',
 }) => {
   if (!product || typeof product !== 'object') return null
   if (!product.name) return null
@@ -538,7 +539,21 @@ const ProductCard = ({
           </>
         ) : null}
 
-        <NewProductTagBadge product={product} size="card" mirrorInRtl />
+        {discount > 0 ? null : <NewProductTagBadge product={product} size="card" mirrorInRtl />}
+
+        {discountTag === 'minus' && discount > 0 ? (
+          <span className="pointer-events-none absolute start-0 top-0 z-[3] h-[74px] w-[74px] overflow-hidden">
+            <span className="absolute start-[-30px] top-[15px] w-[118px] -rotate-45 bg-[#E31C23] py-[3px] text-center text-[11px] font-semibold leading-none text-white rtl:rotate-45">
+              <span dir="ltr">{`-${discount}%`}</span>
+            </span>
+          </span>
+        ) : null}
+
+        {isOutOfStock ? (
+          <span className="pointer-events-none absolute inset-x-0 bottom-0 z-[4] bg-[#4A4A4A] px-2 py-[7px] text-center text-[12px] font-medium leading-none text-white">
+            {t('common.outOfStock')}
+          </span>
+        ) : null}
 
         <div onClick={(event) => event.preventDefault()}>
           <button
@@ -609,30 +624,31 @@ const ProductCard = ({
       ) : (
         <div className="flex shrink-0 flex-col gap-1">
           <h3
-            className="product-card-title min-w-0 overflow-hidden text-start text-[12.5px] font-medium uppercase not-italic leading-[18px] tracking-normal text-[#1C1714]"
+            className="product-card-title min-w-0 overflow-hidden text-start text-[13px] font-medium normal-case not-italic leading-[18px] tracking-normal text-[#1C1714]"
             title={productName}
           >
             <bdi
               dir={getContentDirection(productName)}
-              className="block truncate"
+              className="line-clamp-2"
             >
-              {cardProductName}
+              {productName}
             </bdi>
           </h3>
           {livePrice > 0 ? (
-            <span dir="ltr" className="inline-flex items-baseline gap-0.5 text-[14px] font-medium leading-[22px] text-[#1C1714]">
-              <CurrencySymbol currency={market.currency} />
-              <span>{formatDisplay(convertedPrice, language)}</span>
+            <span dir="ltr" className="inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-[15px] font-semibold leading-[22px] text-[#1C1714]">
+              <span className="inline-flex items-baseline gap-0.5">
+                <CurrencySymbol currency={market.currency} />
+                <span>{formatDisplay(convertedPrice, language)}</span>
+              </span>
+              {comparePrice > 0 ? (
+                <StruckPrice className="text-[13px] font-normal text-[#9A928A]">
+                  {formatDisplay(convertedAED, language)}
+                </StruckPrice>
+              ) : null}
             </span>
-          ) : null}
-          {isOutOfStock ? (
-            <p className="text-[11px] font-medium text-[#6F655D]">{t('common.outOfStock')}</p>
           ) : null}
         </div>
       )}
-      {isPdpCard && isOutOfStock ? (
-        <p className="text-[11px] font-medium text-[#6F655D]">{t('common.outOfStock')}</p>
-      ) : null}
     </Link>
   )
 }

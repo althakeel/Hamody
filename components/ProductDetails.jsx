@@ -45,7 +45,7 @@ import { openAddToCartPopup } from "@/lib/addToCartPopup";
 import FastDeliveryInfoPopup from "./FastDeliveryInfoPopup";
 import BnplLogo from "./BnplLogo";
 import { useAuth } from '@/lib/useAuth';
-import { sortStorefrontListing } from '@/lib/productVisibility';
+import { isStorefrontProductInStock, sortStorefrontListing } from '@/lib/productVisibility';
 import { readableBadgeTextColor } from '@/lib/productBadgeContrast';
 import { trackMetaEvent } from "@/lib/metaPixelClient";
 import { trackViewContentDual, trackProductAddToCart } from "@/lib/ecommerceTracking";
@@ -2169,7 +2169,7 @@ const ProductDetails = ({ product, reviews = [], loadingReviews = false, onRevie
     || (selectedBundleQty ? `Bundle ${selectedBundleQty}` : 'Default');
 
   const isSelectionInStock = (() => {
-    if (isGloballyOutOfStock) return false;
+    if (!isStorefrontProductInStock(product) || isGloballyOutOfStock) return false;
     if (!variants.length) {
       const hasStockQty = typeof product.stockQuantity === 'number' ? product.stockQuantity > 0 : true;
       return product.inStock !== false && hasStockQty;

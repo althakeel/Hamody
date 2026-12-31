@@ -434,6 +434,9 @@ export default function EmailCampaignLandingPages({ getToken }) {
   const [catalogBrands, setCatalogBrands] = useState([]);
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [loadingMoreProducts, setLoadingMoreProducts] = useState(false);
+  const [pickerTotal, setPickerTotal] = useState(0);
+  const [pickerHasMore, setPickerHasMore] = useState(false);
   const [selectingAll, setSelectingAll] = useState(false);
   const [selectedMeta, setSelectedMeta] = useState({});
   const [productOverIndex, setProductOverIndex] = useState(null);
@@ -559,46 +562,71 @@ export default function EmailCampaignLandingPages({ getToken }) {
     };
   }, [authHeaders]);
 
-  useEffect(() => {
+  const pickerQuery = () => {
+    const params = new URLSearchParams();
     const q = productSearch.trim();
-    const params = new URLSearchParams({ limit: '48' });
     if (productSource === 'search') {
-      if (q.length < 2) {
-        setSearchResults([]);
-        return undefined;
-      }
+      if (q.length < 2) return null;
       params.set('q', q);
     } else if (productSource === 'all' || productSource === 'latest') {
       params.set('source', productSource);
     } else if (productSource === 'category') {
-      if (!pickerCategory) {
-        setSearchResults([]);
-        return undefined;
-      }
+      if (!pickerCategory) return null;
       params.set('category', pickerCategory);
     } else if (productSource === 'brand') {
-      if (!pickerBrand) {
-        setSearchResults([]);
-        return undefined;
-      }
+      if (!pickerBrand) return null;
       params.set('brand', pickerBrand);
     } else if (productSource === 'tag') {
-      if (!pickerTags.length) {
-        setSearchResults([]);
-        return undefined;
-      }
+      if (!pickerTags.length) return null;
       params.set('tags', pickerTags.join(','));
     }
+    return params;
+  };
 
+  const loadPickerProducts = async ({ skip = 0, append = false, isCancelled = () => false } = {}) => {
+    const params = pickerQuery();
+    if (!params) {
+      setSearchResults([]);
+      setPickerTotal(0);
+      setPickerHasMore(false);
+      return;
+    }
+    params.set('limit', '500');
+    params.set('skip', String(skip));
+    const headers = await authHeaders();
+    const { data } = await axios.get(`/api/store/email-marketing/products?${params.toString()}`, { headers });
+    if (isCancelled()) return;
+    const nextProducts = Array.isArray(data.products) ? data.products : [];
+    setSearchResults((prev) => {
+      if (!append) return nextProducts;
+      const seen = new Set(prev.map((product) => String(product.id || product._id || '')));
+      return [...prev, ...nextProducts.filter((product) => !seen.has(String(product.id || product._id || '')))];
+    });
+    setPickerTotal(Number(data?.meta?.total) || nextProducts.length);
+    setPickerHasMore(Boolean(data?.meta?.hasMore));
+  };
+
+  useEffect(() => {
     let cancelled = false;
     const timer = window.setTimeout(async () => {
+      const params = pickerQuery();
+      if (!params) {
+        if (!cancelled) {
+          setSearchResults([]);
+          setPickerTotal(0);
+          setPickerHasMore(false);
+        }
+        return;
+      }
       try {
         setSearchLoading(true);
-        const headers = await authHeaders();
-        const { data } = await axios.get(`/api/store/email-marketing/products?${params.toString()}`, { headers });
-        if (!cancelled) setSearchResults(Array.isArray(data.products) ? data.products : []);
+        await loadPickerProducts({ skip: 0, append: false, isCancelled: () => cancelled });
       } catch {
-        if (!cancelled) setSearchResults([]);
+        if (!cancelled) {
+          setSearchResults([]);
+          setPickerTotal(0);
+          setPickerHasMore(false);
+        }
       } finally {
         if (!cancelled) setSearchLoading(false);
       }
@@ -608,6 +636,18 @@ export default function EmailCampaignLandingPages({ getToken }) {
       window.clearTimeout(timer);
     };
   }, [productSearch, productSource, pickerCategory, pickerBrand, pickerTags, authHeaders]);
+
+  const loadMorePickerProducts = async () => {
+    if (searchLoading || loadingMoreProducts || !pickerHasMore) return;
+    try {
+      setLoadingMoreProducts(true);
+      await loadPickerProducts({ skip: searchResults.length, append: true });
+    } catch {
+      setPickerHasMore(false);
+    } finally {
+      setLoadingMoreProducts(false);
+    }
+  };
 
   const setField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -846,27 +886,6 @@ export default function EmailCampaignLandingPages({ getToken }) {
     });
   };
 
-  const pickerQuery = () => {
-    const params = new URLSearchParams();
-    const q = productSearch.trim();
-    if (productSource === 'search') {
-      if (q.length < 2) return null;
-      params.set('q', q);
-    } else if (productSource === 'all' || productSource === 'latest') {
-      params.set('source', productSource);
-    } else if (productSource === 'category') {
-      if (!pickerCategory) return null;
-      params.set('category', pickerCategory);
-    } else if (productSource === 'brand') {
-      if (!pickerBrand) return null;
-      params.set('brand', pickerBrand);
-    } else if (productSource === 'tag') {
-      if (!pickerTags.length) return null;
-      params.set('tags', pickerTags.join(','));
-    }
-    return params;
-  };
-
   const selectAllProducts = async () => {
     const params = pickerQuery();
     if (!params) return;
@@ -966,6 +985,18 @@ export default function EmailCampaignLandingPages({ getToken }) {
   };
 
   const savePage = async () => {
+    if (!form.title.trim()) {
+      setError('Add an English title before creating this page.');
+      const titleInput = document.getElementById('campaign-page-title');
+      titleInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      titleInput?.focus();
+      return;
+    }
+    if (form.status === 'published' && allGridProducts.length === 0) {
+      setError('Select at least one product to publish, or switch to Draft to save now.');
+      document.getElementById('campaign-grid-product-picker')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     try {
       setSaving(true);
       setError('');
@@ -1214,6 +1245,7 @@ export default function EmailCampaignLandingPages({ getToken }) {
             <label className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
               Title (English)
               <input
+                id="campaign-page-title"
                 value={form.title}
                 onChange={(e) => setField('title', e.target.value)}
                 className={fieldClass}
@@ -1941,34 +1973,59 @@ export default function EmailCampaignLandingPages({ getToken }) {
               </button>
             </div>
             {searchResults.length > 0 ? (
-              <div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1">
-                {searchResults.map((product) => {
-                  const id = String(product.id || product._id || '');
-                  const selected = (activeProductGrid?.productIds || []).includes(id);
-                  return (
+              <>
+                <div
+                  className="max-h-80 space-y-1 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1"
+                  onScroll={(event) => {
+                    const list = event.currentTarget;
+                    if (list.scrollTop + list.clientHeight >= list.scrollHeight - 48) {
+                      loadMorePickerProducts();
+                    }
+                  }}
+                >
+                  {searchResults.map((product) => {
+                    const id = String(product.id || product._id || '');
+                    const selected = (activeProductGrid?.productIds || []).includes(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => toggleProduct(product)}
+                        disabled={!activeProductGrid}
+                        className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs disabled:cursor-not-allowed disabled:opacity-50 ${
+                          selected ? 'bg-teal-50 text-teal-900' : 'hover:bg-slate-50 text-slate-800'
+                        }`}
+                      >
+                        {product.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={product.image} alt="" className="h-8 w-8 rounded object-cover" />
+                        ) : (
+                          <span className="h-8 w-8 rounded bg-slate-100" />
+                        )}
+                        <span className="min-w-0 flex-1 truncate font-medium">{product.name}</span>
+                        <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                          {selected ? 'Added' : 'Add'}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-slate-500">
+                    Showing {searchResults.length} of {pickerTotal || searchResults.length} products
+                  </p>
+                  {pickerHasMore ? (
                     <button
-                      key={id}
                       type="button"
-                      onClick={() => toggleProduct(product)}
-                      disabled={!activeProductGrid}
-                      className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-start text-xs disabled:cursor-not-allowed disabled:opacity-50 ${
-                        selected ? 'bg-teal-50 text-teal-900' : 'hover:bg-slate-50 text-slate-800'
-                      }`}
+                      onClick={loadMorePickerProducts}
+                      disabled={loadingMoreProducts || searchLoading}
+                      className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {product.image ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={product.image} alt="" className="h-8 w-8 rounded object-cover" />
-                      ) : (
-                        <span className="h-8 w-8 rounded bg-slate-100" />
-                      )}
-                      <span className="min-w-0 flex-1 truncate font-medium">{product.name}</span>
-                      <span className="shrink-0 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
-                        {selected ? 'Added' : 'Add'}
-                      </span>
+                      {loadingMoreProducts ? 'Loading…' : 'Load more products'}
                     </button>
-                  );
-                })}
-              </div>
+                  ) : null}
+                </div>
+              </>
             ) : null}
           </div>
 
@@ -1976,11 +2033,14 @@ export default function EmailCampaignLandingPages({ getToken }) {
             <button
               type="button"
               onClick={savePage}
-              disabled={saving || !form.title.trim() || (form.status === 'published' && allGridProducts.length === 0)}
+              disabled={saving}
               className="rounded-full bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-black disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? 'Saving…' : editingId ? 'Save changes' : 'Create page'}
             </button>
+            {!form.title.trim() ? (
+              <p className="order-last text-xs text-slate-500">Add an English title to create this page.</p>
+            ) : null}
             {form.status === 'published' && allGridProducts.length === 0 ? (
               <p className="order-last text-xs text-slate-500">Choose at least one product to publish, or switch to Draft to save now.</p>
             ) : null}

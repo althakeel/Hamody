@@ -527,8 +527,14 @@ export async function GET(request) {
                 .slice(0, 200);
             const inStock = String(searchParams.get('inStock') || '').trim();
             const publicationStatus = String(searchParams.get('publicationStatus') || '').trim();
+            const brands = String(searchParams.get('brands') || '')
+                .split(',')
+                .map((brand) => brand.trim())
+                .filter(Boolean)
+                .slice(0, 40);
             const { productIds, total } = await fetchPickerProductIds(Product, storeId, search, category, {
                 filterCategoryIds,
+                brands,
                 inStock,
                 publicationStatus,
             });

@@ -409,6 +409,14 @@ export async function POST(request) {
             if (requestedQty <= 0) {
                 return NextResponse.json({ error: 'Quantity must be at least 1', id: item.id }, { status: 400 });
             }
+            if (product.inStock === false) {
+                return NextResponse.json({
+                    error: 'This product is out of stock',
+                    id: item.id,
+                    availableQty: 0,
+                    requestedQty,
+                }, { status: 400 });
+            }
             // If variantOptions provided, validate against matching variant stock; else product stockQuantity
             let availableQty = typeof product.stockQuantity === 'number' ? product.stockQuantity : 0;
             let variantMatch = null;
@@ -435,7 +443,13 @@ export async function POST(request) {
               },
             }, product);
             if (availableQty < inventoryQty) {
-                return NextResponse.json({ error: 'Insufficient stock', id: item.id, availableQty, requestedQty: inventoryQty }, { status: 400 });
+                const outOfStock = availableQty <= 0;
+                return NextResponse.json({
+                    error: outOfStock ? 'This product is out of stock' : 'Insufficient stock',
+                    id: item.id,
+                    availableQty,
+                    requestedQty: inventoryQty,
+                }, { status: 400 });
             }
             
             // Check for personalized offer token and validate

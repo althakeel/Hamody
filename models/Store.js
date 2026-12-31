@@ -49,6 +49,7 @@ const StoreSchema = new mongoose.Schema({
   featuredProductsSource: { type: String, default: 'manual' },
   featuredProductsCategoryIds: { type: [String], default: [] },
   featuredProductsTags: { type: [String], default: [] },
+  featuredProductsBrands: { type: [String], default: [] },
   featuredExcludedProductIds: { type: [String], default: [] },
   featuredColumns: { type: Number, default: 5 },
   featuredRows: { type: Number, default: 2 },

@@ -18,6 +18,7 @@ const DEFAULT_FEATURED = {
   sourceMode: 'manual',
   categoryIds: [],
   tags: [],
+  brands: [],
   sectionTitle: 'Craziest sale of the year!',
   sectionDescription: "Grab the best deals before they're gone!",
   sectionTitleAr: '',
@@ -62,6 +63,11 @@ export async function GET(request) {
       .map((tag) => tag.trim())
       .filter(Boolean)
       .slice(0, 40);
+    const filterBrands = String(searchParams.get('brands') || '')
+      .split(',')
+      .map((brand) => brand.trim())
+      .filter(Boolean)
+      .slice(0, 40);
 
     if (productsOnly) {
       const picker = await fetchPickerPage(Product, {
@@ -72,6 +78,7 @@ export async function GET(request) {
         sort,
         filterCategoryIds,
         filterTags,
+        brands: filterBrands,
       });
       return NextResponse.json(picker, {
         headers: { 'Cache-Control': 'private, no-cache, no-store, must-revalidate' },
@@ -80,7 +87,7 @@ export async function GET(request) {
 
     const [store, preference, categories, picker] = await Promise.all([
       Store.findById(storeId)
-        .select('featuredProductIds featuredProductsSource featuredProductsCategoryIds featuredProductsTags featuredManualRotateHours featuredSectionTitle featuredSectionDescription featuredSectionTitleAr featuredSectionDescriptionAr')
+        .select('featuredProductIds featuredProductsSource featuredProductsCategoryIds featuredProductsTags featuredProductsBrands featuredManualRotateHours featuredSectionTitle featuredSectionDescription featuredSectionTitleAr featuredSectionDescriptionAr')
         .lean(),
       StorePreference.findOne({ storeId }).select('appearanceSections.homeMenuCategories').lean(),
       Category.find({}).select('_id name parentId').sort({ name: 1 }).lean(),
@@ -105,6 +112,7 @@ export async function GET(request) {
           ? store.featuredProductsCategoryIds.map(String)
           : [],
         tags: Array.isArray(store?.featuredProductsTags) ? store.featuredProductsTags : [],
+        brands: Array.isArray(store?.featuredProductsBrands) ? store.featuredProductsBrands : [],
         sectionTitle: store?.featuredSectionTitle || DEFAULT_FEATURED.sectionTitle,
         sectionDescription: store?.featuredSectionDescription || DEFAULT_FEATURED.sectionDescription,
         sectionTitleAr: store?.featuredSectionTitleAr || '',

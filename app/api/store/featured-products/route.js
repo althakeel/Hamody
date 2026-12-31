@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import connectDB from '@/lib/mongodb'
 import { getCachedData, setCachedData, invalidateStorefrontProductCaches } from '@/lib/cache'
 import { invalidateCategorySliderCaches } from '@/lib/categorySliderCache'
-import { buildFeaturedProductsListQuery, FEATURED_PRODUCT_MAX, isManualFeaturedSelection, manualFeaturedWindow, normalizeManualRotateHours, resolvePublicFeaturedStore } from '@/lib/featuredProducts'
+import { buildFeaturedProductsListQuery, FEATURED_PRODUCT_SAVE_MAX, FEATURED_RAIL_MAX, isManualFeaturedSelection, manualFeaturedWindow, normalizeManualRotateHours, resolvePublicFeaturedStore } from '@/lib/featuredProducts'
 import { clampFeaturedColumns, clampFeaturedRows, featuredVisibleCount } from '@/lib/featuredProductLimit'
 import { getAuth } from '@/lib/firebase-admin'
 import authSeller from '@/middlewares/authSeller'
@@ -12,13 +12,14 @@ import { attachProductRatings } from '@/lib/attachProductRatings'
 import { dedupeProductsBySku } from '@/lib/productSkuDedupe'
 import { STOREFRONT_IN_STOCK_FILTER, STOREFRONT_PUBLISHED_FILTER, filterStorefrontInStockProducts, isProductPublished, sortTraditionalFirst } from '@/lib/productVisibility'
 
-const FEATURED_VIEW_ALL_MAX = 250
+const FEATURED_VIEW_ALL_MAX = FEATURED_PRODUCT_SAVE_MAX
 
 const DEFAULT_FEATURED_RESPONSE = {
     productIds: [],
     sourceMode: 'manual',
     categoryIds: [],
     tags: [],
+    brands: [],
     excludedProductIds: [],
     columns: 5,
     rows: 2,
@@ -40,7 +41,7 @@ const normalizeList = (value) => {
 }
 
 const normalizeMode = (value) => {
-    if (value === 'category' || value === 'tag' || value === 'latest') return value
+    if (value === 'category' || value === 'tag' || value === 'brand' || value === 'latest') return value
     return 'manual'
 }
 
@@ -109,6 +110,7 @@ export async function GET(request) {
         const productIds = normalizeList(store?.featuredProductIds)
         const categoryIds = normalizeList(store?.featuredProductsCategoryIds)
         const tags = normalizeList(store?.featuredProductsTags)
+        const brands = normalizeList(store?.featuredProductsBrands)
         const excludedProductIds = normalizeList(store?.featuredExcludedProductIds)
         const columns = clampFeaturedColumns(store?.featuredColumns)
         const rows = clampFeaturedRows(store?.featuredRows)
@@ -122,7 +124,7 @@ export async function GET(request) {
             ? Math.floor(Date.now() / (manualRotateHours * 60 * 60 * 1000))
             : 0
         const cacheKey = isPublicRequest
-            ? `public:featured-products:api:v18-rail:${includeProducts}:${viewAll ? 'all' : 'rail'}:${visibleCount}:${columns}:${rows}:${categoryIds.join(',')}:${tags.join(',')}:${excludedProductIds.join(',')}:${manualRotateHours}:${rotateWindow}`
+            ? `public:featured-products:api:v20-rail:${includeProducts}:${viewAll ? 'all' : 'rail'}:${visibleCount}:${columns}:${rows}:${categoryIds.join(',')}:${tags.join(',')}:${brands.join(',')}:${excludedProductIds.join(',')}:${manualRotateHours}:${rotateWindow}`
             : null
         if (cacheKey) {
             const cached = getCachedData(cacheKey)
@@ -151,6 +153,7 @@ export async function GET(request) {
                 productIds,
                 categoryIds,
                 tags,
+                brands,
                 storeId: store?._id,
                 excludedProductIds,
             })
@@ -158,7 +161,7 @@ export async function GET(request) {
             const productsRaw = await Product.find(query)
                 .sort(sort)
                 .select(buildProductProjection)
-                .limit(viewAll ? FEATURED_VIEW_ALL_MAX : FEATURED_PRODUCT_MAX)
+                .limit(viewAll ? FEATURED_VIEW_ALL_MAX : FEATURED_RAIL_MAX)
                 .lean()
 
             return productsRaw
@@ -170,6 +173,7 @@ export async function GET(request) {
                 sourceMode,
                 categoryIds,
                 tags,
+                brands,
                 excludedProductIds,
                 columns,
                 rows,
@@ -198,10 +202,10 @@ export async function GET(request) {
             if (isManualFeaturedSelection(sourceMode, productIds)) {
                 products = manualFeaturedWindow(products, {
                     rotateHours: manualRotateHours,
-                    slotCount: manualRotateHours > 0 ? visibleCount : FEATURED_PRODUCT_MAX,
+                    slotCount: manualRotateHours > 0 ? visibleCount : FEATURED_RAIL_MAX,
                 }).products
             }
-            products = products.slice(0, FEATURED_PRODUCT_MAX)
+            products = products.slice(0, FEATURED_RAIL_MAX)
         }
         products = await attachProductRatings(products)
 
@@ -212,6 +216,7 @@ export async function GET(request) {
             sourceMode,
             categoryIds,
             tags,
+            brands,
             excludedProductIds,
             columns,
             rows,
@@ -245,7 +250,7 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Store not found for user' }, { status: 404 })
         }
 
-        const { productIds, sourceMode, categoryIds, tags, excludedProductIds, columns, rows, sectionTitle, sectionDescription, sectionTitleAr, sectionDescriptionAr, manualRotateHours } = await request.json()
+        const { productIds, sourceMode, categoryIds, tags, brands, excludedProductIds, columns, rows, sectionTitle, sectionDescription, sectionTitleAr, sectionDescriptionAr, manualRotateHours } = await request.json()
 
         // Validate productIds is an array
         if (!Array.isArray(productIds)) {
@@ -253,9 +258,10 @@ export async function POST(request) {
         }
 
         const normalizedSourceMode = normalizeMode(sourceMode)
-        const normalizedProductIds = normalizeList(productIds).slice(0, FEATURED_PRODUCT_MAX)
+        const normalizedProductIds = normalizeList(productIds).slice(0, FEATURED_PRODUCT_SAVE_MAX)
         const normalizedCategoryIds = normalizeList(categoryIds)
         const normalizedTags = normalizeList(tags)
+        const normalizedBrands = normalizeList(brands)
 
         // Update store with featured product IDs
         const updatedStore = await Store.findByIdAndUpdate(
@@ -265,6 +271,7 @@ export async function POST(request) {
                 featuredProductsSource: normalizedSourceMode,
                 featuredProductsCategoryIds: normalizedCategoryIds,
                 featuredProductsTags: normalizedTags,
+                ...(Array.isArray(brands) ? { featuredProductsBrands: normalizedBrands } : {}),
                 featuredExcludedProductIds: normalizeList(excludedProductIds),
                 featuredColumns: clampFeaturedColumns(columns),
                 featuredRows: clampFeaturedRows(rows),
@@ -288,6 +295,7 @@ export async function POST(request) {
             sourceMode: updatedStore.featuredProductsSource,
             categoryIds: updatedStore.featuredProductsCategoryIds || [],
             tags: updatedStore.featuredProductsTags || [],
+            brands: updatedStore.featuredProductsBrands || [],
             excludedProductIds: updatedStore.featuredExcludedProductIds || [],
             columns: clampFeaturedColumns(updatedStore.featuredColumns),
             rows: clampFeaturedRows(updatedStore.featuredRows),

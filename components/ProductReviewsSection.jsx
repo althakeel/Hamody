@@ -573,7 +573,7 @@ export default function ProductReviewsSection({
   return (
     <section
       id={sectionId}
-      className={compactMobile ? 'border-t border-gray-100 bg-white pt-4' : 'border-t border-gray-200 bg-white pt-8'}
+      className={compactMobile ? 'bg-white pt-4' : 'bg-white pt-8'}
       dir={isArabic ? 'rtl' : 'ltr'}
     >
       <div className={`mb-6 flex flex-wrap items-center justify-between gap-3 ${compactMobile ? '' : ''}`}>

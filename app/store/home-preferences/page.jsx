@@ -16,7 +16,7 @@ import {
     Package,
     Search,
     LayoutGrid,
-    Tag,
+    BadgeCheck,
     FolderTree,
     Sparkles,
     Clock,
@@ -36,7 +36,7 @@ const FEATURED_SAVE_TOAST_ID = 'featured-section-saved'
 const SOURCE_OPTIONS = [
     { id: 'manual', label: 'Manual', icon: Package, description: 'Choose 1st, 2nd, and the rest' },
     { id: 'category', label: 'Category', icon: FolderTree, description: 'Pull from categories' },
-    { id: 'tag', label: 'Tags', icon: Tag, description: 'Match product tags' },
+    { id: 'brand', label: 'Brands', icon: BadgeCheck, description: 'Pull from brands' },
     { id: 'latest', label: 'Latest', icon: Clock, description: 'Newest catalog items' },
 ]
 
@@ -166,7 +166,9 @@ export default function HomePreferences() {
     const [sourceMode, setSourceMode] = useState('manual')
     const [rotateHours, setRotateHours] = useState(0)
     const [selectedCategoryIds, setSelectedCategoryIds] = useState([])
-    const [selectedTagsText, setSelectedTagsText] = useState('')
+    const [brands, setBrands] = useState([])
+    const [selectedBrands, setSelectedBrands] = useState([])
+    const [brandSearch, setBrandSearch] = useState('')
     const [loading, setLoading] = useState(true)
     const [productsLoading, setProductsLoading] = useState(false)
     const [selectingAll, setSelectingAll] = useState(false)
@@ -283,7 +285,7 @@ export default function HomePreferences() {
         search = debouncedSearch,
         sort = sortBy,
         categories = '',
-        tags = '',
+        brands: brandFilter = '',
         silent = false,
     } = {}) => {
         productsAbortRef.current?.abort()
@@ -301,7 +303,7 @@ export default function HomePreferences() {
                     search: search || undefined,
                     sort,
                     categories: categories || undefined,
-                    tags: tags || undefined,
+                    brands: brandFilter || undefined,
                 },
                 headers: { Authorization: `Bearer ${token}` },
                 signal: controller.signal,
@@ -356,10 +358,22 @@ export default function HomePreferences() {
                 )
                 setPickerView('catalog')
             }
-            setSourceMode(featuredData.sourceMode || 'manual')
+            setSourceMode(featuredData.sourceMode === 'tag' ? 'brand' : (featuredData.sourceMode || 'manual'))
             setRotateHours(Number(featuredData.manualRotateHours) > 0 ? Math.round(Number(featuredData.manualRotateHours)) : 0)
             setSelectedCategoryIds(featuredData.categoryIds || [])
-            setSelectedTagsText(Array.isArray(featuredData.tags) ? featuredData.tags.join(', ') : '')
+            setSelectedBrands(Array.isArray(featuredData.brands) ? featuredData.brands.map((brand) => String(brand || '').trim()).filter(Boolean) : [])
+            try {
+                const brandsResponse = await axios.get('/api/store/brands', {
+                    headers: { Authorization: `Bearer ${token}` },
+                })
+                setBrands(
+                    (brandsResponse.data?.brands || [])
+                        .map((brand) => String(brand?.name || brand || '').trim())
+                        .filter(Boolean)
+                )
+            } catch {
+                setBrands([])
+            }
             if (featuredData.sectionTitle) setFeaturedSectionTitle(featuredData.sectionTitle)
             if (featuredData.sectionDescription) setFeaturedSectionSubtitle(featuredData.sectionDescription)
             setFeaturedSectionTitleAr(featuredData.sectionTitleAr || '')
@@ -433,22 +447,23 @@ export default function HomePreferences() {
         }
     }, [searchQuery])
 
-    const selectedTags = selectedTagsText
-        .split(',')
-        .map((tag) => tag.trim())
-        .filter(Boolean)
-
     const categoryQuery = useMemo(() => {
         if (sourceMode !== 'category') return ''
         return expandSelectedCategories(categories, selectedCategoryIds).join(',')
     }, [categories, selectedCategoryIds, sourceMode])
 
-    const tagQuery = useMemo(() => {
-        if (sourceMode !== 'tag') return ''
-        return selectedTags.join(',')
-    }, [selectedTags, sourceMode])
+    const brandQuery = useMemo(() => {
+        if (sourceMode !== 'brand') return ''
+        return selectedBrands.join(',')
+    }, [selectedBrands, sourceMode])
 
-    const sourceFilterKey = `${sourceMode}|${categoryQuery}|${tagQuery}|${sourceMode === 'manual' ? debouncedSearch : ''}|${sourceMode === 'latest' ? 'newest' : sortBy}`
+    const visibleBrands = useMemo(() => {
+        const query = brandSearch.trim().toLowerCase()
+        if (!query) return brands
+        return brands.filter((brand) => brand.toLowerCase().includes(query))
+    }, [brands, brandSearch])
+
+    const sourceFilterKey = `${sourceMode}|${categoryQuery}|${brandQuery}|${sourceMode === 'manual' ? debouncedSearch : ''}|${sourceMode === 'latest' ? 'newest' : sortBy}`
     const sourceFilterKeyRef = useRef(sourceFilterKey)
 
     useEffect(() => {
@@ -470,7 +485,7 @@ export default function HomePreferences() {
             setPagination((current) => ({ ...current, page: 1, total: 0, totalPages: 1 }))
             return
         }
-        if (sourceMode === 'tag' && !tagQuery) {
+        if (sourceMode === 'brand' && !brandQuery) {
             setProducts([])
             setProductsLoading(false)
             setPagination((current) => ({ ...current, page: 1, total: 0, totalPages: 1 }))
@@ -481,10 +496,10 @@ export default function HomePreferences() {
             search: sourceMode === 'manual' ? debouncedSearch : '',
             sort: sourceMode === 'latest' ? 'newest' : sortBy,
             categories: categoryQuery,
-            tags: tagQuery,
+            brands: brandQuery,
             silent: pagination.page > 1,
         })
-    }, [loading, sourceMode, pagination.page, debouncedSearch, sortBy, categoryQuery, tagQuery, sourceFilterKey, fetchProductsPage])
+    }, [loading, sourceMode, pagination.page, debouncedSearch, sortBy, categoryQuery, brandQuery, sourceFilterKey, fetchProductsPage])
 
     useEffect(() => {
         if (sourceMode !== 'manual' || pickerView !== 'arrange') return
@@ -668,11 +683,6 @@ export default function HomePreferences() {
         if (saving) return
 
         try {
-            const normalizedTags = selectedTagsText
-                .split(',')
-                .map((tag) => tag.trim())
-                .filter(Boolean)
-
             if (sourceMode === 'manual' && selectedProducts.length === 0) {
                 toast.error('Select at least one product')
                 return
@@ -683,8 +693,8 @@ export default function HomePreferences() {
                 return
             }
 
-            if (sourceMode === 'tag' && normalizedTags.length === 0) {
-                toast.error('Add at least one tag')
+            if (sourceMode === 'brand' && selectedBrands.length === 0) {
+                toast.error('Select at least one brand')
                 return
             }
 
@@ -699,7 +709,8 @@ export default function HomePreferences() {
                     productIds: selectedProducts,
                     sourceMode,
                     categoryIds: selectedCategoryIds,
-                    tags: normalizedTags,
+                    tags: [],
+                    brands: selectedBrands,
                     sectionTitle: featuredSectionTitle,
                     sectionDescription: featuredSectionSubtitle,
                     sectionTitleAr: featuredSectionTitleAr,
@@ -818,8 +829,8 @@ export default function HomePreferences() {
         ? `${selectedProducts.length} selected`
         : sourceMode === 'category'
             ? `${selectedCategoryIds.length} categories`
-            : sourceMode === 'tag'
-                ? `${selectedTags.length} tags`
+            : sourceMode === 'brand'
+                ? `${selectedBrands.length} brands`
                 : 'Auto from latest'
 
     const customerProductIds = selectedProducts.filter((id) => customerRankById.has(id))
@@ -1077,17 +1088,47 @@ export default function HomePreferences() {
                                     </div>
                                 )}
 
-                                {sourceMode === 'tag' && (
+                                {sourceMode === 'brand' && (
                                     <div className="mt-4">
-                                        <label className="mb-2 block text-xs font-medium text-slate-500">Tags</label>
+                                        <label className="mb-2 block text-xs font-medium text-slate-500">Brands</label>
                                         <input
                                             type="text"
-                                            value={selectedTagsText}
-                                            onChange={(e) => setSelectedTagsText(e.target.value)}
-                                            placeholder="summer, sale, new-arrivals"
-                                            className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100"
+                                            value={brandSearch}
+                                            onChange={(e) => setBrandSearch(e.target.value)}
+                                            placeholder="Search brands"
+                                            className="mb-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm focus:border-violet-400 focus:outline-none focus:ring-2 focus:ring-violet-100"
                                         />
-                                        <p className="mt-1.5 text-[11px] text-slate-400">Comma-separated tags</p>
+                                        <div className="max-h-48 space-y-1.5 overflow-auto rounded-xl border border-slate-200 bg-white p-2">
+                                            {visibleBrands.length === 0 ? (
+                                                <p className="px-2 py-3 text-sm text-slate-500">No brands found</p>
+                                            ) : (
+                                                visibleBrands.map((brand) => {
+                                                    const checked = selectedBrands.some((item) => item.toLowerCase() === brand.toLowerCase())
+                                                    return (
+                                                        <button
+                                                            key={brand}
+                                                            type="button"
+                                                            onClick={() => setSelectedBrands((prev) => (
+                                                                prev.some((item) => item.toLowerCase() === brand.toLowerCase())
+                                                                    ? prev.filter((item) => item.toLowerCase() !== brand.toLowerCase())
+                                                                    : [...prev, brand]
+                                                            ))}
+                                                            className={`flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-sm transition ${
+                                                                checked ? 'bg-violet-100 text-violet-900' : 'bg-white text-slate-700 hover:bg-slate-100'
+                                                            }`}
+                                                        >
+                                                            <span className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                                                                checked ? 'border-violet-500 bg-violet-500 text-white' : 'border-slate-300'
+                                                            }`}>
+                                                                {checked ? <Check size={10} /> : null}
+                                                            </span>
+                                                            {brand}
+                                                        </button>
+                                                    )
+                                                })
+                                            )}
+                                        </div>
+                                        <p className="mt-1.5 text-[11px] text-slate-400">Select one or more brands</p>
                                     </div>
                                 )}
 
@@ -1547,14 +1588,14 @@ export default function HomePreferences() {
                                     <div className="border-b border-slate-100 px-4 py-4 sm:px-6">
                                         <h2 className="text-base font-semibold text-slate-900">
                                             {sourceMode === 'category' && 'Category-driven section'}
-                                            {sourceMode === 'tag' && 'Tag-driven section'}
+                                            {sourceMode === 'brand' && 'Brand-driven section'}
                                             {sourceMode === 'latest' && 'Latest products section'}
                                         </h2>
                                         <p className="text-xs text-slate-500">
                                             {sourceMode === 'category' && !selectedCategoryIds.length
                                                 ? 'Select one or more categories on the left to see their products.'
-                                                : sourceMode === 'tag' && !selectedTags.length
-                                                    ? 'Add one or more tags on the left to see matching products.'
+                                                : sourceMode === 'brand' && !selectedBrands.length
+                                                    ? 'Select one or more brands on the left to see matching products.'
                                                     : `${pagination.total} product${pagination.total === 1 ? '' : 's'} will fill this section automatically.`}
                                         </p>
                                     </div>
@@ -1564,10 +1605,10 @@ export default function HomePreferences() {
                                                 <FolderTree size={40} className="text-slate-300" />
                                                 <p className="mt-3 text-sm font-medium text-slate-600">No category selected</p>
                                             </div>
-                                        ) : sourceMode === 'tag' && !selectedTags.length ? (
+                                        ) : sourceMode === 'brand' && !selectedBrands.length ? (
                                             <div className="flex min-h-[280px] flex-col items-center justify-center text-center">
-                                                <Tag size={40} className="text-slate-300" />
-                                                <p className="mt-3 text-sm font-medium text-slate-600">No tags added</p>
+                                                <BadgeCheck size={40} className="text-slate-300" />
+                                                <p className="mt-3 text-sm font-medium text-slate-600">No brands selected</p>
                                             </div>
                                         ) : productsLoading ? (
                                             <div className="flex items-center justify-center py-20">

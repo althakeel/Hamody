@@ -9,12 +9,12 @@ import { HOME_BANNER_COLUMN_CLASS, HOME_SECTION_CLASS, HOME_SECTION_TITLE_CLASS 
 import { HomeProductCardSkeleton } from '@/components/home/HomeSectionSkeletons'
 import { localizeField } from '@/lib/storefrontLanguage'
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n'
-import { FEATURED_PRODUCT_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
+import { FEATURED_RAIL_MAX, clampFeaturedColumns, clampFeaturedRows } from '@/lib/featuredProductLimit'
 import { filterStorefrontInStockProducts, sortTraditionalFirst } from '@/lib/productVisibility'
 
 const GLIDE_MS = 480
 const DRAG_THRESHOLD = 8
-const RAIL_PRODUCT_LIMIT = FEATURED_PRODUCT_MAX
+const RAIL_PRODUCT_LIMIT = FEATURED_RAIL_MAX
 
 function normalizeLayoutStyle(style) {
   if (style === 'carousel' || style === 'horizontal') return 'carousel'

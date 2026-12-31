@@ -33,8 +33,11 @@ export async function GET(request) {
       : [];
     const selectAll = searchParams.get('all') === '1';
     const defaultLimit = requestedIds.length ? requestedIds.length : 48;
-    const maxLimit = requestedIds.length || selectAll ? 500 : 100;
+    const maxLimit = 500;
     const limit = Math.min(maxLimit, Math.max(4, Number(searchParams.get('limit') || defaultLimit) || defaultLimit));
+    const skip = requestedIds.length || selectAll
+      ? 0
+      : Math.min(10000, Math.max(0, Number(searchParams.get('skip') || 0) || 0));
     const categoryParam = String(searchParams.get('category') || '').trim();
     const brandParam = String(searchParams.get('brand') || '').trim();
     const tagList = String(searchParams.get('tags') || '')
@@ -112,17 +115,23 @@ export async function GET(request) {
       }
     }
 
+    const productSelect = '_id name slug price mrp AED images description shortDescription category categories categoryName stockQuantity inStock brand sku createdAt';
+    let total = requestedIds.length ? 0 : await Product.countDocuments(filter);
     let products = await Product.find(filter)
       .sort({ createdAt: -1 })
-      .limit(requestedIds.length || selectAll ? limit : (q || categoryParam || brandParam || tagList.length ? Math.max(limit, 60) : 160))
-      .select('_id name slug price mrp AED images description shortDescription category categories categoryName stockQuantity inStock brand sku createdAt')
+      .skip(skip)
+      .limit(limit)
+      .select(productSelect)
       .lean();
 
-    if (!products.length && !q && !categoryParam && !brandParam && !tagList.length && !requestedIds.length) {
-      products = await Product.find({ storeId: String(storeId) })
+    if (!products.length && skip === 0 && !q && !categoryParam && !brandParam && !tagList.length && !requestedIds.length) {
+      const fallbackFilter = { storeId: String(storeId) };
+      total = await Product.countDocuments(fallbackFilter);
+      products = await Product.find(fallbackFilter)
         .sort({ createdAt: -1 })
-        .limit(160)
-        .select('_id name slug price mrp AED images description shortDescription category categories categoryName stockQuantity inStock brand sku createdAt')
+        .skip(skip)
+        .limit(limit)
+        .select(productSelect)
         .lean();
     }
 
@@ -135,11 +144,8 @@ export async function GET(request) {
         };
       }),
     );
-    // Keep search / id hits even when thumbnail resolution fails; browse can prefer imaged items.
-    const page = (requestedIds.length || selectAll || (q && q.length >= 2)
-      ? mapped
-      : mapped.filter((product) => Boolean(product.image))
-    ).slice(0, limit);
+    const page = requestedIds.length ? mapped : mapped.slice(0, limit);
+    if (requestedIds.length) total = page.length;
 
     let brands = [];
     if (includeCatalog) {
@@ -187,7 +193,10 @@ export async function GET(request) {
         brand: brandParam,
         tags: tagList,
         source,
-        total: mapped.length,
+        skip,
+        limit,
+        total,
+        hasMore: !requestedIds.length && !selectAll && skip + page.length < total,
       },
     });
   } catch (error) {

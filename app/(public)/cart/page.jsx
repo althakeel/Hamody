@@ -33,7 +33,7 @@ import { STORE_CURRENCY } from "@/lib/storeCurrency";
 import { getCartEntryProductId, getCartEntryQuantity, isFreeGiftEntry } from "@/lib/freeGiftUtils";
 import { resolveCartLinePricing } from "@/lib/bulkBundleCart";
 import { sumCartPriceBreakdown } from "@/lib/cartPriceDisplay";
-import { getCartProductIdsNeedingVariants, mergeFetchedProducts } from '@/lib/cartProductFetch';
+import { getCartProductIds, mergeFetchedProducts } from '@/lib/cartProductFetch';
 import { getOrCreateAnonymousId, getOrCreateSessionId } from '@/lib/trackingClient';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 
@@ -141,43 +141,30 @@ function CartContent() {
     }, [restoreToken, dispatch, store, user, getToken, router]);
 
 
-    // Load only cart product IDs via batch API (never download full catalog)
+    // Refresh current stock for every cart product. Do not reuse an older
+    // catalog copy, or an item that just went out of stock can still check out.
+    const cartProductIdsKey = getCartProductIds(cartItems).join('|');
     useEffect(() => {
-        const normalizedIds = [...new Set(
-            Object.entries(cartItems || {})
-                .map(([cartKey, entry]) => getCartEntryProductId(cartKey, entry))
-                .filter((id) => {
-                    const trimmed = String(id || '').trim();
-                    return trimmed.length > 0 && trimmed !== 'undefined' && trimmed !== 'null';
-                })
-        )];
+        const productIds = cartProductIdsKey ? cartProductIdsKey.split('|') : [];
 
-        if (normalizedIds.length === 0) {
+        if (productIds.length === 0) {
             setProductsLoaded(true);
             return undefined;
         }
 
-        const missingIds = getCartProductIdsNeedingVariants(cartItems, products);
-
-        if (missingIds.length === 0) {
-            setProductsLoaded(true);
-            return undefined;
-        }
-
-        // Cart just gained IDs (e.g. WhatsApp ?restore=) — block UI + do not treat missing products as deleteable yet
         setProductsLoaded(false);
 
         let ignore = false;
-        const loadMissingProducts = async () => {
+        const loadCartProducts = async () => {
             try {
                 const { data } = await axios.post('/api/products/batch', {
-                    productIds: missingIds,
+                    productIds,
                 });
                 if (ignore || !data?.products?.length) return;
 
                 dispatch({
                     type: "product/setProduct",
-                    payload: mergeFetchedProducts(products, data.products),
+                    payload: mergeFetchedProducts(store.getState().product.list, data.products),
                 });
             } catch (error) {
                 const details = error?.response?.data;
@@ -189,11 +176,11 @@ function CartContent() {
             }
         };
 
-        loadMissingProducts();
+        loadCartProducts();
         return () => {
             ignore = true;
         };
-    }, [cartItems, products, dispatch]);
+    }, [cartProductIdsKey, dispatch, store]);
 
     const createCartArray = () => {
         let total = 0;

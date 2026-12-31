@@ -12,6 +12,7 @@ import CampaignPageBannerSlider from '@/components/CampaignPageBannerSlider';
 import TraditionalLandingPage from '@/components/TraditionalLandingPage';
 import { useStorefrontI18n } from '@/lib/useStorefrontI18n';
 import { sortStorefrontListing } from '@/lib/productVisibility';
+import { HOME_SECTION_PRODUCT_GRID_CLASS } from '@/lib/storefrontCarousel';
 import {
   campaignPageHasBanner,
   resolveCampaignPageBannerSources,
@@ -30,6 +31,47 @@ const DEFAULT_FILTERS = {
 
 function stampPageOrder(products, start = 0) {
   return products.map((product, index) => ({ ...product, pageOrder: start + index }));
+}
+
+function campaignStateFromPayload(data) {
+  const pageDoc = data?.page && typeof data.page === 'object' ? data.page : null;
+  if (!data?.ok || !pageDoc) {
+    return {
+      page: null,
+      products: [],
+      productsBySection: {},
+      total: 0,
+      hasMore: false,
+      notFound: true,
+    };
+  }
+  const sectionMap = data.productsBySection && typeof data.productsBySection === 'object'
+    ? data.productsBySection
+    : {};
+  const sectionFlat = Object.values(sectionMap)
+    .flatMap((list) => (Array.isArray(list) ? list : []))
+    .filter((item) => item?.id || item?._id);
+  const sectionUnique = [];
+  const seenSection = new Set();
+  sectionFlat.forEach((item) => {
+    const id = String(item.id || item._id);
+    if (!id || seenSection.has(id)) return;
+    seenSection.add(id);
+    sectionUnique.push(item);
+  });
+  const firstProducts = stampPageOrder(
+    sectionUnique.length
+      ? sectionUnique
+      : (Array.isArray(data.products) ? data.products : []),
+  );
+  return {
+    page: pageDoc,
+    products: firstProducts,
+    productsBySection: sectionMap,
+    total: sectionUnique.length || Number(data.total) || firstProducts.length,
+    hasMore: sectionUnique.length ? false : Boolean(data.hasMore),
+    notFound: false,
+  };
 }
 
 function applyProductFilters(products, activeFilters) {
@@ -88,20 +130,21 @@ function sortProducts(products, sortBy) {
   return sortStorefrontListing(ordered);
 }
 
-export default function CampaignLandingPage() {
+export default function CampaignLandingPage({ initialData = null }) {
   const params = useParams();
   const slug = String(params?.slug || '').trim();
   const pathname = usePathname();
   const urlPrefix = pathname?.startsWith('/pages/') ? 'pages' : 'c';
   const { t, language, isArabic } = useStorefrontI18n();
-  const [page, setPage] = useState(null);
-  const [products, setProducts] = useState([]);
-  const [productsBySection, setProductsBySection] = useState({});
-  const [total, setTotal] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const seeded = initialData ? campaignStateFromPayload(initialData) : null;
+  const [page, setPage] = useState(seeded?.page || null);
+  const [products, setProducts] = useState(seeded?.products || []);
+  const [productsBySection, setProductsBySection] = useState(seeded?.productsBySection || {});
+  const [total, setTotal] = useState(seeded?.total || 0);
+  const [hasMore, setHasMore] = useState(Boolean(seeded?.hasMore));
+  const [loading, setLoading] = useState(!seeded);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [notFound, setNotFound] = useState(false);
+  const [notFound, setNotFound] = useState(Boolean(seeded?.notFound));
   const [activeFilters, setActiveFilters] = useState(DEFAULT_FILTERS);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [compactFilters, setCompactFilters] = useState(false);
@@ -112,7 +155,8 @@ export default function CampaignLandingPage() {
   const gridTopRef = useRef(null);
   const sentinelRef = useRef(null);
   const nextPageRef = useRef(2);
-  const hasMoreRef = useRef(false);
+  const hasMoreRef = useRef(Boolean(seeded?.hasMore));
+  const skipInitialFetchRef = useRef(Boolean(seeded));
   const loadingMoreRef = useRef(false);
   const visibleCountRef = useRef(GRID_PAGE_SIZE);
   const scrollLoadingRef = useRef(false);
@@ -136,6 +180,10 @@ export default function CampaignLandingPage() {
   }, [mobileFiltersOpen]);
 
   useEffect(() => {
+    if (skipInitialFetchRef.current) {
+      skipInitialFetchRef.current = false;
+      return undefined;
+    }
     if (!slug) {
       setNotFound(true);
       setLoading(false);
@@ -254,6 +302,7 @@ export default function CampaignLandingPage() {
   }, [page, isArabic]);
 
   const is1111 = slug === '11-11' || String(page?.slug || '') === '11-11';
+  const isMegaSale = slug === 'mega-sale' || String(page?.slug || '') === 'mega-sale';
   const accent = is1111 ? '#18181b' : (page?.accentColor || '#0f766e');
   const background = is1111 ? '#f7f7f8' : (page?.backgroundColor || '#f8fafc');
   const design = page?.design || null;
@@ -806,8 +855,10 @@ export default function CampaignLandingPage() {
 
                     {pagedProducts.length ? (
                       <div
-                        className={`campaign-page-grid grid items-stretch ${is1111 ? 'gap-2 sm:gap-3 lg:gap-4' : ''}`}
-                        style={{
+                        className={isMegaSale
+                          ? HOME_SECTION_PRODUCT_GRID_CLASS
+                          : `campaign-page-grid grid items-stretch ${is1111 ? 'gap-2 sm:gap-3 lg:gap-4' : ''}`}
+                        style={isMegaSale ? undefined : {
                           ...(is1111
                             ? {}
                             : { gap: `${Math.max(16, Number(section.gridGap || design?.gridGap || 16))}px` }),
@@ -923,8 +974,10 @@ export default function CampaignLandingPage() {
                     </div>
                   ) : (
                     <div
-                      className={`grid items-stretch ${design ? gridColumnsClass : 'grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4'}`}
-                      style={design ? { gap: `${Math.max(16, design.gridGap || 16)}px` } : undefined}
+                      className={isMegaSale
+                        ? HOME_SECTION_PRODUCT_GRID_CLASS
+                        : `grid items-stretch ${design ? gridColumnsClass : 'grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4'}`}
+                      style={isMegaSale ? undefined : (design ? { gap: `${Math.max(16, design.gridGap || 16)}px` } : undefined)}
                     >
                       {legacyPaged.map((product, productIndex) => (
                         <CampaignSaleProductCard

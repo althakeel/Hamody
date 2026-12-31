@@ -6,7 +6,7 @@ import HeritageCartBanner from "@/components/HeritageCartBanner";
 import axios from "axios";
 import { countryCodes, UAE_PHONE_CODE, UAE_PHONE_CODE_OPTIONS } from "@/assets/countryCodes";
 import { indiaStatesAndDistricts } from "@/assets/indiaStatesAndDistricts";
-import { useSelector, useDispatch } from "react-redux";
+import { useSelector, useDispatch, useStore } from "react-redux";
 import { fetchAddress, clearAddresses } from "@/lib/features/address/addressSlice";
 import {
   readGuestCheckoutState,
@@ -53,7 +53,7 @@ import { runTrackedOnce } from '@/lib/trackingDedupe';
 import { GTM_EVENTS, gtmDedupeKey } from '@/lib/gtmEvents';
 import { getCartEntryProductId, getCartEntryQuantity, isFreeGiftEntry } from "@/lib/freeGiftUtils";
 import { computeCouponDiscount } from "@/lib/couponDiscount";
-import { getCartProductIdsNeedingVariants, mergeFetchedProducts } from '@/lib/cartProductFetch';
+import { getCartProductIds, mergeFetchedProducts } from '@/lib/cartProductFetch';
 import { getProductThumbnailUrl } from '@/lib/productMedia';
 import { cardImageSrc } from '@/lib/cardImage';
 import { resolveCartLinePricing, resolveMatrixCartMaxPacks, isBulkBundleProduct, isMatrixStyleProduct, findBulkBundleVariant, getBulkBundleTiers } from "@/lib/bulkBundleCart";
@@ -230,6 +230,7 @@ function CheckoutAlertBanner({ alert, className = '' }) {
 export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
   const { user, loading: authLoading, getToken } = useAuth();
   const dispatch = useDispatch();
+  const store = useStore();
   const { t, isArabic, language } = useStorefrontI18n();
   const tx = (en, ar) => (isArabic ? ar : en);
   const localizeCheckoutError = (message, fallbackEn, fallbackAr) => {
@@ -493,23 +494,11 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     return () => { ignore = true; };
   }, [user, getToken, storefrontWalletEnabled]);
 
-  // Fetch only the products that are in the cart (fast targeted batch fetch)
+  // Refresh current stock for every cart product before checkout can place it.
+  const cartProductIdsKey = getCartProductIds(cartItems).join('|');
   useEffect(() => {
-    const cartKeys = [...new Set(
-      Object.entries(cartItems || {})
-        .map(([id, value]) => getCartEntryProductId(id, value))
-        .filter((id) => {
-          const trimmed = String(id || '').trim();
-          return trimmed && trimmed !== 'undefined' && trimmed !== 'null';
-        })
-    )];
-    if (cartKeys.length === 0) {
-      setCheckoutProductsLoaded(true);
-      return undefined;
-    }
-
-    const missingIds = getCartProductIdsNeedingVariants(cartItems, products);
-    if (missingIds.length === 0) {
+    const productIds = cartProductIdsKey ? cartProductIdsKey.split('|') : [];
+    if (productIds.length === 0) {
       setCheckoutProductsLoaded(true);
       return undefined;
     }
@@ -518,11 +507,11 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     setCheckoutProductsLoaded(false);
     const loadCartProducts = async () => {
       try {
-        const { data } = await axios.post('/api/products/batch', { productIds: missingIds });
+        const { data } = await axios.post('/api/products/batch', { productIds });
         if (ignore || !data?.products?.length) return;
         dispatch({
           type: 'product/setProduct',
-          payload: mergeFetchedProducts(products, data.products),
+          payload: mergeFetchedProducts(store.getState().product.list, data.products),
         });
       } catch (e) {
         console.warn('Cart product fetch failed:', e.message);
@@ -532,7 +521,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
     };
     loadCartProducts();
     return () => { ignore = true; };
-  }, [cartItems, dispatch, products]);
+  }, [cartProductIdsKey, dispatch, store]);
 
   // Keep abandoned-checkout timer alive while customer is still on the page
   useEffect(() => {
@@ -2389,7 +2378,7 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
         }
         setFormError(msg);
         setPlacingOrder(false);
-        const isStayOnCheckoutError = /pincode|phone|shipping address|required|missing|too many requests|rate limit|slow down/i.test(String(msg || '').toLowerCase());
+        const isStayOnCheckoutError = /pincode|phone|shipping address|required|missing|too many requests|rate limit|slow down|out of stock|insufficient stock/i.test(String(msg || '').toLowerCase());
         if (!isStayOnCheckoutError) {
           router.push(`/order-failed?reason=${encodeURIComponent(msg)}`);
         }
@@ -2527,7 +2516,9 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
           <HeritageCartBanner title={t('checkout.pageTitle')} dir={isArabic ? 'rtl' : 'ltr'} />
           {cartIsEmpty ? (
             <div className="mb-5 flex items-end justify-between gap-3">
-              <p className="mt-1 text-sm text-[#8B8175]">{t('checkout.cartEmptyDesc')}</p>
+              <p className="mt-1 text-sm text-[#8B8175]">
+                {cartProductIdsKey ? t('checkout.outOfStockOnlyDesc') : t('checkout.cartEmptyDesc')}
+              </p>
             </div>
           ) : null}
 
@@ -2541,8 +2532,12 @@ export default function CheckoutPageUI({ initialCheckoutAlert = null }) {
                   <circle cx="18" cy="20" r="1.4" fill="currentColor" stroke="none" />
                 </svg>
               </div>
-              <h2 className="mt-4 text-lg font-semibold text-slate-900">{t('checkout.cartEmpty')}</h2>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{t('checkout.cartEmptyDesc')}</p>
+              <h2 className="mt-4 text-lg font-semibold text-slate-900">
+                {cartProductIdsKey ? t('checkout.outOfStockOnly') : t('checkout.cartEmpty')}
+              </h2>
+              <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">
+                {cartProductIdsKey ? t('checkout.outOfStockOnlyDesc') : t('checkout.cartEmptyDesc')}
+              </p>
               <Link
                 href="/shop"
                 className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[linear-gradient(180deg,#E2B85A_0%,#C4922E_100%)] px-5 text-sm font-semibold text-white transition hover:brightness-105"
