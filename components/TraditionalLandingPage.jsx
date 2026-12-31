@@ -9,6 +9,7 @@ import {
   normalizeCampaignPageSections,
   resolveCampaignPageBannerSources,
 } from '@/lib/emailCampaignPageHelpers';
+import { readableUploadUrl } from '@/lib/readableUploadUrl';
 import styles from './TraditionalLandingPage.module.css';
 
 const PAGE_SIZE = 12;
@@ -81,7 +82,7 @@ function Slider({ slides, title, preview, isArabic }) {
     <div className={styles.frame}>
       <MaybeLink href={slide.linkUrl} preview={preview}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={(isArabic && slide.imageUrlAr) || slide.imageUrl} alt={slide.alt || title} />
+        <img src={readableUploadUrl((isArabic && slide.imageUrlAr) || slide.imageUrl) || ((isArabic && slide.imageUrlAr) || slide.imageUrl)} alt={slide.alt || title} />
       </MaybeLink>
       {count > 1 ? (
         <div className={styles.dots}>
@@ -229,7 +230,7 @@ export default function TraditionalLandingPage({
     return (
       <MaybeLink href={section.linkUrl} preview={preview}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={section.alt} loading="lazy" style={{ objectFit: section.imageFit }} />
+        <img src={readableUploadUrl(src) || src} alt={section.alt} loading="lazy" style={{ objectFit: section.imageFit }} />
       </MaybeLink>
     );
   };

@@ -17,6 +17,7 @@ import {
   campaignPageHasBanner,
   resolveCampaignPageBannerSources,
 } from '@/lib/emailCampaignPageHelpers';
+import { readableUploadUrl } from '@/lib/readableUploadUrl';
 
 const LANDING_PAGE_SIZE = 20;
 const GRID_PAGE_SIZE = 20;
@@ -709,7 +710,7 @@ export default function CampaignLandingPage({ initialData = null }) {
                   if (!section.imageUrl) return null;
                   const image = (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={section.imageUrl} alt={section.alt || ''} className={`mx-auto max-h-[560px] w-full ${section.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`} />
+                    <img src={readableUploadUrl(section.imageUrl) || section.imageUrl} alt={section.alt || ''} className={`mx-auto max-h-[560px] w-full ${section.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`} />
                   );
                   return (
                     <section key={section.id || `image-${index}`} style={sectionStyle}>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { readableUploadUrl } from '@/lib/readableUploadUrl';
 
 export default function CampaignPageBannerSlider({ slides = [], title = '', className = '' }) {
   const usableSlides = Array.isArray(slides)
@@ -25,7 +26,7 @@ export default function CampaignPageBannerSlider({ slides = [], title = '', clas
   const image = (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={slide.imageUrl}
+      src={readableUploadUrl(slide.imageUrl) || slide.imageUrl}
       alt={slide.alt || title}
       className="block h-auto max-h-[560px] w-full rounded-xl object-cover"
     />

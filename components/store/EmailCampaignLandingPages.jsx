@@ -5,6 +5,8 @@ import axios from 'axios';
 import { Copy, ExternalLink, Eye, GripVertical, ImagePlus, Plus, Search, Trash2, Check, X } from 'lucide-react';
 import CampaignPageBannerSlider from '@/components/CampaignPageBannerSlider';
 import TraditionalLandingPage from '@/components/TraditionalLandingPage';
+import { compressImageForUpload } from '@/lib/compressImageForUpload';
+import { readableUploadUrl } from '@/lib/readableUploadUrl';
 import { TRADITIONAL_LANDING_TEMPLATE, TRADITIONAL_SECTION_STYLE } from '@/lib/traditionalLandingTemplate';
 import {
   TRADITIONAL_CAMPAIGN_PAGE_COLORS,
@@ -160,12 +162,17 @@ function isBannerFile(file) {
   return type.startsWith('image/') || /\.(gif|png|jpe?g|webp)$/i.test(name);
 }
 
+function campaignMediaSrc(url) {
+  return readableUploadUrl(url) || url || '';
+}
+
 async function uploadCampaignBanner(file, getToken) {
   if (!file || !getToken) throw new Error('Upload is not available');
   if (!isBannerFile(file)) throw new Error('Use a JPG, PNG, WebP, or GIF file');
   const token = await getToken();
+  const uploadFile = await compressImageForUpload(file, { maxWidth: 2048, maxHeight: 2048 });
   const formData = new FormData();
-  formData.append('image', file);
+  formData.append('image', uploadFile);
   formData.append('type', 'email-marketing');
   const response = await fetch('/api/store/upload-image', {
     method: 'POST',
@@ -248,7 +255,7 @@ function BannerImageField({ label, hint, value, onChange, getToken }) {
       >
         {value ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={value} alt="" className="max-h-28 w-full max-w-full object-contain" />
+          <img src={campaignMediaSrc(value)} alt="" className="max-h-28 w-full max-w-full object-contain" />
         ) : (
           <>
             <ImagePlus className="h-5 w-5 text-slate-400" />
@@ -369,7 +376,7 @@ function CampaignPagePreview({ form, productsBySection, onClose }) {
                 if (section.type === 'image') {
                   const image = section.imageUrl
                     // eslint-disable-next-line @next/next/no-img-element
-                    ? <img src={section.imageUrl} alt={section.alt || ''} className={`mx-auto max-h-[560px] w-full ${section.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`} />
+                    ? <img src={campaignMediaSrc(section.imageUrl)} alt={section.alt || ''} className={`mx-auto max-h-[560px] w-full ${section.imageFit === 'contain' ? 'object-contain' : 'object-cover'}`} />
                     : <div className="flex aspect-[16/7] items-center justify-center bg-slate-200 text-sm text-slate-500">Add an image</div>;
                   return (
                     <section key={section.id || index} style={sectionContainerStyle(section)}>
