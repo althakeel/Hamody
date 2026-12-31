@@ -24,6 +24,7 @@ import {
   resolveCardVideoPreview,
 } from '@/lib/productMedia'
 import { PRODUCT_CARD_CELL_CLASS, PRODUCT_CARD_SHELL_CLASS } from '@/lib/storefrontCarousel'
+import { measurePackshotFillScale } from '@/lib/productCardImageFill'
 import { trackProductAddToCart } from '@/lib/ecommerceTracking'
 import { registerItemListImpression, trackSelectItem } from '@/lib/ga4Ecommerce'
 import { pushGtmEcommerceEvent } from '@/lib/pushGtmEcommerceEvent'
@@ -149,6 +150,7 @@ const ProductCard = ({
   const [imageReady, setImageReady] = useState(priorityImages || !deferImages)
   const [inWishlist, setInWishlist] = useState(false)
   const [wishlistBusy, setWishlistBusy] = useState(false)
+  const [packshotScale, setPackshotScale] = useState(1)
   const cardVideoRef = useRef(null)
   const cardRef = useRef(null)
 
@@ -424,9 +426,15 @@ const ProductCard = ({
   const imageAspectClass = 'aspect-square w-full shrink-0'
   const cardImageClass = isPdpCard
     ? 'object-contain object-center bg-white p-[12%] transition-transform duration-1000 ease-out group-hover:scale-[1.04]'
-    : 'object-contain object-center bg-white p-[8%] transition-transform duration-1000 ease-out group-hover:scale-[1.06]'
+    : 'hm-card-media object-contain object-center bg-white p-[8%] transition-transform duration-1000 ease-out group-hover:scale-[1.06]'
   const showCardMedia = priorityImages || !deferImages || imageReady
   const imageLoading = priorityImages ? undefined : (deferImages ? 'eager' : 'lazy')
+  const packshotStyle = packshotScale !== 1 ? { '--hm-packshot-scale': packshotScale } : undefined
+  const handlePackshotLoad = (event) => {
+    if (!event.currentTarget.closest('[data-home-page]')) return
+    const nextScale = measurePackshotFillScale(event.currentTarget)
+    if (nextScale !== packshotScale) setPackshotScale(nextScale)
+  }
 
   return (
     <Link
@@ -458,11 +466,13 @@ const ProductCard = ({
               alt={productName}
               fill
               className={cardImageClass}
+              style={packshotStyle}
               sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, 14vw"
               quality={priorityImages ? 70 : 65}
               priority={priorityImages}
               fetchPriority={priorityImages ? 'high' : 'auto'}
               loading={imageLoading}
+              onLoad={handlePackshotLoad}
               onError={(e) => {
                 const img = e.currentTarget
                 if (img.dataset.fallback === '1') {
@@ -488,6 +498,7 @@ const ProductCard = ({
             ref={cardPreview.type === 'delayed-video' ? cardVideoRef : undefined}
             src={cardPreview.videoSrc}
             className={`absolute inset-0 h-full w-full ${cardImageClass}`}
+            style={packshotStyle}
             muted
             loop
             autoPlay
@@ -501,11 +512,13 @@ const ProductCard = ({
               alt={productName}
               fill
               className={`${cardImageClass} ${hasSecondary && hovered ? 'opacity-0' : 'opacity-100'}`}
+              style={packshotStyle}
               sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, 14vw"
               quality={priorityImages ? 70 : 65}
               priority={priorityImages}
               fetchPriority={priorityImages ? 'high' : 'auto'}
               loading={imageLoading}
+              onLoad={handlePackshotLoad}
               onError={(e) => {
                 const img = e.currentTarget
                 if (img.dataset.fallback === '1') {
@@ -522,6 +535,7 @@ const ProductCard = ({
                 alt=""
                 fill
                 className={`absolute inset-0 ${cardImageClass}`}
+                style={packshotStyle}
                 sizes="(max-width: 640px) 45vw, (max-width: 768px) 30vw, 14vw"
                 quality={65}
                 loading="lazy"

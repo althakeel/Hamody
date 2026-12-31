@@ -166,20 +166,25 @@ export function HomeBannerSkeleton() {
 
 export function HomeCategoryStripSkeleton({ embedded = false }) {
   return (
-    <section className={embedded ? 'w-full min-w-0' : HOME_BANNER_COLUMN_CLASS} aria-hidden="true">
-      <div className="flex gap-[14px] overflow-hidden">
-        {Array.from({ length: 8 }).map((_, index) => (
-          <div
-            key={`category-strip-skeleton-${index}`}
-            className={`min-w-0 flex-1 flex-col items-center ${index > 4 ? 'hidden sm:flex' : 'flex'} ${index > 5 ? 'sm:max-lg:hidden' : ''}`}
-          >
-            <div className="aspect-[127/110] w-full animate-pulse rounded-[12px] bg-[#F4F6F8]" />
-            <div className="mt-[7px] h-3 w-4/5 animate-pulse rounded bg-slate-200" />
-            <div className="mt-1 h-3 w-3/5 animate-pulse rounded bg-slate-100" />
+    <div className={embedded ? 'w-full min-w-0' : 'home-banner-column'} aria-hidden="true">
+      <section className="bg-transparent">
+        <div className={embedded ? 'px-1 py-5' : 'px-3 py-5 sm:px-5 sm:py-6 lg:px-6 lg:py-7'}>
+          <div className="mb-4 flex flex-col items-center sm:mb-5">
+            <div className="h-2.5 w-32 animate-pulse rounded bg-[#E4D3B8]" />
+            <div className="mt-2 h-6 w-40 animate-pulse rounded bg-[#E4D3B8]" />
           </div>
-        ))}
-      </div>
-    </section>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div key={`category-strip-skeleton-${index}`} className="flex min-w-0 flex-col items-center">
+                <div className="aspect-square w-[62%] max-w-[132px] animate-pulse rounded-full bg-[#E4D3B8] sm:max-w-[148px] lg:w-[58%] lg:max-w-[156px]" />
+                <div className="mt-2.5 h-3.5 w-4/5 animate-pulse rounded bg-[#EFE6D8]" />
+                <div className="mt-1.5 h-6 w-6 animate-pulse rounded-full bg-[#E4D3B8]" />
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -277,17 +282,17 @@ export function HomeSideImageSliderSkeleton({
 
 export function HomeCategorySlidersSkeleton() {
   return (
-    <section className="w-full bg-white" aria-hidden="true">
+    <section className="w-full bg-[#F7F1E6]" aria-hidden="true">
       <div className={`${HOME_BANNER_COLUMN_CLASS} py-10`}>
         <div className="flex flex-col items-start gap-3">
           <div className="h-3 w-24 animate-pulse rounded bg-[#E4D8C6]" />
           <div className="h-8 w-64 animate-pulse rounded bg-[#E4D8C6]" />
         </div>
-        <div className="mt-8 flex gap-5 overflow-hidden">
-          {[0, 1, 2, 3].map((index) => (
-            <div key={index} className="w-[min(62vw,240px)] shrink-0 md:w-[260px] lg:w-[280px]">
+        <div className="mt-4 flex gap-3 overflow-hidden">
+          {[0, 1, 2, 3, 4, 5, 6].map((index) => (
+            <div key={index} className="w-[112px] shrink-0 md:w-[124px] lg:w-[136px]">
               <div className="hm-arch-frame">
-                <div className="hm-arch aspect-[3/4] animate-pulse bg-white" />
+                <div className="hm-arch animate-pulse" />
               </div>
               <div className="mt-4 space-y-2">
                 <div className="mx-auto h-4 w-28 animate-pulse rounded bg-[#EFE6D8]" />

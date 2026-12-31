@@ -31,6 +31,28 @@ html:not(:has([data-store-language-scope])) body {
   color: var(--hm-ink);
 }
 
+html:has([data-home-page]),
+html:has([data-home-page]) body {
+  background-color: #F7F1E6;
+}
+
+[data-home-page] .hm-card-media {
+  padding: 2%;
+  transform: scale(var(--hm-packshot-scale, 1));
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+[data-home-page] .group:hover .hm-card-media {
+  transform: scale(calc(var(--hm-packshot-scale, 1) * 1.05));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-home-page] .hm-card-media,
+  [data-home-page] .group:hover .hm-card-media {
+    transition: none;
+  }
+}
+
 /* Primary actions: lime fill, ink label. White on lime fails the contrast rule. */
 html:not(:has([data-store-language-scope])) :is(
   .bg-orange-500,
@@ -285,8 +307,8 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
 }
 
 .hm-arch-frame {
-  padding: 6px;
-  border: 1px solid #CDBFAE;
+  padding: 0;
+  border: 0;
   border-radius: 50% 50% 0 0;
   background: transparent;
 }
@@ -297,10 +319,10 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
   align-items: center;
   justify-content: center;
   aspect-ratio: 1 / 1;
-  padding: 16px;
-  border: 1px solid #D8CBB8;
+  padding: 8px;
+  border: 1px solid #B89572;
   border-radius: 50% 50% 0 0;
-  background: #fff;
+  background: #CFAA87;
 }
 
 .hm-arch__fill {
@@ -341,28 +363,22 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
 
 .hm-arch__cover {
   position: absolute !important;
-  inset: 16px !important;
+  inset: 8px !important;
   display: block;
-  width: calc(100% - 32px) !important;
-  height: calc(100% - 32px) !important;
+  width: calc(100% - 16px) !important;
+  height: calc(100% - 16px) !important;
   max-width: none;
   max-height: none;
   object-fit: contain !important;
   object-position: center !important;
 }
 
-@media (min-width: 1024px) {
-  .hm-arch {
-    aspect-ratio: 3 / 4;
-  }
-}
-
 .hm-col__head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 28px;
+  gap: 12px;
+  margin-bottom: 16px;
 }
 
 .hm-col__kicker {
@@ -430,30 +446,30 @@ html:not(:has([data-store-language-scope])) input[type="radio"] {
 
 .hm-col__track {
   display: flex;
-  gap: 20px;
+  gap: 12px;
   width: max-content;
   will-change: transform;
 }
 
 .hm-col__card {
   flex: 0 0 auto;
-  width: min(62vw, 240px);
+  width: 112px;
   cursor: pointer;
 }
 
 @media (min-width: 768px) {
   .hm-col__head {
-    margin-bottom: 24px;
+    margin-bottom: 16px;
   }
 
   .hm-col__card {
-    width: 260px;
+    width: 124px;
   }
 }
 
 @media (min-width: 1024px) {
   .hm-col__card {
-    width: 280px;
+    width: 136px;
   }
 }
 
@@ -468,13 +484,15 @@ html:not(:has([data-store-language-scope])) :is(
   color: var(--hm-lime);
 }
 
-.hm-promo-cards,
+.hm-promo-cards {
+  --hm-editorial-ratio: 1 / 1;
+}
+
 .hm-arrivals {
   --hm-editorial-ratio: 1.70 / 1;
 }
 
 .hm-promo-cards {
-  --hm-promo-ease: cubic-bezier(0.22, 1, 0.36, 1);
   background: transparent;
 }
 
@@ -493,96 +511,33 @@ html:not(:has([data-store-language-scope])) :is(
 .hm-promo-cards__grid {
   display: flex;
   flex-wrap: nowrap;
+  align-items: flex-start;
   gap: 10px;
 }
 
 .hm-promo-cards__card {
   position: relative;
   display: block;
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   aspect-ratio: var(--hm-editorial-ratio);
   background: #fdf8f2;
-  transition: flex-grow 1s var(--hm-promo-ease), clip-path 1.35s var(--hm-promo-ease) calc(var(--i, 0) * 0.18s);
 }
 
 .hm-promo-cards__card--offers {
   background: #0e1418;
 }
 
-.hm-promo-cards.is-armed .hm-promo-cards__card {
-  clip-path: inset(100% 0 0);
-}
-
-.hm-promo-cards.is-in .hm-promo-cards__card {
-  clip-path: inset(0);
-  transition: flex-grow 1s var(--hm-promo-ease), clip-path 1.35s var(--hm-promo-ease) calc(var(--i, 0) * 0.18s);
-}
-
 .hm-promo-cards__image {
   object-fit: contain;
   object-position: center;
-  transform: scale(1.02) translate3d(calc(var(--mx, 0) * -12px), calc(var(--my, 0) * -12px), 0);
-  transition: transform 1.35s var(--hm-promo-ease);
-}
-
-.hm-promo-cards.is-armed .hm-promo-cards__image {
-  transform: scale(1.18);
-}
-
-.hm-promo-cards.is-in .hm-promo-cards__image {
-  transform: scale(1.02) translate3d(calc(var(--mx, 0) * -12px), calc(var(--my, 0) * -12px), 0);
-}
-
-.hm-promo-cards__frame {
-  position: absolute;
-  inset: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  opacity: 0;
-  pointer-events: none;
-  transform: scale(0.96);
-  transition: transform 0.85s var(--hm-promo-ease), opacity 0.85s var(--hm-promo-ease);
-}
-
-.hm-promo-cards__card:not(.hm-promo-cards__card--offers) .hm-promo-cards__frame {
-  border-color: rgba(28, 23, 20, 0.18);
 }
 
 @media (min-width: 768px) {
   .hm-promo-cards__grid {
     gap: 20px;
-  }
-}
-
-@media (hover: hover) {
-  .hm-promo-cards__grid:hover .hm-promo-cards__card {
-    flex-grow: 0.82;
-  }
-
-  .hm-promo-cards__grid:hover .hm-promo-cards__card:hover {
-    flex-grow: 1.28;
-  }
-
-  .hm-promo-cards__card:hover .hm-promo-cards__image {
-    transform: scale(1.08) translate3d(calc(var(--mx, 0) * -12px), calc(var(--my, 0) * -12px), 0);
-  }
-
-  .hm-promo-cards__card:hover .hm-promo-cards__frame {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .hm-promo-cards.is-armed .hm-promo-cards__card,
-  .hm-promo-cards.is-armed .hm-promo-cards__image,
-  .hm-promo-cards__card,
-  .hm-promo-cards__image,
-  .hm-promo-cards__frame {
-    clip-path: none;
-    transform: none;
-    transition: none;
   }
 }
 

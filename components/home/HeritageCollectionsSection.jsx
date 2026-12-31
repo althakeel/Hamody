@@ -75,28 +75,28 @@ function CollectionCard({ section, discoverLabel, language, isArabic }) {
   const body = (
     <>
       <div className="hm-arch-frame w-full">
-        <div className="hm-arch relative w-full overflow-hidden bg-white">
+        <div className="hm-arch relative w-full overflow-hidden">
           {image ? (
             <SafeNextImage
               src={image}
               alt={title}
               fill
               className="hm-arch__cover object-contain transition duration-[1200ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] md:group-hover:scale-[1.04]"
-              sizes="(max-width: 767px) 62vw, 280px"
+              sizes="(max-width: 767px) 112px, (max-width: 1023px) 124px, 136px"
             />
           ) : null}
         </div>
       </div>
       <div
-        className="flex w-full flex-col items-center px-2 pt-4 text-center text-[#1C3A2A] sm:pt-5"
+        className="flex w-full flex-col items-center px-1 pt-2 text-center text-[#1C3A2A]"
         dir={isArabic ? 'rtl' : 'ltr'}
       >
         <p
-          className="text-[15px] font-semibold text-[#1C3A2A] sm:text-base"
+          className="text-[12px] font-semibold leading-tight text-[#1C3A2A] sm:text-[13px]"
         >
           {title}
         </p>
-        <span className="mt-2 text-[12px] tracking-wide text-[#6B6258]">
+        <span className="mt-1 text-[11px] tracking-wide text-[#6B6258]">
           {discoverLabel}
         </span>
       </div>
@@ -421,7 +421,7 @@ export function HeritageCollectionsSkeleton() {
             {[0, 1, 2, 3].map((index) => (
               <div key={index} className="hm-col__card">
                 <div className="hm-arch-frame">
-                  <div className="hm-arch animate-pulse bg-white" />
+                  <div className="hm-arch animate-pulse" />
                 </div>
                 <div className="mt-4 space-y-2">
                   <div className="mx-auto h-4 w-28 animate-pulse rounded bg-[#EFE6D8]" />

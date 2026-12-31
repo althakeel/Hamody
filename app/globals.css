@@ -596,6 +596,11 @@ html:not(:has([data-store-language-scope])) body *:not(svg):not(path):not(circle
     }
 }
 
+html:has([data-home-page]),
+html:has([data-home-page]) body {
+    background-color: #F7F1E6;
+}
+
 /* Shop showcase (homepage) — bundled in globals to avoid extra render-blocking CSS chunk */
 @layer components {
     .shop-showcase-left-menu-scroll {
@@ -1334,14 +1339,26 @@ html:not(:has([data-store-language-scope])) body *:not(svg):not(path):not(circle
     .oud-banner-slider {
         display: block;
         width: 100%;
-        background: #f3e6d3;
+        background: transparent;
     }
 
     .oud-banner-slider__viewport {
         width: 100%;
         height: auto;
-        aspect-ratio: 3840 / 1784;
+        aspect-ratio: var(--full-banner-mobile-ratio, 768 / 190);
         overflow: hidden;
+    }
+
+    @media (min-width: 768px) {
+        .oud-banner-slider__viewport {
+            aspect-ratio: var(--full-banner-tablet-ratio, 2134 / 667);
+        }
+    }
+
+    @media (min-width: 1024px) {
+        .oud-banner-slider__viewport {
+            aspect-ratio: var(--full-banner-desktop-ratio, 2800 / 831);
+        }
     }
 
     .oud-banner-slider__veil {

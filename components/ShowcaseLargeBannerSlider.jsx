@@ -397,6 +397,20 @@ export default function ShowcaseLargeBannerSlider({
     };
   }, [activeDesktopSrc]);
 
+  useEffect(() => {
+    if (bannerVariant !== 'full') return undefined;
+    const home = document.querySelector('[data-home-page]');
+    if (!home) return undefined;
+    if (mobileRatio) home.style.setProperty('--full-banner-mobile-ratio', mobileRatio);
+    if (tabletRatio) home.style.setProperty('--full-banner-tablet-ratio', tabletRatio);
+    if (desktopRatio) home.style.setProperty('--full-banner-desktop-ratio', desktopRatio);
+    return () => {
+      home.style.removeProperty('--full-banner-mobile-ratio');
+      home.style.removeProperty('--full-banner-tablet-ratio');
+      home.style.removeProperty('--full-banner-desktop-ratio');
+    };
+  }, [bannerVariant, mobileRatio, tabletRatio, desktopRatio]);
+
   if (!visibleSlides.length) {
     if (!fallback || bannerVariant === 'full') return null;
 

@@ -21,6 +21,7 @@ import Section4 from '@/components/section4';
 import BannerSlider from '@/components/BannerSlider';
 import BannerSlider2 from '@/components/BannerSlider2';
 import HomeCategories from '@/components/HomeCategories';
+import HomeCategoryStrip from '@/components/HomeCategoryStrip';
 
 export default function HomePageClient({ initialData }) {
   const { isArabic } = useStorefrontI18n();
@@ -70,9 +71,15 @@ export default function HomePageClient({ initialData }) {
 
   const topDealsSection = findTopDealsSection(homeSections);
   const showTopDeals = isTopDealsVisibleOnWebsite(topDealsSection) && topDealsProducts.length > 0;
+  const bannerCategorySlugs = [
+    'bakhoor-incense-burners',
+    'arabic-coffee-hospitality',
+    'haq-al-laila-collection',
+    'ramadan-lanterns-decorations',
+  ];
 
   return (
-    <div className={`flex-1 bg-white ${shopShowcaseConfig?.fullWidthBannerEnabled ? '' : 'pt-5 sm:pt-6'}`}>
+    <div data-home-page className={`flex-1 bg-[#F7F1E6] ${shopShowcaseConfig?.fullWidthBannerEnabled ? '' : 'pt-5 sm:pt-6'}`}>
       {shopShowcaseConfig?.fullWidthBannerEnabled ? null : (
         <HeroBannerSlider showcaseConfig={shopShowcaseConfig} showcaseReady />
       )}
@@ -87,7 +94,7 @@ export default function HomePageClient({ initialData }) {
           initialStoreSettings={storeSettings}
           skipInitialFetch
         />
-        <CategoryInterestSection initialBrands={brands} />
+        <HomeCategoryStrip categorySlugs={bannerCategorySlugs} />
         <SectionReveal>
           <FeaturedProductsSection
             initialProducts={featuredProducts?.products || []}
@@ -102,6 +109,7 @@ export default function HomePageClient({ initialData }) {
             sectionDescriptionAr={featuredProducts?.sectionDescriptionAr || ''}
           />
         </SectionReveal>
+        <CategoryInterestSection initialBrands={brands} />
         {shopShowcaseConfig?.brandsBannerHidden !== true ? (
           <OudBannerDive config={shopShowcaseConfig} />
         ) : null}

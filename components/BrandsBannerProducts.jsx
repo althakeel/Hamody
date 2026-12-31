@@ -13,11 +13,13 @@ import {
 } from '@/lib/storefrontCarousel';
 import { clampFeaturedColumns } from '@/lib/featuredProductLimit';
 
-const GLIDE_MS = 480;
+const GLIDE_MS = 760;
 const DRAG_THRESHOLD = 8;
 
-function easeOutCubic(progress) {
-  return 1 - Math.pow(1 - progress, 3);
+function easeInOutCubic(progress) {
+  return progress < 0.5
+    ? 4 * progress * progress * progress
+    : 1 - Math.pow(-2 * progress + 2, 3) / 2;
 }
 
 function prefersReducedMotion() {
@@ -162,7 +164,7 @@ export default function BrandsBannerProducts({
     const step = (timestamp) => {
       if (startedAt === null) startedAt = timestamp;
       const progress = Math.min(1, (timestamp - startedAt) / GLIDE_MS);
-      track.scrollLeft = from + (to - from) * easeOutCubic(progress);
+      track.scrollLeft = from + (to - from) * easeInOutCubic(progress);
       if (progress < 1) {
         glideRafRef.current = requestAnimationFrame(step);
         return;
@@ -340,7 +342,7 @@ export default function BrandsBannerProducts({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           onClickCapture={handleClickCapture}
-          className="flex w-full min-w-0 cursor-grab items-stretch gap-3 overflow-x-auto pb-1 scrollbar-hide snap-x snap-mandatory select-none active:cursor-grabbing"
+          className="flex w-full min-w-0 cursor-grab items-stretch gap-3 overflow-x-auto pb-1 scrollbar-hide snap-x snap-proximity select-none active:cursor-grabbing"
         >
           {visible.map((product, index) => (
             <ProductCard

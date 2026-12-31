@@ -76,7 +76,7 @@ import {
   normalizeNavbarHeaderTabs,
   resolveNavbarHeaderTabs,
 } from '@/lib/navbarHeaderTabs';
-import { buildNavbarHeaderMegaMenu } from '@/lib/navbarHeaderMegaMenu';
+import { buildNavbarHeaderMegaMenu, resolveNavbarHeaderTabCategory } from '@/lib/navbarHeaderMegaMenu';
 import NavbarHeaderMegaMenu from '@/components/NavbarHeaderMegaMenu';
 
 const NAVBAR_SELECTED_ADDRESS_KEY = 'navbarSelectedAddressId';
@@ -498,9 +498,15 @@ const Navbar = () => {
       .then((data) => {
         if (cancelled || !data) return;
         const links = Array.isArray(data?.footer?.socialLinks) ? data.footer.socialLinks : [];
+        const seen = new Set();
         setHeaderSocialLinks(
           links
             .filter((item) => item?.enabled !== false && item?.url && (item.id === 'facebook' || item.id === 'instagram' || item.id === 'tiktok'))
+            .filter((item) => {
+              if (seen.has(item.id)) return false;
+              seen.add(item.id);
+              return true;
+            })
             .map((item) => ({ id: item.id, url: item.url })),
         );
       })
@@ -2392,7 +2398,6 @@ const Navbar = () => {
               { id: 'facebook', url: 'https://www.facebook.com/share/1QjNPAyGay/?mibextid=wwXIfr' },
               { id: 'instagram', url: 'https://www.instagram.com/hamody__uae/?hl=en' },
             ]).map((item) => {
-              const Icon = item.id === 'instagram' ? Instagram : Facebook;
               return (
                 <a
                   key={item.id}
@@ -2402,14 +2407,19 @@ const Navbar = () => {
                   aria-label={item.id}
                   className="inline-flex h-6 w-6 items-center justify-center transition hover:opacity-70"
                 >
-                  <Icon size={14} strokeWidth={1.7} />
+                  {item.id === 'instagram' ? (
+                    <Instagram size={14} strokeWidth={1.7} />
+                  ) : item.id === 'tiktok' ? (
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                      <path d="M14.5 3c.5 2.6 2.1 4.4 4.7 4.8v3.1c-1.6.1-3.1-.4-4.4-1.3v5.7c0 3.6-2.9 6.5-6.5 6.5S1.8 18.9 1.8 15.3 4.7 8.8 8.3 8.8c.4 0 .8 0 1.2.1v3.2c-.4-.1-.8-.2-1.2-.2-1.8 0-3.3 1.5-3.3 3.4s1.5 3.4 3.3 3.4 3.3-1.5 3.3-3.4V3h2.9z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+                    </svg>
+                  ) : (
+                    <Facebook size={14} strokeWidth={1.7} />
+                  )}
                 </a>
               );
             })}
           </div>
-          <p className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-[10px] font-medium uppercase tracking-[0.22em] text-[#1C3A2A]">
-            {t('navbar.madeInUae')}
-          </p>
           <div className="ms-auto flex items-center gap-3">
             {navActionsVisibility.language ? (
               <StorefrontLanguageMarketSwitch
@@ -2440,9 +2450,7 @@ const Navbar = () => {
           >
             {headerTabs.map((tab) => {
               const tabId = tab.id || tab.href;
-              const category = tab.categoryId
-                ? categories.find((item) => getCategoryRecordId(item) === tab.categoryId)
-                : null;
+              const category = resolveNavbarHeaderTabCategory(tab, categories);
               const savedLabel = storefrontLanguage === 'ar'
                 ? String(tab.labelAr || '').trim()
                 : String(tab.label || '').trim();
@@ -2477,9 +2485,9 @@ const Navbar = () => {
                   <bdi dir={getContentDirection(label)} className="leading-none">{label}</bdi>
                   {menu ? (
                     <ChevronDown
-                      size={12}
-                      strokeWidth={2}
-                      className={`shrink-0 transition ${menuOpen ? 'rotate-180' : ''}`}
+                      size={16}
+                      strokeWidth={2.5}
+                      className={`shrink-0 text-[#1A1A1A] transition ${menuOpen ? 'rotate-180' : ''}`}
                       aria-hidden="true"
                     />
                   ) : null}
@@ -2839,9 +2847,7 @@ const Navbar = () => {
                   </p>
                   <div className="divide-y divide-slate-100">
                     {headerTabs.map((tab) => {
-                      const category = tab.categoryId
-                        ? categories.find((item) => getCategoryRecordId(item) === tab.categoryId)
-                        : null;
+                      const category = resolveNavbarHeaderTabCategory(tab, categories);
                       const savedLabel = storefrontLanguage === 'ar'
                         ? String(tab.labelAr || '').trim()
                         : String(tab.label || '').trim();

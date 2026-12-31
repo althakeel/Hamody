@@ -889,10 +889,11 @@ function OudBannerSlider({ config = null }) {
 
   return (
     <section
-      className="oud-banner-slider relative w-full overflow-hidden bg-[#e6d6bd]"
+      className="oud-banner-slider relative w-full overflow-hidden bg-transparent"
       aria-label={pickOudBannerText(config?.oudBannerCopy, 'introTitle', isArabic)}
       dir="ltr"
     >
+      <div className="home-banner-column relative overflow-hidden">
       <div className="oud-banner-slider__viewport relative touch-pan-y overflow-hidden" {...viewportHandlers}>
         <div
           ref={trackRef}
@@ -953,6 +954,7 @@ function OudBannerSlider({ config = null }) {
           ))}
         </div>
       ) : null}
+      </div>
     </section>
   );
 }
